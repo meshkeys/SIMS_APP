@@ -690,6 +690,17 @@ export const API_ROUTES = {
     status: 200,
     response: recalculationSummarySchema,
   }),
+  deleteInitiative: route({
+    method: 'delete',
+    path: '/initiatives/{id}',
+    tag: TAGS.initiatives,
+    summary: 'Delete a draft initiative',
+    description:
+      'Only drafts (`409 NOT_A_DRAFT` otherwise): their milestones, tasks and links go with them. Initiatives further along are cancelled instead, keeping their history.',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 204,
+    response: null,
+  }),
   getInitiative: route({
     method: 'get',
     path: '/initiatives/{id}',

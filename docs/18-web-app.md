@@ -158,16 +158,26 @@ returns to the same step.
   errors show on their fields.
 - **1 · Organisation:** name, sector, country, currency, time zone, financial year start.
 - **2 · Strategy framework:** five starting frameworks as selectable cards (one marked as
-  recommended for the organisation's sector); **Name your levels** with a row per strategy
-  level (add up to the limit, remove down to one; plural and code prefix follow the name)
-  and one per term (what KPIs, initiatives, milestones and tasks are called); a **live
-  preview** of one thread from the vision down to a milestone; **custom fields** (add with a
-  name, answer type, choices and "required"; remove). Choosing another framework when the
-  plan already has items warns that they will be removed.
+  recommended for the organisation's sector), then **Your strategy, level by level**:
+  - the four kinds explained first (Strategy, Measure, Delivery, Tracking);
+  - each strategy level (e.g. Strategic pillar, Strategic objective) with its name, a
+    remove button, the items already in it (code, title, what it sits under) and
+    **+ Add another …** (an objective asks which pillar it sits under);
+    **+ Add a strategy level** follows the last level;
+  - KPIs (name, unit, objective), initiatives (title, objective; created as drafts),
+    milestones (title, due date, initiative; equal weights until set on the initiative page)
+    and tasks (title, milestone), each with what the organisation calls them and
+    **+ Add another …**.
+
+  Items are saved as they are added; if the level names changed, they are saved first. Enter
+  in an add box adds the item and never submits the step. Structure items default to the
+  first parent, milestones and tasks to the one added last. Removing a draft initiative
+  deletes it with its milestones and tasks. A **live preview** shows one thread from the
+  vision down to a milestone, and **custom fields** can be added. Choosing another framework
+  when the plan already has items warns that they will be removed. The open step is kept in
+  the address, so saving part of a step never moves the wizard on.
 - **3 · Vision & mission:** plan name and period, vision, mission, values (one per line) and
-  aspiration; then **Your strategic pillars** (named after the top level): add, rename and
-  remove top-level items and the items of the second level under each. Each is saved as it
-  is added. Deeper levels, owners and KPIs are added on the strategy map.
+  aspiration.
 - **4 · Governance defaults:** the RAG, escalation and reporting-cycle editors from
   Administration, starting from the defaults. Continue is disabled while a rule is invalid.
 - **5 · Invite your team:** invite by work email and roles (one at a time), with the waiting

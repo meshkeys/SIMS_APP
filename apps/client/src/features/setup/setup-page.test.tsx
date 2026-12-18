@@ -80,7 +80,7 @@ describe('Workspace set-up', () => {
       '(saved)',
     );
     expect(
-      steps.getByRole('link', { name: /Strategy framework/ }),
+      steps.getByText('Strategy framework').closest('span[aria-current]'),
     ).toHaveAttribute('aria-current', 'step');
     // Later steps open once the ones before are saved.
     expect(steps.queryByRole('link', { name: /Governance/ })).toBeNull();
@@ -215,43 +215,115 @@ describe('Workspace set-up', () => {
     });
   });
 
-  it('saves the vision and adds pillars and objectives', async () => {
-    const created: unknown[] = [];
-    const { user, sent, container } = renderSetup('/setup?step=3', {
+  it('adds pillars, objectives, KPIs and initiatives right in the framework step', async () => {
+    const created: { route: string; body: unknown }[] = [];
+    const record =
+      (route: string, response: unknown = {}): FakeRoute =>
+      (init) => {
+        created.push({ route, body: body(init) });
+        return json(201, response);
+      };
+    const { user, sent, container } = renderSetup('/setup?step=2', {
       state: WITH_PLAN,
       routes: {
-        [`POST /api/v1/plans/${IDS.plan}/elements`]: (init) => {
-          created.push(body(init));
-          return json(201, {});
-        },
+        [`GET /api/v1/plans/${IDS.plan}/kpis`]: () => json(200, []),
+        'GET /api/v1/initiatives': () =>
+          json(200, { items: [], page: 1, pageSize: 100, total: 0 }),
+        [`POST /api/v1/plans/${IDS.plan}/elements`]: record('element'),
+        [`POST /api/v1/elements/${IDS.o11}/kpis`]: record('kpi'),
+        'POST /api/v1/initiatives': record('initiative'),
       },
     });
 
-    const tree = within(
-      await screen.findByRole('region', { name: 'Your pillars' }),
+    // The definitions come first, then every level with what is in it.
+    expect(await screen.findByText(/levels describe direction/)).toBeVisible();
+    const pillars = within(
+      screen.getByRole('region', { name: 'Strategy: Pillar' }),
     );
-    expect(await tree.findByText('Revenue Diversification')).toBeVisible();
+    expect(await pillars.findByText('Revenue Diversification')).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
 
     await user.type(
-      tree.getByRole('textbox', { name: 'Add pillar' }),
+      pillars.getByRole('textbox', { name: 'Add another pillar' }),
       'People & Capabilities{Enter}',
     );
+
+    const objectives = within(
+      screen.getByRole('region', { name: 'Strategy: Objective' }),
+    );
+    await user.selectOptions(
+      objectives.getByRole('combobox', {
+        name: 'Pillar for the new objective',
+      }),
+      'Under P1 · Revenue Diversification',
+    );
     await user.type(
-      tree.getByRole('textbox', { name: 'Add objective to P1' }),
+      objectives.getByRole('textbox', { name: 'Add another objective' }),
       'Grow fee income',
     );
-    await user.click(tree.getByRole('button', { name: 'Add objective to P1' }));
-    await waitFor(() => expect(created).toHaveLength(2));
+    await user.click(
+      objectives.getByRole('button', { name: 'Add another objective' }),
+    );
+
+    const kpis = within(screen.getByRole('region', { name: 'Measure: KPI' }));
+    await user.type(
+      kpis.getByRole('textbox', { name: 'Add KPI' }),
+      'Fee income share',
+    );
+    await user.type(
+      kpis.getByRole('textbox', { name: 'Unit for the new KPI' }),
+      '%',
+    );
+    await user.selectOptions(
+      kpis.getByRole('combobox', { name: 'Objective for the new KPI' }),
+      'Under O1.1 · Grow non-interest income share',
+    );
+    await user.click(kpis.getByRole('button', { name: 'Add KPI' }));
+
+    const initiatives = within(
+      screen.getByRole('region', { name: 'Delivery: Initiative' }),
+    );
+    await user.type(
+      initiatives.getByRole('textbox', { name: 'Add initiative' }),
+      'Launch fee products',
+    );
+    await user.selectOptions(
+      initiatives.getByRole('combobox', {
+        name: 'Objective for the new initiative',
+      }),
+      'Under O1.1 · Grow non-interest income share',
+    );
+    await user.click(
+      initiatives.getByRole('button', { name: 'Add initiative' }),
+    );
+
+    await waitFor(() => expect(created).toHaveLength(4));
     expect(created).toEqual([
-      { title: 'People & Capabilities' },
-      { title: 'Grow fee income', parentId: IDS.revenue },
+      { route: 'element', body: { title: 'People & Capabilities' } },
+      {
+        route: 'element',
+        body: { title: 'Grow fee income', parentId: IDS.revenue },
+      },
+      { route: 'kpi', body: { name: 'Fee income share', unit: '%' } },
+      {
+        route: 'initiative',
+        body: {
+          title: 'Launch fee products',
+          status: 'DRAFT',
+          planId: IDS.plan,
+          objectives: [{ elementId: IDS.o11, weight: 100, isPrimary: true }],
+        },
+      },
     ]);
-    // Adding a pillar never submits the step.
+    // Adding items never submits the step: the levels were already saved.
     expect(sent).toEqual([]);
+  });
+
+  it('saves the vision and mission on their own step', async () => {
+    const { user, sent } = renderSetup('/setup?step=3', { state: WITH_PLAN });
 
     await user.type(
-      screen.getByRole('textbox', { name: /Vision/ }),
+      await screen.findByRole('textbox', { name: /Vision/ }),
       'The most trusted financial partner',
     );
     await user.type(

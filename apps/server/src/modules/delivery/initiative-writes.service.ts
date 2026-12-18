@@ -306,6 +306,32 @@ export class InitiativeWritesService {
     return this.initiatives.detail(caller, id);
   }
 
+  /**
+   * Discards a draft. Nothing is reported, decided or approved on a draft, so
+   * it goes entirely (milestones, tasks and links with it); anything further
+   * along is cancelled instead, keeping its history.
+   */
+  async remove(caller: AuthContext, id: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const { initiative, relation } = await loadForWrite(tx, caller, id);
+      if (relation !== 'OFFICE') throw officeOnly('delete an initiative');
+      if (initiative.status !== 'DRAFT') {
+        throw new ConflictException({
+          code: 'NOT_A_DRAFT',
+          message: 'Only a draft initiative can be deleted. Cancel it instead.',
+        });
+      }
+      await tx.initiative.delete({ where: { id } });
+      await recordAudit(tx, {
+        action: 'INITIATIVE_DELETED',
+        entityType: 'Initiative',
+        entityId: id,
+        before: { code: initiative.code, status: initiative.status },
+      });
+      await this.recalculation.recalculateRollups(tx, [initiative.planId]);
+    });
+  }
+
   // ---------------------------------------------------------------------------
 
   private async assertReady(

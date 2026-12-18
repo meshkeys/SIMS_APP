@@ -57,6 +57,8 @@ with its tests and documentation.
 | 26c | Workspace set-up wizard screen (wireframe page 11), including the first pillars and objectives; new workspaces open it until set-up is finished | Done |
 | 27 | Forgot password: emailed one-time reset link, new password, signed out everywhere, confirmation email (API and screens) | Done |
 | 28 | Email: welcome and "confirm your email" at sign-up, reminder and resend; real delivery through any SMTP provider (Brevo guide), `mail:test` check | Done |
+| 29 | Set-up wizard: every level with its own items and "+ Add another" (pillars, objectives, KPIs, initiatives, milestones, tasks), definitions first; delete draft initiatives; Mailpit gets its own port variable | Done |
+| 30 | Hosting on Render: production Docker images, blueprint (database, Redis, API, web app), deployment guide | Next |
 | 9b | Benefits management and benefits review | Next |
 | 11 | Scheduled jobs and notifications | Planned |
 

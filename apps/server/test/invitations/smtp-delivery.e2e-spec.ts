@@ -12,7 +12,16 @@ const mailpitUp = await fetch(`${MAILPIT_API}/info`)
   .catch(() => false);
 
 describe.runIf(mailpitUp)('SMTP delivery via Mailpit', () => {
-  const mailer = new SmtpMailer(loadEnv());
+  // Always Mailpit, whatever provider .env points the API at.
+  const mailer = new SmtpMailer({
+    ...loadEnv(),
+    SMTP_HOST: 'localhost',
+    SMTP_PORT: 1025,
+    SMTP_SECURE: false,
+    SMTP_USER: undefined,
+    SMTP_PASSWORD: undefined,
+    MAIL_FROM: 'SIMS <no-reply@sims.local>',
+  });
 
   afterAll(() => mailer.onModuleDestroy());
 

@@ -111,7 +111,7 @@ developing.
    firewall blocking outgoing SMTP), or a refused sender (`MAIL_FROM` not verified).
 6. Restart the API (`npm run dev:server`) so it reads the new settings.
 
-To go back to Mailpit, restore the `localhost` / `1025` values. Any other SMTP provider
+Docker publishes Mailpit on `MAILPIT_SMTP_PORT` (default 1025), separate from `SMTP_PORT`, so pointing the API at a provider never moves Mailpit. To go back to Mailpit, restore the `localhost` / `1025` values. Any other SMTP provider
 (SendGrid, Mailgun, Postmark, Amazon SES) works the same way with its own host, port and
 credentials.
 

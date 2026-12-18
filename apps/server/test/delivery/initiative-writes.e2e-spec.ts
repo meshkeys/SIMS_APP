@@ -149,6 +149,52 @@ describe('Initiative changes (e2e)', () => {
     });
   });
 
+  describe('deleting a draft', () => {
+    it('removes a draft with its milestones, and only for the Strategy Office', async () => {
+      const draft = await call(AMARA, 'post', '/initiatives', {
+        title: 'Draft to discard',
+        status: 'DRAFT',
+        objectives: [
+          { elementId: elements['O1.1'], weight: 10, isPrimary: true },
+        ],
+      });
+      expect(draft.status).toBe(201);
+      await call(AMARA, 'post', `/initiatives/${draft.body.id}/milestones`, {
+        title: 'First step',
+        weight: 1,
+        baselineDate: '2026-12-15',
+      });
+
+      expect(
+        (await call(HASSAN, 'delete', `/initiatives/${draft.body.id}`)).status,
+      ).toBe(403);
+      const removed = await call(
+        AMARA,
+        'delete',
+        `/initiatives/${draft.body.id}`,
+      );
+      expect(removed.status).toBe(204);
+      expect(
+        (await call(AMARA, 'get', `/initiatives/${draft.body.id}`)).status,
+      ).toBe(404);
+      const left = await admin.query(
+        `SELECT count(*)::int AS n FROM "Milestone" WHERE "initiativeId" = $1`,
+        [draft.body.id],
+      );
+      expect(left.rows[0].n).toBe(0);
+    });
+
+    it('refuses anything past draft', async () => {
+      const response = await call(
+        AMARA,
+        'delete',
+        `/initiatives/${ids['DIG-004']}`,
+      );
+      expect(response.status).toBe(409);
+      expect(response.body.code).toBe('NOT_A_DRAFT');
+    });
+  });
+
   describe('lifecycle', () => {
     it('is changed only by the Strategy Office', async () => {
       const response = await call(

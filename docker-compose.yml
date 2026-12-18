@@ -48,7 +48,7 @@ services:
     container_name: sims-mailpit
     restart: unless-stopped
     ports:
-      - "${SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
       - "${MAILPIT_UI_PORT:-8025}:8025"
 
 volumes:

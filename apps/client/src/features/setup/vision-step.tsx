@@ -6,13 +6,12 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import { useApiMutation } from '@/lib/api/query';
-import { PlanElementsCard } from './plan-elements-card';
 import { intentOf, issuesByPath, type StepProps } from './setup-helpers';
 import { StepFooter } from './step-footer';
 
 const FORM_ID = 'setup-vision';
 
-/** Step 3: the plan period and statements, and the plan's top levels. */
+/** Step 3: the plan period and statements. */
 export function VisionStep({ state, onSaved, onBack }: StepProps) {
   const plan = state.plan;
   const [form, setForm] = useState({
@@ -192,8 +191,6 @@ export function VisionStep({ state, onSaved, onBack }: StepProps) {
           </CardBody>
         </Card>
       </form>
-
-      <PlanElementsCard plan={plan} />
 
       <StepFooter formId={FORM_ID} saving={save.isPending} onBack={onBack} />
     </div>

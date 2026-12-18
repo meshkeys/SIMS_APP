@@ -138,6 +138,17 @@ export class InitiativesController {
     return this.writes.update(caller, initiativeId, input);
   }
 
+  /** Discard a draft (Strategy Office); later stages are cancelled instead. */
+  @Roles(...STRATEGY_EDITOR_ROLES)
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) initiativeId: string,
+  ): Promise<void> {
+    return this.writes.remove(caller, initiativeId);
+  }
+
   /** Replace the objectives it contributes to (Strategy Office). */
   @Put(':id/objectives')
   replaceObjectives(

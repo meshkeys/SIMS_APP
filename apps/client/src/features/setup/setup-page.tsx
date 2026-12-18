@@ -101,6 +101,16 @@ function Wizard({ state }: { state: OnboardingState }) {
   const { signOut } = useAuth();
 
   const title = STEPS[current - 1]!.title;
+  // Arriving without a step, pin the one shown in the address: saving part
+  // of a step (e.g. the framework, before adding a pillar) must not move
+  // the wizard on. Only on arrival: while moving between steps the address
+  // can briefly run ahead of the saved progress.
+  const { step: requested } = route.useSearch();
+  useEffect(() => {
+    if (requested === undefined) {
+      void navigate({ to: '/setup', search: { step: current }, replace: true });
+    }
+  }, [requested, current, navigate]);
   // Each step starts at the top of the page, and names itself in the tab.
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
@@ -170,11 +180,15 @@ function Wizard({ state }: { state: OnboardingState }) {
             );
             return (
               <li key={step.key}>
-                {reachable ? (
+                {number === current ? (
+                  // The open step is where you are, not a link to it.
+                  <span aria-current="step" className={classes}>
+                    {content}
+                  </span>
+                ) : reachable ? (
                   <Link
                     to="/setup"
                     search={{ step: number }}
-                    aria-current={number === current ? 'step' : undefined}
                     className={cn(classes, 'hover:bg-surface')}
                   >
                     {content}

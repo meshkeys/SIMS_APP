@@ -2,6 +2,16 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-18 — Set-up wizard: add items at every level (slice 29)
+- **Strategy framework step:** each level now has its own list with **+ Add another …**:
+  pillars, objectives (under a pillar), KPIs (with a unit), initiatives (as drafts),
+  milestones (with a due date) and tasks. The definitions of Strategy, Measure, Delivery
+  and Tracking come first. The vision and mission step no longer holds the pillars.
+- **Draft initiatives can be deleted** (Strategy Office), with their milestones and tasks.
+- **Fixed:** saving part of a step no longer moves the wizard to the next step.
+- Docker gives Mailpit its own port variable (`MAILPIT_SMTP_PORT`), so pointing the API at
+  an email provider never moves Mailpit.
+
 ## 2026-10-22 — Welcome email and confirming email addresses (slice 28)
 - **Sign-up now sends a welcome email** with a link to confirm the email address. Until it
   is confirmed, a reminder offers to send the link again; everything else works as before.

@@ -5,16 +5,14 @@ import {
   type OnboardingState,
   onboardingFrameworkSchema,
 } from '@sims/contracts';
-import { Plus, X } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { Input } from '@/components/ui/form';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { ApiError, errorMessage } from '@/lib/api/errors';
-import { useApiMutation, useApiQuery } from '@/lib/api/query';
+import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { CustomFieldsCard } from './custom-fields-card';
@@ -27,6 +25,7 @@ import {
   type StepProps,
 } from './setup-helpers';
 import { StepFooter } from './step-footer';
+import { KindsLegend, type Plan, StrategyBuilder } from './strategy-builder';
 
 const FORM_ID = 'setup-framework';
 
@@ -41,20 +40,13 @@ export interface DraftLevel {
 }
 type Terms = OnboardingState['organisation']['terminology'];
 
-const TERM_ROWS = [
-  { key: 'kpi', name: 'KPIs', kind: 'Measure', tone: 'warning' },
-  { key: 'initiative', name: 'Initiatives', kind: 'Delivery', tone: 'success' },
-  { key: 'milestone', name: 'Milestones', kind: 'Tracking', tone: 'neutral' },
-  { key: 'task', name: 'Tasks', kind: 'Tracking', tone: 'neutral' },
-] as const;
-
 let nextKey = 0;
 const newKey = () => `new-${++nextKey}`;
 
 const fromTemplate = (template: FrameworkTemplateView): DraftLevel[] =>
   template.levels.map((level) => ({ ...level, key: newKey() }));
 
-const fromPlan = (plan: NonNullable<OnboardingState['plan']>): DraftLevel[] =>
+const fromPlan = (plan: Plan): DraftLevel[] =>
   plan.levels.map((level) => ({
     key: level.id,
     id: level.id,
@@ -63,6 +55,20 @@ const fromPlan = (plan: NonNullable<OnboardingState['plan']>): DraftLevel[] =>
     codePrefix: level.codePrefix ?? codePrefixFor(level.label),
     allowsKpis: level.allowsKpis,
   }));
+
+/** True when the levels on screen differ from the saved plan's. */
+const levelsChanged = (
+  plan: Plan | null,
+  template: FrameworkTemplate,
+  levels: DraftLevel[],
+) =>
+  !plan ||
+  plan.template !== template ||
+  plan.levels.length !== levels.length ||
+  levels.some((level, i) => {
+    const saved = plan.levels[i]!;
+    return level.id !== saved.id || level.label.trim() !== saved.label;
+  });
 
 /** What we suggest first, by sector. */
 const recommendedFor = (
@@ -83,7 +89,7 @@ const recommendedFor = (
           note: 'Recommended for private companies',
         };
 
-/** Step 2: "How is your strategy structured?" */
+/** Step 2: "How is your strategy structured?", and what is in it. */
 export function FrameworkStep(props: StepProps) {
   const templates = useApiQuery('listFrameworkTemplates', {});
   if (templates.isPending) {
@@ -115,6 +121,7 @@ function FrameworkForm({
 }: StepProps & { templates: FrameworkTemplateView[] }) {
   const plan = state.plan;
   const recommended = recommendedFor(state.organisation.sector);
+  const queryClient = useQueryClient();
   const [template, setTemplate] = useState<FrameworkTemplate>(
     plan?.template ?? recommended.template,
   );
@@ -136,7 +143,7 @@ function FrameworkForm({
         : fromTemplate(templates.find((t) => t.key === key)!),
     );
   };
-  const changeLevel = (index: number, label: string) =>
+  const renameLevel = (index: number, label: string) =>
     setLevels((all) =>
       all.map((level, i) =>
         i === index
@@ -153,25 +160,47 @@ function FrameworkForm({
   const restarting =
     plan !== null && plan.template !== template && plan.elementCount > 0;
 
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const intent = intentOf(event);
-    const body = {
+  /** The framework as the API takes it, checked with the shared schema. */
+  const checkedBody = () => {
+    const parsed = onboardingFrameworkSchema.safeParse({
       template,
       // Ids only make sense for the plan's own template.
       levels: levels.map(({ key: _key, id, ...level }) =>
         plan?.template === template && id ? { id, ...level } : level,
       ),
       terminology: terms,
-    };
-    const parsed = onboardingFrameworkSchema.safeParse(body);
-    if (!parsed.success) {
-      setErrors(issuesByPath(parsed.error.issues));
-      return;
+    });
+    if (!parsed.success) setErrors(issuesByPath(parsed.error.issues));
+    else setErrors({});
+    return parsed.success ? parsed.data : null;
+  };
+
+  /**
+   * Items hang off saved levels: before adding one, save the framework if
+   * it is new or its levels changed. Returns the saved plan.
+   */
+  const ensureSaved = async (): Promise<Plan> => {
+    if (plan && !levelsChanged(plan, template, levels)) return plan;
+    const body = checkedBody();
+    if (!body) throw new Error('Name every level above first.');
+    try {
+      const next = await save.mutateAsync({ body });
+      queryClient.setQueryData(apiKey('getOnboarding', {}), next);
+      setLevels(fromPlan(next.plan!));
+      return next.plan!;
+    } catch (error) {
+      if (error instanceof ApiError) setErrors(error.fieldErrors);
+      throw error;
     }
-    setErrors({});
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const intent = intentOf(event);
+    const body = checkedBody();
+    if (!body) return;
     save.mutate(
-      { body: parsed.data },
+      { body },
       {
         onSuccess: (next) => onSaved(next, intent),
         onError: (error) => {
@@ -256,54 +285,32 @@ function FrameworkForm({
         </CardBody>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Card aria-labelledby="levels-title">
           <CardHeader
             titleId="levels-title"
-            title="Name your levels"
-            description="These names appear on the strategy map, reports and notifications."
+            title="Your strategy, level by level"
+            description="Name each level in your own words, then add what is in it. Everything is saved as you add it, and can be changed later."
           />
-          <CardBody className="flex flex-col gap-3">
+          <CardBody className="flex flex-col gap-4">
+            <KindsLegend />
             {otherError && <Alert tone="danger">{otherError}</Alert>}
-            {levels.map((level, index) => (
-              <LevelRow
-                key={level.key}
-                number={index + 1}
-                value={level.label}
-                kind="Strategy"
-                tone="info"
-                error={errors[`levels.${index}.label`]}
-                onChange={(label) => changeLevel(index, label)}
-                onRemove={
-                  levels.length > 1
-                    ? () =>
-                        setLevels((all) => all.filter((_, i) => i !== index))
-                    : undefined
-                }
-              />
-            ))}
-            {TERM_ROWS.map((row, index) => (
-              <LevelRow
-                key={row.key}
-                number={levels.length + index + 1}
-                value={terms[row.key]}
-                kind={row.kind}
-                tone={row.tone}
-                label={`What you call ${row.name}`}
-                error={errors[`terminology.${row.key}`]}
-                onChange={(value) =>
-                  setTerms((t) => ({ ...t, [row.key]: value }))
-                }
-              />
-            ))}
             {errors.levels && (
               <p className="text-sm text-danger">{errors.levels}</p>
             )}
-            <Button
-              variant="secondary"
-              className="self-start"
-              disabled={levels.length >= MAX_FRAMEWORK_LEVELS}
-              onClick={() =>
+            <StrategyBuilder
+              plan={plan}
+              levels={levels}
+              terms={terms}
+              errors={errors}
+              onRenameLevel={renameLevel}
+              onRemoveLevel={
+                levels.length > 1
+                  ? (index) =>
+                      setLevels((all) => all.filter((_, i) => i !== index))
+                  : undefined
+              }
+              onAddLevel={() =>
                 setLevels((all) => [
                   ...all,
                   {
@@ -315,103 +322,26 @@ function FrameworkForm({
                   },
                 ])
               }
-            >
-              <Plus aria-hidden="true" />
-              Add a strategy level
-            </Button>
-            <div className="mt-2 border-t border-border pt-3 text-xs text-ink-muted">
-              <p>
-                <strong className="text-primary">Strategy</strong> levels
-                describe direction. You can have 1 to {MAX_FRAMEWORK_LEVELS}.
-              </p>
-              <p>
-                <strong className="text-warning">Measure</strong> holds
-                baselines, targets and actuals (strategic impact).
-              </p>
-              <p>
-                <strong className="text-success">Delivery</strong> and{' '}
-                <strong className="text-ink">Tracking</strong> drive execution
-                progress and RAG status.
-              </p>
-            </div>
+              canAddLevel={levels.length < MAX_FRAMEWORK_LEVELS}
+              onRenameTerm={(key, value) =>
+                setTerms((t) => ({ ...t, [key]: value }))
+              }
+              ensureSaved={ensureSaved}
+            />
           </CardBody>
         </Card>
-        <FrameworkPreview
-          levels={levels}
-          terms={terms}
-          vision={plan?.vision ?? null}
-        />
+        <div className="xl:sticky xl:top-6 xl:self-start">
+          <FrameworkPreview
+            levels={levels}
+            terms={terms}
+            vision={plan?.vision ?? null}
+          />
+        </div>
       </div>
 
       <CustomFieldsCard fields={state.customFields} />
 
       <StepFooter formId={FORM_ID} saving={save.isPending} onBack={onBack} />
     </form>
-  );
-}
-
-function LevelRow({
-  number,
-  value,
-  kind,
-  tone,
-  label,
-  error,
-  onChange,
-  onRemove,
-}: {
-  number: number;
-  value: string;
-  kind: string;
-  tone: 'info' | 'warning' | 'success' | 'neutral';
-  label?: string;
-  error?: string;
-  onChange: (value: string) => void;
-  onRemove?: () => void;
-}) {
-  const id = `level-${number}`;
-  const name = label ?? `Level ${number} name`;
-  return (
-    <div
-      className={cn(
-        'flex flex-col gap-1 rounded-md border border-border p-3',
-        kind === 'Strategy' ? 'bg-surface' : 'bg-surface-muted',
-      )}
-    >
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="w-4 text-xs text-ink-subtle">
-          {number}
-        </span>
-        <label htmlFor={id} className="sr-only">
-          {name}
-        </label>
-        <Input
-          id={id}
-          value={value}
-          maxLength={60}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <Badge tone={tone}>{kind}</Badge>
-        {onRemove ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Remove ${value || `level ${number}`}`}
-            onClick={onRemove}
-          >
-            <X />
-          </Button>
-        ) : (
-          <span className="size-9 shrink-0" />
-        )}
-      </div>
-      {error && (
-        <p id={`${id}-error`} className="pl-7 text-sm text-danger">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
