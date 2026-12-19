@@ -18,6 +18,7 @@ import { plural } from '@/lib/format';
 import { CustomFieldsCard } from './custom-fields-card';
 import { FrameworkPreview } from './framework-preview';
 import {
+  isLive,
   codePrefixFor,
   intentOf,
   issuesByPath,
@@ -121,6 +122,7 @@ function FrameworkForm({
 }: StepProps & { templates: FrameworkTemplateView[] }) {
   const plan = state.plan;
   const recommended = recommendedFor(state.organisation.sector);
+  const live = isLive(state);
   const queryClient = useQueryClient();
   const [template, setTemplate] = useState<FrameworkTemplate>(
     plan?.template ?? recommended.template,
@@ -234,11 +236,16 @@ function FrameworkForm({
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
               {templates.map((option) => {
                 const selected = option.key === template;
+                // Once live, another framework would start the map again.
+                const locked = live && !selected;
                 return (
                   <label
                     key={option.key}
                     className={cn(
-                      'flex cursor-pointer flex-col gap-1 rounded-card border p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary',
+                      'flex flex-col gap-1 rounded-card border p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary',
+                      locked
+                        ? 'cursor-not-allowed opacity-50'
+                        : 'cursor-pointer',
                       selected
                         ? 'border-2 border-primary bg-primary-soft'
                         : 'border-border bg-surface hover:border-ink-subtle',
@@ -250,6 +257,7 @@ function FrameworkForm({
                       value={option.key}
                       checked={selected}
                       onChange={() => choose(option.key)}
+                      disabled={locked}
                       className="sr-only"
                     />
                     <span className="text-sm font-semibold text-ink">
@@ -271,6 +279,12 @@ function FrameworkForm({
               })}
             </div>
           </fieldset>
+          {live && (
+            <p className="mt-3 text-sm text-ink-muted">
+              The framework is fixed now that the workspace is live. You can
+              still rename, add or remove levels below.
+            </p>
+          )}
           {restarting && (
             <Alert tone="warning" className="mt-4">
               Choosing {chosen.name} starts the levels again and removes the{' '}
@@ -342,7 +356,12 @@ function FrameworkForm({
 
       <CustomFieldsCard fields={state.customFields} />
 
-      <StepFooter formId={FORM_ID} saving={save.isPending} onBack={onBack} />
+      <StepFooter
+        formId={FORM_ID}
+        saving={save.isPending}
+        onBack={onBack}
+        live={isLive(state)}
+      />
     </form>
   );
 }

@@ -291,4 +291,53 @@ describe('Workspace set-up (e2e)', () => {
     expect(late.status).toBe(409);
     expect(late.body.code).toBe('ONBOARDING_FINISHED');
   });
+
+  it('reopens the strategy steps after go-live, but keeps the framework', async () => {
+    const state = (await call('get', '/onboarding')).body;
+    const levels = state.plan.levels.map(
+      (l: {
+        id: string;
+        label: string;
+        pluralLabel: string;
+        codePrefix: string;
+        allowsKpis: boolean;
+      }) => ({
+        id: l.id,
+        label: l.label,
+        pluralLabel: l.pluralLabel,
+        codePrefix: l.codePrefix,
+        allowsKpis: l.allowsKpis,
+      }),
+    );
+
+    const same = await call('put', '/onboarding/framework', {
+      template: 'BALANCED_SCORECARD',
+      levels,
+      terminology: TERMS,
+    });
+    expect(same.status).toBe(200);
+    expect(same.body).toMatchObject({ status: 'ACTIVE', step: 5 });
+
+    const other = await call('put', '/onboarding/framework', {
+      template: 'OKR',
+      levels,
+      terminology: TERMS,
+    });
+    expect(other.status).toBe(409);
+    expect(other.body.code).toBe('FRAMEWORK_LOCKED');
+
+    const vision = await call('put', '/onboarding/vision', {
+      name: 'Medium-term development plan',
+      startDate: '2026-04-01',
+      endDate: '2030-03-31',
+      vision: 'A prosperous, well-planned, inclusive state.',
+      mission: null,
+      values: ['Integrity', 'Service'],
+      aspiration: null,
+    });
+    expect(vision.status).toBe(200);
+    expect(vision.body.plan.vision).toBe(
+      'A prosperous, well-planned, inclusive state.',
+    );
+  });
 });

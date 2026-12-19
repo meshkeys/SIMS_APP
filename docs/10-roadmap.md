@@ -61,7 +61,8 @@ with its tests and documentation.
 | 30 | Hosting on Render: one production Docker image (API and web app on one address, Chromium for PDFs), Render blueprint (database, Redis, app), database prepared and migrated on start, sign-in lookups work without a superuser, deployment guide | Done |
 | 31 | Clearer strategy step: what each level is for, click-to-use examples per framework, KPIs and delivery folded as optional; **Add pillar** on the strategy map; D'egisTech credit at the foot of every page | Done |
 | 32 | Strategy map editing: add, edit and delete pillars and objectives in place, draft initiatives listed and deletable, a pillar shows all its objectives and initiatives, vision card restacked | Done |
-| 33 | Live preview shows your own items; terminology on every screen | Next |
+| 33 | Strategy set-up reopens after go-live: **Strategy set-up** link in Administration, steps 2 and 3 only, framework template locked | Done |
+| 34 | Live preview shows your own items; terminology on every screen | Next |
 | 9b | Benefits management and benefits review | Next |
 | 11 | Scheduled jobs and notifications | Planned |
 

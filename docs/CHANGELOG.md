@@ -2,6 +2,17 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-19 — Back to the strategy set-up after go-live (slice 33)
+- **Administration → Strategy set-up** reopens the set-up wizard's strategy steps:
+  pillars, objectives, KPIs and initiatives (step 2), and the vision and plan period
+  (step 3). The same help and examples are there.
+- In this mode the header reads "Update your strategy", the other steps are hidden, and
+  **Save and close** returns to the strategy map.
+- **The framework template is locked once live.** Changing it would start the strategy
+  map again. Levels can still be renamed, added or removed under the usual rules.
+- **API:** `PUT /onboarding/framework` and `PUT /onboarding/vision` now work after go-live.
+  A different template answers `409 FRAMEWORK_LOCKED` (ADR-035).
+
 ## 2026-12-19 — Editing on the strategy map (slice 32)
 - **Add buttons where the item will appear:** a dashed **+ Add objective** at the foot of
   each pillar card, and a **+ Add pillar** tile after the last pillar. They replace the two

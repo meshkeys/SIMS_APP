@@ -255,6 +255,16 @@ describe('Administration: who can do what', () => {
     await waitFor(() => expect(sent.map((s) => s.route)).toContain('withdraw'));
   });
 
+  it('links back to the strategy set-up, for those who set up the workspace', async () => {
+    renderAdmin();
+    const menu = await screen.findByRole('navigation', {
+      name: 'Administration sections',
+    });
+    expect(
+      within(menu).getByRole('link', { name: /Strategy set-up/ }),
+    ).toHaveAttribute('href', '/setup?step=2');
+  });
+
   it('shows the MD/CEO the rules read-only', async () => {
     renderAdmin({
       roles: ['CEO'],
@@ -265,6 +275,9 @@ describe('Administration: who can do what', () => {
     ).toBeVisible();
     expect(slider('Green up to')).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Administration' })).toBeVisible();
+    expect(
+      screen.queryByRole('link', { name: /Strategy set-up/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps Administration out of the menu for everyone else', async () => {

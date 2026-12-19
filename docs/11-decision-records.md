@@ -577,9 +577,10 @@ MD/CEO to approve, and nothing is measured yet, so a proposal could never be dec
 would protect nothing.
 
 **Decision.** While the organisation is `ONBOARDING`, the governance step rewrites the
-starting ruleset (version 1) in place, with an audit event listing the changes. Every set-up
-write is refused once set-up is finished (`409 ONBOARDING_FINISHED`), so this path cannot be
-used to bypass maker-checker later.
+starting ruleset (version 1) in place, with an audit event listing the changes. The
+governance write is refused once set-up is finished (`409 ONBOARDING_FINISHED`), so this path
+cannot be used to bypass maker-checker later. (Only the strategy steps reopen after
+go-live: see ADR-035.)
 
 **Consequences.** New workspaces start with the rules they chose, as version 1, and the rule
 history begins clean. An organisation that finishes set-up and then changes its mind uses
@@ -630,3 +631,24 @@ owner gains only reads it could already grant itself. Migrations run on start, b
 Render's pre-deploy step is paid-only. Concurrent starts are safe because Prisma locks
 migrations. Free Render plans are for trying it out only: the database expires after 30
 days, files are lost on deploy without a disk or S3, and outbound SMTP must use port 2525.
+
+## ADR-035 — The strategy steps of set-up reopen after go-live
+
+**Status:** Accepted · 2026-12-19
+
+**Context.** People leave set-up half done ("Save and finish later") or finish it before
+every pillar and objective is in. Afterwards the wizard was closed for good, and the
+step-by-step help with examples was nowhere to be found again.
+
+**Decision.** While the workspace is `ACTIVE`, the Strategy Office and administrators can
+reopen steps 2 (framework and items) and 3 (vision and plan period). They are linked from
+Administration as **Strategy set-up**. The server accepts those two saves after go-live,
+but refuses a change of framework template (`409 FRAMEWORK_LOCKED`), because that would
+start the strategy map again. Every other set-up write still answers
+`409 ONBOARDING_FINISHED`. Organisation details already have their own Administration
+section, and rule changes go through maker-checker (ADR-031, ADR-032).
+
+**Consequences.** The same screen used to start the strategy can grow it later. The
+existing plan and level rules still apply, for example levels in use cannot be removed.
+Finishing is no longer final for the strategy content, only for the template.
+

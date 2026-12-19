@@ -11,12 +11,15 @@ export function StepFooter({
   onBack,
   continueLabel = 'Continue',
   canContinue = true,
+  live = false,
 }: {
   formId: string;
   saving: boolean;
   onBack?: () => void;
   continueLabel?: string;
   canContinue?: boolean;
+  /** Revisiting after go-live: nothing to finish later, just close. */
+  live?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -46,7 +49,7 @@ export function StepFooter({
           variant="link"
           disabled={saving}
         >
-          Save and finish later
+          {live ? 'Save and close' : 'Save and finish later'}
         </Button>
         <Button
           type="submit"

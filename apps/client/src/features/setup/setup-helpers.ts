@@ -27,6 +27,12 @@ export const STEPS = [
 ] as const;
 export type StepNumber = 1 | 2 | 3 | 4 | 5;
 
+/** After go-live only these steps reopen; the rest live in Administration. */
+export const LIVE_STEPS: readonly StepNumber[] = [2, 3];
+
+/** The workspace is live: the wizard is being revisited to update the strategy. */
+export const isLive = (state: OnboardingState) => state.status === 'ACTIVE';
+
 /** Where to resume: the step after the last one saved. */
 export const resumeStep = (state: OnboardingState): StepNumber =>
   Math.min(5, Math.max(1, state.step + 1)) as StepNumber;

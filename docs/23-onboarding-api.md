@@ -20,10 +20,11 @@ organisation is `ONBOARDING`, every step can be saved again; finishing makes it 
 | `POST /api/v1/custom-fields` | Strategy Office, Admin | Add an extra field |
 | `DELETE /api/v1/custom-fields/:id` | Strategy Office, Admin | Remove an extra field |
 
-Step 5 uses the invitations API (chapter 5). Every set-up write answers
-`409 ONBOARDING_FINISHED` once set-up is finished: from then on the same things change in
-Administration (chapter 19) and on the strategy map (chapter 12), where rule changes follow
-maker-checker.
+Step 5 uses the invitations API (chapter 5). Once set-up is finished, the organisation,
+governance and complete writes answer `409 ONBOARDING_FINISHED`: from then on those things
+change in Administration (chapter 19), where rule changes follow maker-checker. The
+**framework** and **vision** saves stay open after go-live (ADR-035), so the strategy steps
+can be revisited. A different `template` is then refused with `409 FRAMEWORK_LOCKED`.
 
 ## 23.2 The state
 

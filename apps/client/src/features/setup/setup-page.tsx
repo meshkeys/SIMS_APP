@@ -17,6 +17,8 @@ import { GovernanceStep } from './governance-step';
 import { OrganisationStep } from './organisation-step';
 import {
   type Intent,
+  isLive,
+  LIVE_STEPS,
   resumeStep,
   type StepNumber,
   STEPS,
@@ -39,10 +41,23 @@ export function SetupPage() {
           <div className="flex items-center gap-3">
             <Brand />
             <span className="hidden text-sm text-sidebar-muted sm:inline">
-              · Set up your workspace
+              ·{' '}
+              {state.data && isLive(state.data)
+                ? 'Update your strategy'
+                : 'Set up your workspace'}
             </span>
           </div>
-          {state.data && <Progress state={state.data} />}
+          {state.data &&
+            (isLive(state.data) ? (
+              <Link
+                to="/admin"
+                className="text-sm text-white underline underline-offset-4 hover:no-underline"
+              >
+                Back to the app
+              </Link>
+            ) : (
+              <Progress state={state.data} />
+            ))}
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-6 py-8">
@@ -71,6 +86,11 @@ export function SetupPage() {
 /** The step being shown: the one asked for, never beyond where set-up has got to. */
 function useCurrentStep(state: OnboardingState): StepNumber {
   const { step } = route.useSearch();
+  if (isLive(state)) {
+    return step && LIVE_STEPS.includes(step as StepNumber)
+      ? (step as StepNumber)
+      : 2;
+  }
   const furthest = resumeStep(state);
   return step && step <= furthest ? (step as StepNumber) : furthest;
 }
@@ -97,7 +117,8 @@ function Progress({ state }: { state: OnboardingState }) {
 
 function Wizard({ state }: { state: OnboardingState }) {
   const current = useCurrentStep(state);
-  const furthest = resumeStep(state);
+  const live = isLive(state);
+  const furthest = live ? 3 : resumeStep(state);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { signOut } = useAuth();
@@ -116,15 +137,21 @@ function Wizard({ state }: { state: OnboardingState }) {
   // Each step starts at the top of the page, and names itself in the tab.
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
-    document.title = `Set up: ${title} · SIMS`;
-  }, [current, title]);
+    document.title = `${live ? 'Update strategy' : 'Set up'}: ${title} · SIMS`;
+  }, [current, title, live]);
 
   const goTo = (step: number) =>
     void navigate({ to: '/setup', search: { step } });
 
   const onSaved = async (next: OnboardingState, intent: Intent) => {
     queryClient.setQueryData(apiKey('getOnboarding', {}), next);
-    if (intent === 'later') {
+    if (live) {
+      // Revisiting: the map and screens show the update straight away.
+      await queryClient.invalidateQueries();
+      if (intent === 'later' || current === 3) {
+        await navigate({ to: '/strategy' });
+      } else goTo(3);
+    } else if (intent === 'later') {
       await signOut();
       await navigate({ to: '/login' });
     } else if (next.status === 'ACTIVE') {
@@ -139,7 +166,7 @@ function Wizard({ state }: { state: OnboardingState }) {
     state,
     onSaved: (next: OnboardingState, intent: Intent) =>
       void onSaved(next, intent),
-    onBack: current > 1 ? () => goTo(current - 1) : undefined,
+    onBack: current > (live ? 2 : 1) ? () => goTo(current - 1) : undefined,
   };
 
   return (
@@ -148,7 +175,9 @@ function Wizard({ state }: { state: OnboardingState }) {
         <ol className="flex flex-col gap-1">
           {STEPS.map((step, index) => {
             const number = index + 1;
-            const done = state.step >= number;
+            // Once live, the other steps are in Administration.
+            if (live && !LIVE_STEPS.includes(number as StepNumber)) return null;
+            const done = !live && state.step >= number;
             const reachable = number <= furthest;
             const content = (
               <>
@@ -206,7 +235,9 @@ function Wizard({ state }: { state: OnboardingState }) {
 
       <section aria-labelledby="setup-step-title" className="min-w-0">
         <h1 id="setup-step-title" className="sr-only">
-          Set up your workspace, step {current} of {STEPS.length}: {title}
+          {live
+            ? `Update your strategy: ${title}`
+            : `Set up your workspace, step ${current} of ${STEPS.length}: ${title}`}
         </h1>
         {current === 1 && <OrganisationStep {...props} />}
         {current === 2 && <FrameworkStep {...props} />}

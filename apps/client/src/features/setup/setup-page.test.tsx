@@ -383,6 +383,52 @@ describe('Workspace set-up', () => {
     });
   });
 
+  it('reopens the strategy steps after go-live, from Administration', async () => {
+    const live: OnboardingState = {
+      ...WITH_PLAN,
+      status: 'ACTIVE',
+      step: 5,
+      missing: [],
+      canComplete: false,
+    };
+    // Only the strategy steps reopen: asking for governance shows step 2.
+    const { user, sent, container } = renderSetup('/setup?step=4', {
+      session: SESSION,
+      state: live,
+      routes: {
+        'PUT /api/v1/onboarding/framework': (init) => {
+          sent.push({ route: 'framework', body: body(init) });
+          return json(200, live);
+        },
+        'GET /api/v1/plans/current/map': () => json(200, MAP),
+      },
+    });
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'How is your strategy structured?',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('· Update your strategy')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Back to the app' })).toBeVisible();
+    expect(screen.queryByText(/Step \d of 5/)).toBeNull();
+    const steps = within(
+      screen.getByRole('navigation', { name: 'Set-up steps' }),
+    );
+    expect(steps.getAllByRole('listitem')).toHaveLength(2);
+    expect(steps.getByRole('link', { name: /Vision & mission/ })).toBeVisible();
+    // The framework is fixed once live.
+    expect(
+      screen.getByRole('radio', { name: /Balanced scorecard/i }),
+    ).toBeDisabled();
+    expect(screen.getByText(/The framework is fixed/)).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Save and close' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/strategy'));
+    expect(sent.map((s) => s.route)).toEqual(['framework']);
+  });
+
   it('invites people and finishes set-up', async () => {
     let finished = false;
     let invited: unknown;

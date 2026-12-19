@@ -1,5 +1,11 @@
-import { AUDIT_READER_ROLES, INVITER_ROLES, type Role } from '@sims/contracts';
+import {
+  AUDIT_READER_ROLES,
+  INVITER_ROLES,
+  ONBOARDING_ROLES,
+  type Role,
+} from '@sims/contracts';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { ArrowUpRight } from 'lucide-react';
 import { useSession } from '@/auth/use-auth';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -106,6 +112,25 @@ export function AdminPage() {
         <nav aria-label="Administration sections">
           <Card>
             <ul className="flex flex-col gap-1 p-2">
+              {hasAnyRole(session, ONBOARDING_ROLES) && (
+                <li>
+                  {/* The set-up wizard's strategy steps, reopened: "Save and
+                      finish later" during set-up has to lead back somewhere. */}
+                  <Link
+                    to="/setup"
+                    search={{ step: 2 }}
+                    className="block rounded-md px-3 py-2 hover:bg-surface-muted"
+                  >
+                    <span className="flex items-center gap-1 text-sm font-medium text-ink">
+                      Strategy set-up
+                      <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                    </span>
+                    <span className="block text-xs text-ink-muted">
+                      Pillars, objectives, KPIs, vision
+                    </span>
+                  </Link>
+                </li>
+              )}
               {allowed.map((s) => (
                 <li key={s.key}>
                   <Link

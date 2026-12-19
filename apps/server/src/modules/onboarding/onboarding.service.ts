@@ -169,10 +169,23 @@ export class OnboardingService {
   async saveFramework(
     input: OnboardingFrameworkInput,
   ): Promise<OnboardingState> {
-    const plan = await this.db.transaction(async (tx) => {
-      await this.assertOnboarding(tx);
-      return this.findPlan(tx);
-    });
+    const { org: current, plan } = await this.db.transaction(async (tx) => ({
+      org: await this.assertCanEditStrategy(tx),
+      plan: await this.findPlan(tx),
+    }));
+
+    if (
+      current.status === 'ACTIVE' &&
+      plan &&
+      plan.template !== input.template
+    ) {
+      // Choosing another framework starts the map again: never once live.
+      throw new ConflictException({
+        code: 'FRAMEWORK_LOCKED',
+        message:
+          'The framework cannot be changed once the workspace is live. Rename its levels instead.',
+      });
+    }
 
     if (!plan) {
       await this.db.transaction((tx) => this.createPlan(tx, input));
@@ -185,7 +198,7 @@ export class OnboardingService {
     }
 
     await this.db.transaction(async (tx) => {
-      const org = await this.assertOnboarding(tx);
+      const org = await this.assertCanEditStrategy(tx);
       await tx.organisation.update({
         where: { id: org.id },
         data: { terminology: input.terminology },
@@ -205,7 +218,7 @@ export class OnboardingService {
   /** Step 3. */
   async saveVision(input: OnboardingVisionInput): Promise<OnboardingState> {
     const { org, plan } = await this.db.transaction(async (tx) => ({
-      org: await this.assertOnboarding(tx),
+      org: await this.assertCanEditStrategy(tx),
       plan: await this.findPlan(tx),
     }));
     if (!plan) throw incomplete();
@@ -292,6 +305,21 @@ export class OnboardingService {
       where: { id: TenantContext.require().organisationId },
     });
     if (org.status !== 'ONBOARDING') throw finished();
+    return org;
+  }
+
+  /**
+   * The strategy steps (framework and items, vision) can be reopened after
+   * go-live, from Administration. The other steps have their own screens
+   * there: governance changes, for one, go through maker-checker.
+   */
+  private async assertCanEditStrategy(tx: TenantTransactionClient) {
+    const org = await tx.organisation.findUniqueOrThrow({
+      where: { id: TenantContext.require().organisationId },
+    });
+    if (org.status !== 'ONBOARDING' && org.status !== 'ACTIVE') {
+      throw finished();
+    }
     return org;
   }
 

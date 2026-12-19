@@ -6,7 +6,12 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import { useApiMutation } from '@/lib/api/query';
-import { intentOf, issuesByPath, type StepProps } from './setup-helpers';
+import {
+  intentOf,
+  isLive,
+  issuesByPath,
+  type StepProps,
+} from './setup-helpers';
 import { StepFooter } from './step-footer';
 
 const FORM_ID = 'setup-vision';
@@ -192,7 +197,13 @@ export function VisionStep({ state, onSaved, onBack }: StepProps) {
         </Card>
       </form>
 
-      <StepFooter formId={FORM_ID} saving={save.isPending} onBack={onBack} />
+      <StepFooter
+        formId={FORM_ID}
+        saving={save.isPending}
+        onBack={onBack}
+        live={isLive(state)}
+        continueLabel={isLive(state) ? 'Save and finish' : undefined}
+      />
     </div>
   );
 }

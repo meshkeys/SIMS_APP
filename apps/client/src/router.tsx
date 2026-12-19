@@ -111,6 +111,11 @@ const mustFinishSetup = (auth: Auth) =>
   auth.session?.organisation.status === 'ONBOARDING' &&
   hasAnyRole(auth.session, ONBOARDING_ROLES);
 
+/** After go-live the strategy steps can be reopened, from Administration. */
+const canRevisitSetup = (auth: Auth) =>
+  auth.session?.organisation.status === 'ACTIVE' &&
+  hasAnyRole(auth.session, ONBOARDING_ROLES);
+
 /** Workspace set-up: its own full-screen layout, outside the shell. */
 const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -122,7 +127,9 @@ const setupRoute = createRoute({
     if (context.auth.status !== 'authenticated') {
       throw redirect({ to: '/login', search: { redirect: location.href } });
     }
-    if (!mustFinishSetup(context.auth)) throw redirect({ to: '/' });
+    if (!mustFinishSetup(context.auth) && !canRevisitSetup(context.auth)) {
+      throw redirect({ to: '/' });
+    }
   },
   component: lazyRouteComponent(
     () => import('@/features/setup/setup-page'),

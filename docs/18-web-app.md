@@ -156,6 +156,12 @@ taken here; other roles use the app as normal. The open step is in the URL (`?st
 only steps up to the one after the last saved can be opened, so a reload or sign-in
 returns to the same step.
 
+- **After go-live** (Administration → **Strategy set-up**, `/setup?step=2`): the Strategy
+  Office and administrators can reopen the wizard to update the strategy. Only steps 2
+  (framework and items) and 3 (vision) are shown. The header reads "Update your strategy"
+  with **Back to the app**. The framework cards other than the plan's own are locked, and
+  the footer offers **Save and close** (step 3: **Save and finish**), which returns to the
+  strategy map.
 - **Footer.** Back, **Save and finish later** (saves the step, then signs out: signing in
   again resumes at the next step) and **Continue** (saves and moves on). Enter in a field
   continues. Every step is checked with its contract schema before it is sent; server field
@@ -494,7 +500,9 @@ packs only (Board members: the Board's packs).
 internal audit. The open section is in the URL
 (`?section=organisation|rules|escalation|cycle|versions|people|departments|audit`). Each
 person sees only the sections their roles allow; a section they cannot open falls back to
-the rules (or their first section):
+the rules (or their first section). For the Strategy Office and administrators, the menu
+starts with a **Strategy set-up** link (pillars, objectives, KPIs, vision), which reopens
+the set-up wizard's strategy steps:
 
 | Section | Who sees it |
 |---|---|
