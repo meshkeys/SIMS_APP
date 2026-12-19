@@ -40,7 +40,7 @@ export function StrategyMapPage() {
   const { element: selectedId } = route.useSearch();
   const session = useSession();
   const map = useApiQuery('getCurrentStrategyMap', {});
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<'top' | 'child' | null>(null);
   const canEdit = hasAnyRole(session, STRATEGY_EDITOR_ROLES);
 
   if (map.isPending) return <MapSkeleton />;
@@ -88,10 +88,18 @@ export function StrategyMapPage() {
         description={`${[...levels.map((l) => l.label), 'KPI', 'initiative'].join(' → ')}. Select any ${(second ?? top)?.label.toLowerCase() ?? 'element'} to see what is delivering it.`}
         actions={
           canEdit && (
-            <Button onClick={() => setAdding(true)}>
-              <Plus aria-hidden="true" />
-              Add {(second ?? top)?.label.toLowerCase() ?? 'element'}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {second && top && (
+                <Button variant="secondary" onClick={() => setAdding('top')}>
+                  <Plus aria-hidden="true" />
+                  Add {top.label.toLowerCase()}
+                </Button>
+              )}
+              <Button onClick={() => setAdding('child')}>
+                <Plus aria-hidden="true" />
+                Add {(second ?? top)?.label.toLowerCase() ?? 'element'}
+              </Button>
+            </div>
           )
         }
       />
@@ -112,7 +120,11 @@ export function StrategyMapPage() {
       )}
 
       {adding && (
-        <AddElementDialog map={map.data} onClose={() => setAdding(false)} />
+        <AddElementDialog
+          map={map.data}
+          topLevel={adding === 'top'}
+          onClose={() => setAdding(null)}
+        />
       )}
 
       <p className="text-xs text-ink-subtle">

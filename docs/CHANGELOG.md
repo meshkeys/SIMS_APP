@@ -2,6 +2,18 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-19 — Clearer strategy step, and adding pillars later (slice 31)
+- **Set-up, strategy step:** each level says what belongs in it, e.g. "The 3 to 6 big areas
+  the organisation will focus on", with examples for the chosen framework. Click an example
+  to use it.
+- KPIs, initiatives, milestones and tasks are folded under **Optional now**, since they can
+  all be added later.
+- **Strategy map:** a new **Add strategic pillar** button (named after your top level), next
+  to Add strategic objective. A new pillar was hard to find before: it was hidden in the
+  dialog's "Under" list.
+- **Company credit:** "© 2026 D'egisTech. All rights reserved." at the foot of every page
+  (sign-in and other signed-out pages, set-up, and inside the app).
+
 ## 2026-12-19 — Hosting on Render (slice 30)
 - **One production Docker image** (`Dockerfile`) serves the API and the web app from one
   address. Chromium is included for PDF board packs.

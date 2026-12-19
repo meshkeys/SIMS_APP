@@ -1,5 +1,5 @@
 import { elementDetailSchema, strategyMapSchema } from '@sims/contracts';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '@/app';
 import { setSession } from '@/lib/api/session-token';
@@ -159,6 +159,20 @@ describe('Strategy map', () => {
       },
     ]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('adds a new pillar from its own button, at the top level', async () => {
+    const { user, created } = renderMap();
+    await user.click(await screen.findByRole('button', { name: 'Add pillar' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add pillar' });
+
+    expect(within(dialog).getByLabelText('Under')).toHaveValue('');
+    await user.type(within(dialog).getByLabelText(/Title/), 'Sustainability');
+    await user.click(within(dialog).getByRole('button', { name: 'Add' }));
+
+    await waitFor(() =>
+      expect(created).toEqual([{ title: 'Sustainability', description: null }]),
+    );
   });
 
   it('hides editing from people who cannot change the plan', async () => {

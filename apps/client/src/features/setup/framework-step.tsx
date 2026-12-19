@@ -299,6 +299,7 @@ function FrameworkForm({
               <p className="text-sm text-danger">{errors.levels}</p>
             )}
             <StrategyBuilder
+              template={template}
               plan={plan}
               levels={levels}
               terms={terms}

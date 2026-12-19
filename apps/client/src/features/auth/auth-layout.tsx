@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SiteFooter } from '@/components/layout/site-footer';
 import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/cn';
 
@@ -36,15 +37,18 @@ export function AuthLayout({
         </p>
       </aside>
 
-      <main className="flex items-center justify-center px-6 py-12">
-        <div className={cn('w-full', wide ? 'max-w-xl' : 'max-w-sm')}>
-          <div className="mb-8 lg:hidden">
-            <Brand dark={false} />
+      <div className="flex min-h-dvh flex-col">
+        <main className="flex flex-1 items-center justify-center px-6 py-12">
+          <div className={cn('w-full', wide ? 'max-w-xl' : 'max-w-sm')}>
+            <div className="mb-8 lg:hidden">
+              <Brand dark={false} />
+            </div>
+            <PageHeader title={title} description={description} />
+            <div className="mt-8">{children}</div>
           </div>
-          <PageHeader title={title} description={description} />
-          <div className="mt-8">{children}</div>
-        </div>
-      </main>
+        </main>
+        <SiteFooter />
+      </div>
     </div>
   );
 }

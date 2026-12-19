@@ -40,6 +40,10 @@ WCAG AA contrast (checked when the palette was defined). Status is never shown b
 alone — badges always carry their word ("At risk"). Health labels come from one table
 (`lib/health.ts`), so every screen says the same thing.
 
+Every page ends with the company credit, "© 2026 D'egisTech. All rights reserved." It is
+written once, in `components/layout/site-footer.tsx` (`COMPANY`), and the year is the
+current one.
+
 ## 18.4 Sessions and security
 
 - The **access token is kept in memory only**, never in localStorage; the refresh token is an
@@ -161,13 +165,16 @@ returns to the same step.
   recommended for the organisation's sector), then **Your strategy, level by level**:
   - the four kinds explained first (Strategy, Measure, Delivery, Tracking);
   - each strategy level (e.g. Strategic pillar, Strategic objective) with its name, a
-    remove button, the items already in it (code, title, what it sits under) and
-    **+ Add another …** (an objective asks which pillar it sits under);
+    remove button, **what belongs in it** in one sentence (e.g. "The 3 to 6 big areas…"), the
+    items already in it (code, title, what it sits under) and **+ Add another …** (an
+    objective asks which pillar it sits under). **Examples** for the chosen framework
+    (`level-guidance.ts`) fill in the add box when clicked, and drop out once used.
     **+ Add a strategy level** follows the last level;
-  - KPIs (name, unit, objective), initiatives (title, objective; created as drafts),
+  - folded under **Optional now: KPIs, initiatives, milestones and tasks** (open once any
+    exist): KPIs (name, unit, objective), initiatives (title, objective; created as drafts),
     milestones (title, due date, initiative; equal weights until set on the initiative page)
     and tasks (title, milestone), each with what the organisation calls them and
-    **+ Add another …**.
+    **+ Add another …**. All can be added later from the strategy map and initiatives.
 
   Items are saved as they are added; if the level names changed, they are saved first. Enter
   in an add box adds the item and never submits the step. Structure items default to the
@@ -200,8 +207,10 @@ returns to the same step.
   with its label, latest actual, progress to target), contributing initiatives (primary or
   contributor, weight, health), restricted initiatives counted but not listed, and the
   elements below it. The selection is in the URL (`/strategy?element=…`).
-- **Add** (Strategy Office and administrators): a dialog to add an element under any element
-  that has a level below it, or a new top-level one; the code is suggested by the server.
+- **Add** (Strategy Office and administrators): two buttons, e.g. **Add strategic pillar**
+  (opens the dialog at the top level) and **Add strategic objective** (under the first
+  pillar). The dialog adds an element under any element that has a level below it, or a new
+  top-level one; the code is suggested by the server.
 
 KPI values are written with their units the way people say them (`lib/format.ts`):
 18 `%` → "18%", 72 `h` → "72h", 4.2 `NGN bn` → "₦4.2bn", 40 `clients` → "40 clients".

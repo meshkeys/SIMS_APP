@@ -4,6 +4,7 @@ import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
 import { useEffect } from 'react';
 import { useAuth } from '@/auth/use-auth';
+import { SiteFooter } from '@/components/layout/site-footer';
 import { Card } from '@/components/ui/card';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { refreshSession } from '@/lib/api/client';
@@ -62,6 +63,7 @@ export function SetupPage() {
           <Wizard state={state.data} />
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

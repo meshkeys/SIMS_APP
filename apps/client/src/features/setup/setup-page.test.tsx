@@ -243,9 +243,17 @@ describe('Workspace set-up', () => {
     expect(await pillars.findByText('Revenue Diversification')).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
 
+    // Each level says what belongs in it, with examples to start from.
+    expect(pillars.getByText(/The 3 to 6 big areas/)).toBeVisible();
+    await user.click(
+      pillars.getByRole('button', { name: 'Operational excellence' }),
+    );
+    expect(
+      pillars.getByRole('textbox', { name: 'Add another pillar' }),
+    ).toHaveValue('Operational excellence');
     await user.type(
       pillars.getByRole('textbox', { name: 'Add another pillar' }),
-      'People & Capabilities{Enter}',
+      '{Enter}',
     );
 
     const objectives = within(
@@ -265,6 +273,8 @@ describe('Workspace set-up', () => {
       objectives.getByRole('button', { name: 'Add another objective' }),
     );
 
+    // KPIs, initiatives and their work are optional now, folded away.
+    await user.click(screen.getByText(/Optional now:/));
     const kpis = within(screen.getByRole('region', { name: 'Measure: KPI' }));
     await user.type(
       kpis.getByRole('textbox', { name: 'Add KPI' }),
@@ -299,7 +309,7 @@ describe('Workspace set-up', () => {
 
     await waitFor(() => expect(created).toHaveLength(4));
     expect(created).toEqual([
-      { route: 'element', body: { title: 'People & Capabilities' } },
+      { route: 'element', body: { title: 'Operational excellence' } },
       {
         route: 'element',
         body: { title: 'Grow fee income', parentId: IDS.revenue },

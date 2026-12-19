@@ -54,6 +54,10 @@ describe('confirming an email address', () => {
     ).toBeVisible();
     expect(screen.getByText('efua@coastal.example')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    // The company behind SIMS, at the foot of the page.
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(
+      /© \d{4} D'egisTech\. All rights reserved\./,
+    );
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -102,6 +106,7 @@ describe('confirming an email address', () => {
     open('/', { signedIn: true });
 
     await screen.findByRole('main');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent("D'egisTech");
     expect(
       screen.queryByText(/Confirm your email address/),
     ).not.toBeInTheDocument();

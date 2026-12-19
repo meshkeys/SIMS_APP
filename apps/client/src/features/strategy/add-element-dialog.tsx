@@ -28,9 +28,12 @@ const emptyToUndefined = (value: unknown) =>
  */
 export function AddElementDialog({
   map,
+  topLevel = false,
   onClose,
 }: {
   map: StrategyMap;
+  /** Start on "Top level": adding e.g. a pillar rather than an objective. */
+  topLevel?: boolean;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -43,7 +46,8 @@ export function AddElementDialog({
     (e) => levelIndex(e.levelId) < map.levels.length - 1,
   );
   const second = map.levels[1];
-  const defaultParent = second ? (parents[0]?.id ?? '') : '';
+  const defaultParent = second && !topLevel ? (parents[0]?.id ?? '') : '';
+  const adding = topLevel ? map.levels[0] : (second ?? map.levels[0]);
 
   const {
     register,
@@ -78,7 +82,7 @@ export function AddElementDialog({
     <Dialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`Add ${(second ?? map.levels[0])?.label.toLowerCase() ?? 'element'}`}
+      title={`Add ${adding?.label.toLowerCase() ?? 'element'}`}
       description="It appears on the strategy map straight away. KPIs and initiatives can be linked afterwards."
       footer={
         <>

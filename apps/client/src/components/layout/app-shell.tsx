@@ -12,6 +12,7 @@ import { useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
 import { CycleWidget } from './cycle-widget';
 import { NAV } from './nav';
+import { SiteFooter } from './site-footer';
 
 /** Signed-in layout: sidebar on wide screens, a menu drawer on small ones. */
 export function AppShell() {
@@ -66,16 +67,19 @@ export function AppShell() {
         </Dialog.Root>
       </div>
 
-      <main
-        id="main"
-        tabIndex={-1}
-        className="min-w-0 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8"
-      >
-        <div className="mx-auto max-w-[90rem]">
-          <EmailReminder />
-          <Outlet />
-        </div>
-      </main>
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8"
+        >
+          <div className="mx-auto max-w-[90rem]">
+            <EmailReminder />
+            <Outlet />
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
     </div>
   );
 }
