@@ -1,0 +1,80 @@
+# Render Blueprint for SIMS: https://render.com/docs/infrastructure-as-code
+#
+# Creates, from this repository:
+#   sims-db     Postgres 16
+#   sims-redis  Key Value (Redis), for the background job queue
+#   sims-app    the API and the web app, one address (Dockerfile)
+#
+# Step-by-step guide: docs, chapter 24 (docs/24-deployment.md).
+#
+# Plans start on "free" to try it out. Free has limits: the database is
+# deleted after 30 days, the app sleeps after 15 idle minutes, uploaded
+# files are lost on every deploy, and 512 MB may be too little for PDF packs.
+# For real use switch to paid plans (see the guide), and attach the disk
+# below or use S3 storage.
+
+databases:
+  - name: sims-db
+    plan: free
+    postgresMajorVersion: "16"
+    databaseName: sims
+    user: sims_owner
+
+services:
+  - type: keyvalue
+    name: sims-redis
+    plan: free
+    # Jobs must never be evicted.
+    maxmemoryPolicy: noeviction
+    # Reachable only from your own Render services.
+    ipAllowList: []
+
+  - type: web
+    name: sims-app
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # Paid plans only: keep uploaded evidence and packs across deploys.
+    # disk:
+    #   name: sims-files
+    #   mountPath: /data
+    #   sizeGB: 5
+    envVars:
+      # The owner's connection: prepares the database and runs migrations.
+      # The API itself connects as the restricted role sims_app.
+      - key: DATABASE_ADMIN_URL
+        fromDatabase:
+          name: sims-db
+          property: connectionString
+      - key: APP_DB_PASSWORD
+        generateValue: true
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: sims-redis
+          property: connectionString
+      # Render's load balancer sits in front of the app.
+      - key: TRUST_PROXY
+        value: "1"
+      # APP_URL (used in email links) defaults to this service's
+      # onrender.com address. Set it when you add your own domain.
+
+      # Email through Brevo. Free Render services cannot use ports 587 or
+      # 465, so this uses Brevo's port 2525.
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_SECURE
+        value: "false"
+      # Asked for when the blueprint is first created:
+      - key: SMTP_USER # Brevo SMTP login, e.g. 9a1b2c001@smtp-brevo.com
+        sync: false
+      - key: SMTP_PASSWORD # a Brevo SMTP key (xsmtpsib-...)
+        sync: false
+      - key: MAIL_FROM # e.g. SIMS <you@yourdomain.com>, a sender verified in Brevo
+        sync: false

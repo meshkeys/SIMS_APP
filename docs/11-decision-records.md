@@ -605,3 +605,28 @@ cannot be used as a link, and an intruder holding a session is signed out within
 access-token lifetime (15 minutes). The one-a-minute limit lives in the database, so it holds
 across API instances. Email is sent in-process for now and moves to a retrying job with the
 jobs module.
+
+## ADR-034 — One container on Render, and sign-in lookups without a superuser
+
+**Status:** Accepted · 2026-12-19
+
+**Context.** The product owner needs a hosted copy to review and set up. Most managed
+Postgres services give no superuser and no `BYPASSRLS`. Under `FORCE ROW LEVEL SECURITY`,
+the two `SECURITY DEFINER` lookups (sign-in memberships, invitation by token) then see no
+rows, so nobody could sign in. Separately, the refresh cookie is `SameSite=Strict`, and
+`onrender.com` is a public suffix. A web app and an API on two `onrender.com` addresses
+would be cross-site, and the cookie would never be sent.
+
+**Decision.** Ship one Docker image that serves the API and the built web app from the same
+address (`WEB_DIST_DIR`), with Chromium for PDFs. A Render blueprint creates Postgres, Key
+Value (Redis, `noeviction`) and the app. The image's start script creates `sims_app` if it
+is missing, using the owner's connection and a generated password. It then applies
+migrations and starts the API as `sims_app`. A migration adds `owner_lookup` policies that
+let the owner role read the three tables the lookups join.
+
+**Consequences.** It deploys anywhere that runs a container, not only on Render. No extra
+proxy or cookie settings are needed. Row-level security for the API is unchanged, and the
+owner gains only reads it could already grant itself. Migrations run on start, because
+Render's pre-deploy step is paid-only. Concurrent starts are safe because Prisma locks
+migrations. Free Render plans are for trying it out only: the database expires after 30
+days, files are lost on deploy without a disk or S3, and outbound SMTP must use port 2525.

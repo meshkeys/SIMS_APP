@@ -2,6 +2,17 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-19 — Hosting on Render (slice 30)
+- **One production Docker image** (`Dockerfile`) serves the API and the web app from one
+  address. Chromium is included for PDF board packs.
+- **Render blueprint** (`render.yaml`) creates the database, Redis and the app from the
+  GitHub repository. The step-by-step guide is in chapter 24.
+- **On every start** the image creates the restricted database role (`sims_app`) if it is
+  missing, applies migrations, then starts the API. The web address defaults to the one
+  Render gives the service.
+- **Fixed for managed databases:** sign-in and invitation lookups no longer need a superuser
+  database owner, which Render and most hosts do not give.
+
 ## 2026-12-18 — Set-up wizard: add items at every level (slice 29)
 - **Strategy framework step:** each level now has its own list with **+ Add another …**:
   pillars, objectives (under a pillar), KPIs (with a unit), initiatives (as drafts),

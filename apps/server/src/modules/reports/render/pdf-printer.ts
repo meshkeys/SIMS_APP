@@ -39,12 +39,19 @@ export function findChrome(configured?: string): string {
  */
 export async function printPdf(
   html: string,
-  chromePath?: string,
+  options: { chromePath?: string; noSandbox?: boolean } = {},
 ): Promise<Buffer> {
   const browser = await puppeteer.launch({
-    executablePath: findChrome(chromePath),
+    executablePath: findChrome(options.chromePath),
     headless: true,
-    args: ['--no-first-run', '--disable-extensions', '--disable-gpu'],
+    args: [
+      '--no-first-run',
+      '--disable-extensions',
+      '--disable-gpu',
+      // Containers rarely allow Chrome's own sandbox. The page is already
+      // shut in: JavaScript off and every network request blocked.
+      ...(options.noSandbox ? ['--no-sandbox'] : []),
+    ],
   });
   try {
     const page = await browser.newPage();

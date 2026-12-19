@@ -6,6 +6,7 @@ import { z } from 'zod';
 import helmet from 'helmet';
 import { ProblemDetailsFilter } from './common/http/problem-details.filter.js';
 import { REQUEST_ID_HEADER, requestId } from './common/http/request-id.js';
+import { serveWebApp } from './common/http/web-app.js';
 import { ENV } from './config/config.module.js';
 import type { Env } from './config/env.js';
 
@@ -32,6 +33,9 @@ export function configureApp(
     credentials: true,
     exposedHeaders: [REQUEST_ID_HEADER],
   });
+
+  // Production: the same address serves the web app (see WEB_DIST_DIR).
+  if (env.WEB_DIST_DIR) serveWebApp(app, env.WEB_DIST_DIR);
 
   app.setGlobalPrefix('api', { exclude: ['health'] });
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });

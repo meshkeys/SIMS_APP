@@ -72,6 +72,8 @@ Postgres is published on **5433** so it never collides with a locally installed 
 | `JOBS_DRIVER` | bullmq | `bullmq` (through Redis, survives restarts) or `inline` (runs at once; tests) |
 | `JOBS_WORKER` | true | Process jobs in this server; turn off on API-only instances |
 | `CHROME_PATH` | found automatically | Chrome, Chromium or Edge used to print PDF packs |
+| `CHROME_NO_SANDBOX` | false | Start Chrome without its sandbox (containers; the image sets it) |
+| `WEB_DIST_DIR` | — | Built web app to serve from the API's own address (production image) |
 | `TEST_DATABASE_URL` / `TEST_DATABASE_ADMIN_URL` | — | e2e database (name must end in `_test`) |
 
 Configuration is validated at start-up; the server refuses to boot and lists every problem

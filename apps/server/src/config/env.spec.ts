@@ -36,6 +36,7 @@ describe('loadEnv', () => {
       REDIS_URL: 'redis://localhost:6379',
       JOBS_DRIVER: 'bullmq',
       JOBS_WORKER: true,
+      CHROME_NO_SANDBOX: false,
     });
   });
 

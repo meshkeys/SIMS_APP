@@ -46,9 +46,13 @@ change them.
 | `sims_auth_memberships(user_id)` | Sign-in, refresh, switching workspace | Only that user's memberships, with minimum organisation fields |
 | `sims_invitation_by_token_hash(hash)` | Public accept-invitation page | One invitation matching the hash of a secret token |
 
-In production the migration role must be a superuser or have `BYPASSRLS` for these
-functions to work. Any new cross-tenant need gets its own function, reviewed the same way;
-never a general bypass.
+The functions run as the table owner (the role that ran the migrations). Managed Postgres
+services (Render, Neon, RDS, Cloud SQL) give no superuser and no `BYPASSRLS`, so the
+`owner_lookup` policies let that owner role **read** `Membership`, `Organisation` and
+`Invitation`. This adds nothing the owner could not already do, since it can switch row-level
+security off. `sims_app` is a different role, so what it sees does not change (ADR-034). Any
+new cross-tenant need gets its own function, reviewed the same way, and never a general
+bypass. A new function that reads other tables needs an `owner_lookup` policy on them too.
 
 ## 4.4 Data integrity and audit
 

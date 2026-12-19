@@ -93,6 +93,15 @@ export const envSchema = z
     JOBS_WORKER: z.stringbool().default(true),
     /** Chrome or Chromium for PDF packs; found automatically in the usual places when unset. */
     CHROME_PATH: z.string().min(1).optional(),
+    /** Start Chrome without its sandbox, which most containers do not allow. */
+    CHROME_NO_SANDBOX: z.stringbool().default(false),
+
+    /**
+     * Folder holding the built web app (apps/client/dist). When set, the API
+     * serves it too: one address for both, so the sign-in cookie stays
+     * same-origin. Unset in development, where Vite serves the web app.
+     */
+    WEB_DIST_DIR: z.string().min(1).optional(),
   })
   .transform((env) => ({
     ...env,

@@ -80,8 +80,9 @@ After `npm run db:seed`, every Meridian user signs in with password `Meridian-de
 
 Both are created by `docker/postgres/init/` the first time the volume is created.
 
-In production the migration role must be a superuser or have `BYPASSRLS`: the sign-in
-lookup `sims_auth_memberships()` is a `SECURITY DEFINER` function that runs with its rights.
+In production the owner role does not need to be a superuser. The sign-in lookups read
+through `owner_lookup` policies (docs, chapter 4.3). The production image creates `sims_app`
+itself on start (docs, chapter 24).
 To rebuild from scratch: `docker compose down -v && npm run infra:up && npm run db:migrate`.
 
 ## Server code layout

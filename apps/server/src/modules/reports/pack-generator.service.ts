@@ -159,7 +159,10 @@ export class PackGeneratorService implements OnModuleInit {
     content: PackContent,
   ): Promise<Buffer> {
     if (format === 'PDF')
-      return printPdf(renderPackHtml(content), this.env.CHROME_PATH);
+      return printPdf(renderPackHtml(content), {
+        chromePath: this.env.CHROME_PATH,
+        noSandbox: this.env.CHROME_NO_SANDBOX,
+      });
     if (format === 'PPTX') return renderPackPptx(content);
     return renderPackXlsx(content);
   }

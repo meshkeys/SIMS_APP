@@ -27,6 +27,7 @@ Strategic Initiative Management System · Strategy Execution Command Centre
 | 21 | [Documents and evidence API](21-documents-api.md) | Engineers (API and web) |
 | 22 | [Reports and board packs API](22-reports-api.md) | Engineers (API and web) |
 | 23 | [Workspace set-up API](23-onboarding-api.md) | Engineers (API and web) |
+| 24 | [Deployment (Render)](24-deployment.md) | Whoever hosts SIMS |
 | — | [Changelog](CHANGELOG.md) | Everyone |
 
 ## Downloadable copy
