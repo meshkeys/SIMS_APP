@@ -220,6 +220,16 @@ export const elementContributorSchema = z.object({
 });
 export type ElementContributor = z.infer<typeof elementContributorSchema>;
 
+/** A draft or proposed initiative linked to an element. */
+export const pipelineInitiativeSchema = z.object({
+  initiativeId: z.uuid(),
+  code: z.string(),
+  title: z.string(),
+  status: z.enum(InitiativeStatus),
+  isPrimary: z.boolean(),
+});
+export type PipelineInitiative = z.infer<typeof pipelineInitiativeSchema>;
+
 export const elementDetailSchema = z.object({
   id: z.uuid(),
   planId: z.uuid(),
@@ -246,8 +256,18 @@ export const elementDetailSchema = z.object({
   contributors: z.array(elementContributorSchema),
   /** Sensitive initiatives the caller may not see, counted but not listed. */
   hiddenContributors: z.int().min(0),
+  /** Drafts and proposals linked here: not delivering yet, so not in the scores. */
+  pipeline: z.array(pipelineInitiativeSchema),
+  /** The level below, each with its own initiatives (a pillar shows its objectives' work). */
   children: z.array(
-    z.object({ id: z.uuid(), code: z.string(), title: z.string() }),
+    z.object({
+      id: z.uuid(),
+      code: z.string(),
+      title: z.string(),
+      contributors: z.array(elementContributorSchema),
+      pipeline: z.array(pipelineInitiativeSchema),
+      hiddenContributors: z.int().min(0),
+    }),
   ),
 });
 export type ElementDetail = z.infer<typeof elementDetailSchema>;

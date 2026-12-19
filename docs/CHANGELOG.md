@@ -2,6 +2,22 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-19 — Editing on the strategy map (slice 32)
+- **Add buttons where the item will appear:** a dashed **+ Add objective** at the foot of
+  each pillar card, and a **+ Add pillar** tile after the last pillar. They replace the two
+  buttons in the page header.
+- **Edit and delete** any pillar or objective from its panel: title, code, description and
+  owner. A delete that is refused says what is still linked.
+- **Selecting a pillar** shows every objective under it with their initiatives.
+- **Initiatives on the map:** drafts and proposals are now listed, marked with their status.
+  Before, they were missing until approved. Each initiative opens its own page, and drafts
+  can be deleted from the map. **Add initiative** opens Propose initiative with the
+  objective already chosen.
+- **Vision card:** the vision on top, the counts below it in the same card.
+- **API:** `GET /elements/{id}` adds `pipeline` (draft and proposed initiatives), and each
+  entry in `children` now carries its own `contributors`, `pipeline` and
+  `hiddenContributors`.
+
 ## 2026-12-19 — Clearer strategy step, and adding pillars later (slice 31)
 - **Set-up, strategy step:** each level says what belongs in it, e.g. "The 3 to 6 big areas
   the organisation will focus on", with examples for the chosen framework. Click an example

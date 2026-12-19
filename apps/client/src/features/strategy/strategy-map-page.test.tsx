@@ -5,7 +5,7 @@ import { App } from '@/app';
 import { setSession } from '@/lib/api/session-token';
 import { axeViolations } from '@/test/axe';
 import { fakeApi, json, problem, SESSION } from '@/test/fake-api';
-import { IDS, MAP, O11_DETAIL } from './strategy.fixture';
+import { IDS, MAP, O11_DETAIL, P1_DETAIL } from './strategy.fixture';
 
 function renderMap(
   path = '/strategy',
@@ -13,10 +13,13 @@ function renderMap(
     roles?: (typeof SESSION.session.membership.roles)[number][];
     map?: () => Response;
     create?: (body: unknown) => Response;
+    remove?: () => Response;
   } = {},
 ) {
   window.history.replaceState(null, '', path);
   const created: unknown[] = [];
+  const updated: unknown[] = [];
+  const deleted: string[] = [];
   const api = fakeApi({
     signedIn: true,
     session: options.roles
@@ -31,6 +34,20 @@ function renderMap(
     routes: {
       'GET /api/v1/plans/current/map': () => options.map?.() ?? json(200, MAP),
       [`GET /api/v1/elements/${IDS.o11}`]: () => json(200, O11_DETAIL),
+      [`GET /api/v1/elements/${IDS.revenue}`]: () => json(200, P1_DETAIL),
+      [`PATCH /api/v1/elements/${IDS.o11}`]: (init) => {
+        updated.push(JSON.parse(String(init.body)));
+        return json(200, O11_DETAIL);
+      },
+      [`DELETE /api/v1/elements/${IDS.o11}`]: () => {
+        deleted.push(IDS.o11);
+        return options.remove?.() ?? new Response(null, { status: 204 });
+      },
+      [`DELETE /api/v1/initiatives/${O11_DETAIL.pipeline[0]!.initiativeId}`]:
+        () => {
+          deleted.push('REV-009');
+          return new Response(null, { status: 204 });
+        },
       // The objective the add-dialog test creates.
       [`GET /api/v1/elements/${IDS.o12}`]: () =>
         json(200, { ...O11_DETAIL, id: IDS.o12, title: 'New objective' }),
@@ -44,7 +61,14 @@ function renderMap(
       },
     },
   });
-  return { ...api, created, ...render(<App />), user: userEvent.setup() };
+  return {
+    ...api,
+    created,
+    updated,
+    deleted,
+    ...render(<App />),
+    user: userEvent.setup(),
+  };
 }
 
 beforeEach(() => setSession(null));
@@ -53,6 +77,7 @@ describe('Strategy map', () => {
   it('uses fixtures that satisfy the contract', () => {
     expect(strategyMapSchema.safeParse(MAP).success).toBe(true);
     expect(elementDetailSchema.safeParse(O11_DETAIL).success).toBe(true);
+    expect(elementDetailSchema.safeParse(P1_DETAIL).success).toBe(true);
   });
 
   it('shows the plan as pillars holding objectives, in the plan’s own words', async () => {
@@ -85,7 +110,9 @@ describe('Strategy map', () => {
     expect(screen.getByText(/5 initiatives · off track/)).toBeVisible();
 
     expect(
-      screen.getByText('Select any objective to see what is delivering it'),
+      screen.getByText(
+        'Select any pillar or objective to see what is delivering it',
+      ),
     ).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -119,7 +146,20 @@ describe('Strategy map', () => {
       '42',
     );
 
-    expect(within(panel).getByText('Primary contributor · 50%')).toBeVisible();
+    expect(
+      within(panel).getByText('REV-001 · Primary contributor · 50%'),
+    ).toBeVisible();
+    // Drafts are listed too, apart from the delivering work.
+    expect(within(panel).getByText('Draft')).toBeVisible();
+    expect(
+      within(panel).getByRole('link', { name: 'Add initiative' }),
+    ).toHaveAttribute('href', `/initiatives/new?objective=${IDS.o11}`);
+    expect(
+      within(panel).getByRole('link', { name: 'Wealth advisory pilot' }),
+    ).toHaveAttribute(
+      'href',
+      `/initiatives/${O11_DETAIL.pipeline[0]!.initiativeId}`,
+    );
     expect(within(panel).getByText('At risk')).toBeVisible();
     expect(
       within(panel).getByText('1 restricted initiative not shown.'),
@@ -130,9 +170,13 @@ describe('Strategy map', () => {
   it('lets the Strategy Office add an objective under a pillar', async () => {
     const { user, created } = renderMap();
     await user.click(
-      await screen.findByRole('button', { name: 'Add objective' }),
+      await screen.findByRole('button', {
+        name: 'Add objective to Revenue Diversification',
+      }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Add objective' });
+    // It starts under the pillar whose button was used.
+    expect(within(dialog).getByLabelText('Under')).toHaveValue(IDS.revenue);
 
     await user.click(within(dialog).getByRole('button', { name: 'Add' }));
     expect(await within(dialog).findByText('Required')).toBeVisible();
@@ -175,11 +219,124 @@ describe('Strategy map', () => {
     );
   });
 
+  it('opens a pillar with every objective and their initiatives', async () => {
+    const { user } = renderMap();
+    await user.click(
+      await screen.findByRole('link', { name: /Revenue Diversification/ }),
+    );
+    const panel = await screen.findByRole('region', {
+      name: 'Revenue Diversification',
+    });
+    expect(
+      within(panel).getByRole('heading', {
+        name: 'Objectives under this pillar',
+      }),
+    ).toBeVisible();
+    expect(within(panel).getByText('Grow fee income')).toBeVisible();
+    expect(
+      within(panel).getByText('Expand Institutional Partnerships'),
+    ).toBeVisible();
+    expect(within(panel).getByText('Wealth advisory pilot')).toBeVisible();
+    expect(within(panel).getByText('No initiatives yet.')).toBeVisible();
+
+    // Adding from the pillar starts under it.
+    await user.click(
+      within(panel).getByRole('button', { name: 'Add objective' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Add objective' });
+    expect(within(dialog).getByLabelText('Under')).toHaveValue(IDS.revenue);
+  });
+
+  it('edits an objective from its panel', async () => {
+    const { user, updated } = renderMap(`/strategy?element=${IDS.o11}`);
+    const panel = await screen.findByRole('region', {
+      name: 'Grow non-interest income share',
+    });
+    await user.click(
+      within(panel).getByRole('button', { name: 'Edit objective' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Edit objective',
+    });
+    const title = within(dialog).getByLabelText(/Title/);
+    await user.clear(title);
+    await user.type(title, 'Grow fee and commission income');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+
+    await waitFor(() =>
+      expect(updated).toEqual([
+        expect.objectContaining({
+          title: 'Grow fee and commission income',
+          code: 'O1.1',
+          ownerId: O11_DETAIL.owner!.membershipId,
+        }),
+      ]),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('deletes an objective, or says why it cannot', async () => {
+    const { user, deleted } = renderMap(`/strategy?element=${IDS.o11}`, {
+      remove: () =>
+        problem(
+          409,
+          'ELEMENT_IN_USE',
+          'O1.1 still has 0 sub-item(s), 1 KPI(s) and 2 linked initiative(s). Move or remove them first.',
+        ),
+    });
+    const panel = await screen.findByRole('region', {
+      name: 'Grow non-interest income share',
+    });
+    await user.click(within(panel).getByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete this objective?',
+    });
+    expect(within(dialog).getByText(/Something is still linked/)).toBeVisible();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Delete objective' }),
+    );
+    expect(
+      await within(dialog).findByText(/Move or remove them first/),
+    ).toBeVisible();
+    expect(deleted).toEqual([IDS.o11]);
+  });
+
+  it('deletes a draft initiative from the map', async () => {
+    const { user, deleted } = renderMap(`/strategy?element=${IDS.o11}`);
+    const panel = await screen.findByRole('region', {
+      name: 'Grow non-interest income share',
+    });
+    await user.click(
+      within(panel).getByRole('button', {
+        name: 'Delete draft Wealth advisory pilot',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete this draft initiative?',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Delete draft' }),
+    );
+    await waitFor(() => expect(deleted).toEqual(['REV-009']));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('hides editing from people who cannot change the plan', async () => {
     renderMap('/strategy', { roles: ['INITIATIVE_OWNER'] });
     await screen.findByRole('heading', { name: 'From strategy to execution' });
     expect(
       screen.queryByRole('button', { name: /Add/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('link', { name: /Grow non-interest income share/ }),
+    );
+    await screen.findByRole('region', {
+      name: 'Grow non-interest income share',
+    });
+    expect(
+      screen.queryByRole('button', { name: /Edit|Delete/ }),
     ).not.toBeInTheDocument();
   });
 

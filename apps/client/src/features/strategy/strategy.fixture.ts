@@ -222,5 +222,48 @@ export const O11_DETAIL: ElementDetail = {
     },
   ],
   hiddenContributors: 1,
+  pipeline: [
+    {
+      initiativeId: id(42),
+      code: 'REV-009',
+      title: 'Wealth advisory pilot',
+      status: 'DRAFT',
+      isPrimary: true,
+    },
+  ],
   children: [],
+};
+
+/** A pillar opened on the map: its objectives, each with their initiatives. */
+export const P1_DETAIL: ElementDetail = {
+  ...O11_DETAIL,
+  id: IDS.revenue,
+  code: 'P1',
+  title: 'Revenue Diversification',
+  depth: 1,
+  level: { id: IDS.pillarLevel, label: 'Pillar' },
+  breadcrumb: [],
+  owner: null,
+  kpis: [],
+  contributors: [],
+  hiddenContributors: 0,
+  pipeline: [],
+  children: [
+    {
+      id: IDS.o11,
+      code: 'O1.1',
+      title: 'Grow non-interest income share',
+      contributors: O11_DETAIL.contributors,
+      pipeline: O11_DETAIL.pipeline,
+      hiddenContributors: 0,
+    },
+    {
+      id: IDS.o12,
+      code: 'O1.2',
+      title: 'Grow fee income',
+      contributors: [],
+      pipeline: [],
+      hiddenContributors: 0,
+    },
+  ],
 };

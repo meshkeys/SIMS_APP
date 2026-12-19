@@ -28,12 +28,15 @@ const emptyToUndefined = (value: unknown) =>
  */
 export function AddElementDialog({
   map,
-  topLevel = false,
+  parentId,
   onClose,
 }: {
   map: StrategyMap;
-  /** Start on "Top level": adding e.g. a pillar rather than an objective. */
-  topLevel?: boolean;
+  /**
+   * Where it goes: null adds a top-level element (e.g. a pillar), an id adds
+   * one under that element (e.g. an objective under its pillar).
+   */
+  parentId: string | null;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -45,9 +48,10 @@ export function AddElementDialog({
   const parents = map.elements.filter(
     (e) => levelIndex(e.levelId) < map.levels.length - 1,
   );
-  const second = map.levels[1];
-  const defaultParent = second && !topLevel ? (parents[0]?.id ?? '') : '';
-  const adding = topLevel ? map.levels[0] : (second ?? map.levels[0]);
+  const parent = parents.find((p) => p.id === parentId);
+  const adding = parent
+    ? map.levels[levelIndex(parent.levelId) + 1]
+    : map.levels[0];
 
   const {
     register,
@@ -55,7 +59,7 @@ export function AddElementDialog({
     formState: { errors },
   } = useForm<FormInput, unknown, CreateElementInput>({
     resolver: zodResolver(createElementSchema),
-    defaultValues: { parentId: defaultParent || undefined, title: '' },
+    defaultValues: { parentId: parent?.id, title: '' },
   });
 
   const create = useApiMutation('createElement', {

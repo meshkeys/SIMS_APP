@@ -9,7 +9,7 @@ import { isUniqueViolation } from '../../common/data/prisma-errors.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import { canSeeInitiative } from '../../domain/access/initiative-visibility.js';
 import { nextElementCode } from '../../domain/strategy/element-codes.js';
-import type { InitiativeStatus } from '../../generated/prisma/enums.js';
+import type { Health, InitiativeStatus } from '../../generated/prisma/enums.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
   TenantContext,
@@ -29,8 +29,91 @@ import type {
   UpdateElementInput,
 } from '@sims/contracts';
 
-/** Initiatives in these states are not (or no longer) delivering, so they are not listed. */
+/** Initiatives in these states are not (or no longer) delivering, so they are not scored. */
 const NOT_CONTRIBUTING: InitiativeStatus[] = ['DRAFT', 'PROPOSED', 'CANCELLED'];
+/** Not delivering yet, but shown so they can be found (and drafts deleted). */
+const PIPELINE: InitiativeStatus[] = ['DRAFT', 'PROPOSED'];
+
+/** Linked initiatives, cancelled ones left out; strongest contribution first. */
+const linksInclude = {
+  where: { initiative: { status: { not: 'CANCELLED' as const } } },
+  orderBy: [{ contributionWeight: 'desc' as const }],
+  include: {
+    initiative: {
+      select: {
+        id: true,
+        code: true,
+        title: true,
+        status: true,
+        isSensitive: true,
+        ownerId: true,
+        sponsorId: true,
+        benefitsOwnerId: true,
+        calculatedHealth: true,
+        healthOverride: true,
+        verifiedProgress: true,
+      },
+    },
+  },
+};
+
+/** What Prisma returns for a Decimal column. */
+type Decimal = { toNumber(): number } | number | string;
+
+interface LinkRow {
+  contributionWeight: Decimal;
+  isPrimary: boolean;
+  initiative: {
+    id: string;
+    code: string;
+    title: string;
+    status: InitiativeStatus;
+    isSensitive: boolean;
+    ownerId: string | null;
+    sponsorId: string | null;
+    benefitsOwnerId: string | null;
+    calculatedHealth: Health;
+    healthOverride: Health | null;
+    verifiedProgress: Decimal;
+  };
+}
+
+/** Delivering work, the pipeline, and how many delivering ones the viewer may not see. */
+function splitLinks(viewer: AuthContext, links: LinkRow[]) {
+  const delivering = links.filter(
+    (link) => !NOT_CONTRIBUTING.includes(link.initiative.status),
+  );
+  const visible = delivering.filter((link) =>
+    canSeeInitiative(viewer, link.initiative),
+  );
+  return {
+    contributors: visible.map((link) => ({
+      initiativeId: link.initiative.id,
+      code: link.initiative.code,
+      title: link.initiative.title,
+      status: link.initiative.status,
+      health:
+        link.initiative.healthOverride ?? link.initiative.calculatedHealth,
+      verifiedProgress: toNumber(link.initiative.verifiedProgress),
+      contributionWeight: toNumber(link.contributionWeight),
+      isPrimary: link.isPrimary,
+    })),
+    hiddenContributors: delivering.length - visible.length,
+    pipeline: links
+      .filter(
+        (link) =>
+          PIPELINE.includes(link.initiative.status) &&
+          canSeeInitiative(viewer, link.initiative),
+      )
+      .map((link) => ({
+        initiativeId: link.initiative.id,
+        code: link.initiative.code,
+        title: link.initiative.title,
+        status: link.initiative.status,
+        isPrimary: link.isPrimary,
+      })),
+  };
+}
 
 const elementNotFound = () =>
   new NotFoundException({
@@ -68,38 +151,21 @@ export class ElementsService {
         sponsor: personSelect,
         children: {
           orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
-          select: { id: true, code: true, title: true },
-        },
-        kpis: { orderBy: { code: 'asc' }, include: kpiTargetsInclude },
-        initiativeLinks: {
-          where: { initiative: { status: { notIn: NOT_CONTRIBUTING } } },
-          orderBy: [{ contributionWeight: 'desc' }],
-          include: {
-            initiative: {
-              select: {
-                id: true,
-                code: true,
-                title: true,
-                status: true,
-                isSensitive: true,
-                ownerId: true,
-                sponsorId: true,
-                benefitsOwnerId: true,
-                calculatedHealth: true,
-                healthOverride: true,
-                verifiedProgress: true,
-              },
-            },
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            initiativeLinks: linksInclude,
           },
         },
+        kpis: { orderBy: { code: 'asc' }, include: kpiTargetsInclude },
+        initiativeLinks: linksInclude,
       },
     });
     if (!element) throw elementNotFound();
 
     const today = new Date();
-    const visible = element.initiativeLinks.filter((link) =>
-      canSeeInitiative(viewer, link.initiative),
-    );
+    const own = splitLinks(viewer, element.initiativeLinks);
 
     return {
       id: element.id,
@@ -116,19 +182,13 @@ export class ElementsService {
       impactScore: toNumber(element.impactScore),
       health: element.health,
       kpis: element.kpis.map((kpi) => toKpiSummary(kpi, today)),
-      contributors: visible.map((link) => ({
-        initiativeId: link.initiative.id,
-        code: link.initiative.code,
-        title: link.initiative.title,
-        status: link.initiative.status,
-        health:
-          link.initiative.healthOverride ?? link.initiative.calculatedHealth,
-        verifiedProgress: toNumber(link.initiative.verifiedProgress),
-        contributionWeight: toNumber(link.contributionWeight),
-        isPrimary: link.isPrimary,
+      ...own,
+      children: element.children.map((child) => ({
+        id: child.id,
+        code: child.code,
+        title: child.title,
+        ...splitLinks(viewer, child.initiativeLinks),
       })),
-      hiddenContributors: element.initiativeLinks.length - visible.length,
-      children: element.children,
     };
   }
 

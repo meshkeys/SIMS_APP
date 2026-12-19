@@ -189,6 +189,25 @@ describe('Strategy API (e2e)', () => {
       expect(contributors.find((c) => c.code === 'REV-010')?.status).toBe(
         'CLOSED',
       );
+      // ...but it is listed in the pipeline, so it can be found from the map.
+      expect(
+        response.body.pipeline.map((p: { code: string }) => p.code),
+      ).toContain('REV-009');
+    });
+
+    it('lists each objective with its initiatives when a pillar is opened', async () => {
+      const p1 = await byCode('P1');
+      const response = await get(AMARA, `/api/v1/elements/${p1.id}`);
+      expect(response.status).toBe(200);
+      const o11 = (
+        response.body.children as {
+          code: string;
+          contributors: { code: string }[];
+          pipeline: { code: string }[];
+        }[]
+      ).find((c) => c.code === 'O1.1');
+      expect(o11?.contributors.map((c) => c.code)).toContain('REV-002');
+      expect(o11?.pipeline.map((c) => c.code)).toContain('REV-009');
     });
 
     it('hides sensitive initiatives from people without access, but counts them', async () => {

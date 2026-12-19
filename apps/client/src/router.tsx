@@ -212,6 +212,8 @@ const initiativesRoute = createRoute({
 const proposeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/initiatives/new',
+  // Opened from the strategy map with the objective it will deliver.
+  validateSearch: z.object({ objective: z.uuid().optional().catch(undefined) }),
   component: lazyRouteComponent(
     () => import('@/features/initiatives/propose-page'),
     'ProposePage',

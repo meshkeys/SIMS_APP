@@ -5,7 +5,7 @@ import {
   type MapElement,
 } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import {
   Controller,
@@ -28,6 +28,8 @@ import { useApiMutation, useApiQuery } from '@/lib/api/query';
 
 type FormInput = z.input<typeof createInitiativeSchema>;
 
+const route = getRouteApi('/app/initiatives/new');
+
 /** Blank optional inputs mean "not given". */
 const blankToUndefined = (v: unknown) =>
   typeof v === 'string' && v.trim() === '' ? undefined : v;
@@ -38,6 +40,7 @@ const numberOrNull = (v: unknown) =>
 
 /** "Propose initiative": everything the Strategy Office needs to approve it. */
 export function ProposePage() {
+  const { objective } = route.useSearch();
   const session = useSession();
   const map = useApiQuery('getCurrentStrategyMap', {});
   const departments = useApiQuery('listDepartments', {});
@@ -60,6 +63,11 @@ export function ProposePage() {
   return (
     <ProposeForm
       elements={map.data.elements}
+      objectiveId={
+        map.data.elements.some((e) => e.id === objective)
+          ? objective
+          : undefined
+      }
       levelLabels={map.data.levels.map((l) => l.label)}
       departments={departments.data ?? []}
       isOffice={isOffice}
@@ -70,12 +78,15 @@ export function ProposePage() {
 
 function ProposeForm({
   elements,
+  objectiveId,
   levelLabels,
   departments,
   isOffice,
   currency,
 }: {
   elements: MapElement[];
+  /** Start with this objective as the primary one. */
+  objectiveId?: string;
   levelLabels: string[];
   departments: { id: string; name: string }[];
   isOffice: boolean;
@@ -89,7 +100,9 @@ function ProposeForm({
     resolver: zodResolver(createInitiativeSchema),
     defaultValues: {
       title: '',
-      objectives: [{ elementId: '', weight: 100, isPrimary: true }],
+      objectives: [
+        { elementId: objectiveId ?? '', weight: 100, isPrimary: true },
+      ],
       ownerId: null,
       sponsorId: null,
       benefitsOwnerId: null,

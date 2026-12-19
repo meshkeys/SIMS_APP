@@ -197,20 +197,31 @@ returns to the same step.
 
 - **Header:** plan name, version and approval date; the chain of the organisation's own
   framework levels ("Pillar → Objective → KPI → initiative" — whatever the levels are called).
-- **Aspiration banner:** the plan's aspiration (or vision) and totals for every level, KPIs
-  and active initiatives.
+- **Aspiration banner:** the plan's aspiration (or vision) on top, and below it, in the same
+  card, totals for every level, KPIs and active initiatives.
 - **Map:** one card per top-level element with its sponsor and execution bar, holding its
   children (e.g. objectives) with code, headline KPI ("Non-interest income: 18% → 30%"),
   initiative count and health in words (healthy · watch · off track · not yet measured).
   Deeper levels are counted on the card and listed in the detail panel.
-- **Detail panel:** selecting an element opens it below — owner, KPI table (baseline, target
-  with its label, latest actual, progress to target), contributing initiatives (primary or
-  contributor, weight, health), restricted initiatives counted but not listed, and the
-  elements below it. The selection is in the URL (`/strategy?element=…`).
-- **Add** (Strategy Office and administrators): two buttons, e.g. **Add strategic pillar**
-  (opens the dialog at the top level) and **Add strategic objective** (under the first
-  pillar). The dialog adds an element under any element that has a level below it, or a new
-  top-level one; the code is suggested by the server.
+- **Selecting** any card, a pillar or an objective, opens its detail panel below and scrolls
+  to it. The selection is in the URL (`/strategy?element=…`).
+- **Detail panel:** owner and description; for a pillar (any element with a level below
+  it), every objective under it, each with its initiatives and an **Add initiative** link;
+  the KPI table (baseline, target with its label, latest actual, progress to target); and
+  the initiatives delivering it: contributing ones (primary or contributor, weight, health),
+  then drafts and proposals with their status (not yet in the scores). Restricted
+  initiatives are counted but not listed. Each initiative opens its own page, where it is
+  edited.
+- **Adding** (Strategy Office and administrators), where the new item will appear: a dashed
+  **+ Add objective** at the foot of each pillar card (starts under that pillar), a
+  **+ Add pillar** tile after the last pillar, **Add objective** in a pillar's panel, and
+  **Add initiative**, which opens Propose initiative with that objective already chosen
+  (`/initiatives/new?objective=…`). Level names follow the organisation's framework.
+- **Editing and deleting:** **Edit** in the panel changes the title, code, description and
+  owner. **Delete** removes an element with nothing linked to it; otherwise the server's
+  reason is shown ("still has 1 KPI and 2 linked initiatives"). Draft initiatives have a
+  delete button in the list; submitted ones are cancelled from their own page, keeping
+  their history.
 
 KPI values are written with their units the way people say them (`lib/format.ts`):
 18 `%` → "18%", 72 `h` → "72h", 4.2 `NGN bn` → "₦4.2bn", 40 `clients` → "40 clients".

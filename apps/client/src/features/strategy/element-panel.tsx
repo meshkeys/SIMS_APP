@@ -1,65 +1,220 @@
-import type { ElementDetail, KpiSummary } from '@sims/contracts';
+import type {
+  ElementContributor,
+  ElementDetail,
+  KpiSummary,
+  PipelineInitiative,
+  StrategyMap,
+} from '@sims/contracts';
 import { Link } from '@tanstack/react-router';
-import { HealthBadge } from '@/components/ui/badge';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Badge, HealthBadge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Meter } from '@/components/ui/meter';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
+import { STATUS_LABELS } from '@/features/initiative/labels';
 import { useApiQuery } from '@/lib/api/query';
 import { formatKpiValue, formatPercent, plural } from '@/lib/format';
+import {
+  DeleteDraftDialog,
+  DeleteElementDialog,
+  EditElementDialog,
+} from './element-dialogs';
 
-/** The selected element: its KPIs and the initiatives delivering it. */
-export function ElementPanel({ elementId }: { elementId: string }) {
+/**
+ * The selected element: its KPIs, the initiatives delivering it and, for a
+ * pillar, every objective under it with their initiatives.
+ */
+export function ElementPanel({
+  elementId,
+  map,
+  canEdit,
+  onAddChild,
+}: {
+  elementId: string;
+  map: StrategyMap;
+  canEdit: boolean;
+  /** Open "Add objective" (or the next level) under this element. */
+  onAddChild: (parentId: string) => void;
+}) {
   const element = useApiQuery('getElement', { params: { id: elementId } });
+  const ref = useRef<HTMLDivElement>(null);
+  // The panel sits below the map: bring it into view when something is picked.
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   return (
-    <Card
-      aria-labelledby="element-title"
-      aria-busy={element.isPending || undefined}
-    >
-      {element.isPending ? (
-        <CardBody className="flex flex-col gap-3">
-          <output className="sr-only">Loading…</output>
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="h-7 w-80 max-w-full" />
-          <Skeleton className="h-40" />
-        </CardBody>
-      ) : element.isError ? (
-        <ErrorState
-          error={element.error}
-          onRetry={() => void element.refetch()}
-          title={
-            element.error.status === 404
-              ? 'This element no longer exists'
-              : 'This element could not be loaded'
-          }
-        />
-      ) : (
-        <Detail element={element.data} />
-      )}
-    </Card>
+    <div ref={ref} className="scroll-mt-4">
+      <Card
+        aria-labelledby="element-title"
+        aria-busy={element.isPending || undefined}
+      >
+        {element.isPending ? (
+          <CardBody className="flex flex-col gap-3">
+            <output className="sr-only">Loading…</output>
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-7 w-80 max-w-full" />
+            <Skeleton className="h-40" />
+          </CardBody>
+        ) : element.isError ? (
+          <ErrorState
+            error={element.error}
+            onRetry={() => void element.refetch()}
+            title={
+              element.error.status === 404
+                ? 'This element no longer exists'
+                : 'This element could not be loaded'
+            }
+          />
+        ) : (
+          <Detail
+            element={element.data}
+            map={map}
+            canEdit={canEdit}
+            onAddChild={onAddChild}
+          />
+        )}
+      </Card>
+    </div>
   );
 }
 
-function Detail({ element }: { element: ElementDetail }) {
+function Detail({
+  element,
+  map,
+  canEdit,
+  onAddChild,
+}: {
+  element: ElementDetail;
+  map: StrategyMap;
+  canEdit: boolean;
+  onAddChild: (parentId: string) => void;
+}) {
+  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
+  const [deleting, setDeleting] = useState<PipelineInitiative | null>(null);
   const parents = element.breadcrumb.map((b) => b.title).join(' › ');
+  const levelIndex = map.levels.findIndex((l) => l.id === element.level.id);
+  const childLevel = map.levels[levelIndex + 1];
+  const label = element.level.label.toLowerCase();
+  const ownInitiatives =
+    element.contributors.length +
+    element.pipeline.length +
+    element.hiddenContributors;
+
+  const initiatives = (
+    <InitiativeList
+      contributors={element.contributors}
+      pipeline={element.pipeline}
+      hidden={element.hiddenContributors}
+      objectiveId={element.id}
+      canEdit={canEdit}
+      onDelete={setDeleting}
+    />
+  );
+
   return (
     <CardBody>
-      <p className="font-mono text-xs text-ink-muted">
-        {element.code}
-        {parents && ` · ${parents}`}
-      </p>
-      <h2 id="element-title" className="mt-1 text-xl font-semibold text-ink">
-        {element.title}
-      </h2>
-      <p className="mt-1 text-sm text-ink-muted">
-        {element.level.label} owner:{' '}
-        {element.owner?.jobTitle ?? element.owner?.name ?? 'Not assigned'}
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-mono text-xs text-ink-muted">
+            {element.code}
+            {parents && ` · ${parents}`}
+          </p>
+          <h2
+            id="element-title"
+            className="mt-1 text-xl font-semibold text-ink"
+          >
+            {element.title}
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            {element.level.label} owner:{' '}
+            {element.owner?.jobTitle ?? element.owner?.name ?? 'Not assigned'}
+          </p>
+        </div>
+        {canEdit && (
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setDialog('edit')}
+            >
+              <Pencil aria-hidden="true" />
+              Edit {label}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setDialog('delete')}
+              className="text-danger"
+            >
+              <Trash2 aria-hidden="true" />
+              Delete
+            </Button>
+          </div>
+        )}
+      </div>
       {element.description && (
         <p className="mt-3 max-w-3xl text-sm text-ink">{element.description}</p>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-2">
+      {childLevel && (
+        <section aria-labelledby="children-title" className="mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 id="children-title" className="font-semibold text-ink">
+              {childLevel.pluralLabel} under this {label}
+            </h3>
+            {canEdit && (
+              <Button size="sm" onClick={() => onAddChild(element.id)}>
+                <Plus aria-hidden="true" />
+                Add {childLevel.label.toLowerCase()}
+              </Button>
+            )}
+          </div>
+          {element.children.length === 0 ? (
+            <EmptyState
+              className="py-6"
+              title={`No ${childLevel.pluralLabel.toLowerCase()} yet`}
+              description={`Add the ${childLevel.pluralLabel.toLowerCase()} this ${label} will achieve.`}
+            />
+          ) : (
+            <ul className="mt-3 grid gap-3 lg:grid-cols-2">
+              {element.children.map((child) => (
+                <li
+                  key={child.id}
+                  className="rounded-md border border-border p-3"
+                >
+                  <Link
+                    to="/strategy"
+                    search={{ element: child.id }}
+                    resetScroll={false}
+                    className="group block"
+                  >
+                    <span className="font-mono text-xs text-ink-muted">
+                      {child.code}
+                    </span>
+                    <span className="block font-medium text-ink group-hover:underline">
+                      {child.title}
+                    </span>
+                  </Link>
+                  <InitiativeList
+                    contributors={child.contributors}
+                    pipeline={child.pipeline}
+                    hidden={child.hiddenContributors}
+                    objectiveId={child.id}
+                    canEdit={canEdit}
+                    onDelete={setDeleting}
+                    compact
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="kpis-title">
           <h3 id="kpis-title" className="font-semibold text-ink">
             {element.level.label} KPIs
@@ -75,78 +230,147 @@ function Detail({ element }: { element: ElementDetail }) {
           )}
         </section>
 
-        <section aria-labelledby="contributors-title">
-          <h3 id="contributors-title" className="font-semibold text-ink">
-            Contributing initiatives
-          </h3>
-          {element.contributors.length === 0 ? (
-            <EmptyState
-              className="py-6"
-              title="No initiatives contribute yet"
-              description="Link an initiative to this element when proposing or editing it."
-            />
-          ) : (
-            <ul className="mt-3 flex flex-col gap-2">
-              {element.contributors.map((c) => (
-                <li
-                  key={c.initiativeId}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <Link
-                      to="/initiatives"
-                      className="block truncate text-sm font-medium text-ink hover:underline"
-                    >
-                      {c.title}
-                    </Link>
-                    <p className="text-xs text-ink-muted">
-                      {c.isPrimary ? 'Primary contributor' : 'Contributor'} ·{' '}
-                      {formatPercent(c.contributionWeight)}
-                    </p>
-                  </div>
-                  <HealthBadge health={c.health} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {element.hiddenContributors > 0 && (
-            <p className="mt-2 text-xs text-ink-muted">
-              {plural(element.hiddenContributors, 'restricted initiative')} not
-              shown.
+        {(!childLevel || ownInitiatives > 0) && (
+          <section aria-labelledby="contributors-title">
+            <h3 id="contributors-title" className="font-semibold text-ink">
+              Initiatives delivering this {label}
+            </h3>
+            {initiatives}
+            <p className="mt-3 text-xs text-ink-muted">
+              An initiative can contribute to several objectives. Contribution
+              weights are set when the initiative is approved.
             </p>
-          )}
-          <p className="mt-3 text-xs text-ink-muted">
-            An initiative can contribute to several objectives. Contribution
-            weights are set when the initiative is approved.
-          </p>
-        </section>
+          </section>
+        )}
       </div>
 
-      {element.children.length > 0 && (
-        <section aria-labelledby="children-title" className="mt-8">
-          <h3 id="children-title" className="font-semibold text-ink">
-            Below this
-          </h3>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {element.children.map((child) => (
-              <li key={child.id}>
-                <Link
-                  to="/strategy"
-                  search={{ element: child.id }}
-                  resetScroll={false}
-                  className="inline-flex gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:border-border-strong"
-                >
-                  <span className="font-mono text-xs text-ink-muted">
-                    {child.code}
-                  </span>
-                  {child.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {dialog === 'edit' && (
+        <EditElementDialog element={element} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'delete' && (
+        <DeleteElementDialog
+          element={element}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {deleting && (
+        <DeleteDraftDialog
+          initiative={deleting}
+          onClose={() => setDeleting(null)}
+        />
       )}
     </CardBody>
+  );
+}
+
+/**
+ * Delivering initiatives first, then drafts and proposals. Each opens its
+ * own page (where it is edited); drafts can be deleted from here.
+ */
+function InitiativeList({
+  contributors,
+  pipeline,
+  hidden,
+  objectiveId,
+  canEdit,
+  onDelete,
+  compact = false,
+}: {
+  contributors: ElementContributor[];
+  pipeline: PipelineInitiative[];
+  hidden: number;
+  objectiveId: string;
+  canEdit: boolean;
+  onDelete: (initiative: PipelineInitiative) => void;
+  compact?: boolean;
+}) {
+  const none = contributors.length + pipeline.length === 0;
+  return (
+    <div className={compact ? 'mt-2' : 'mt-3'}>
+      {none ? (
+        compact ? (
+          <p className="text-xs text-ink-muted">No initiatives yet.</p>
+        ) : (
+          <EmptyState
+            className="py-6"
+            title="No initiatives yet"
+            description="Propose one to start delivering this."
+          />
+        )
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {contributors.map((c) => (
+            <li
+              key={c.initiativeId}
+              className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2"
+            >
+              <div className="min-w-0">
+                <InitiativeLink id={c.initiativeId} title={c.title} />
+                <p className="text-xs text-ink-muted">
+                  {c.code} ·{' '}
+                  {c.isPrimary ? 'Primary contributor' : 'Contributor'} ·{' '}
+                  {formatPercent(c.contributionWeight)}
+                </p>
+              </div>
+              <HealthBadge health={c.health} />
+            </li>
+          ))}
+          {pipeline.map((p) => (
+            <li
+              key={p.initiativeId}
+              className="flex items-center justify-between gap-3 rounded-md border border-dashed border-border px-3 py-2"
+            >
+              <div className="min-w-0">
+                <InitiativeLink id={p.initiativeId} title={p.title} />
+                <p className="text-xs text-ink-muted">{p.code}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <Badge tone="neutral">{STATUS_LABELS[p.status]}</Badge>
+                {canEdit && p.status === 'DRAFT' && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-danger"
+                    aria-label={`Delete draft ${p.title}`}
+                    onClick={() => onDelete(p)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {hidden > 0 && (
+        <p className="mt-2 text-xs text-ink-muted">
+          {plural(hidden, 'restricted initiative')} not shown.
+        </p>
+      )}
+      <Button
+        asChild
+        variant={compact ? 'link' : 'secondary'}
+        size="sm"
+        className={compact ? 'mt-2 text-xs' : 'mt-3'}
+      >
+        <Link to="/initiatives/new" search={{ objective: objectiveId }}>
+          <Plus aria-hidden="true" />
+          Add initiative
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
+function InitiativeLink({ id, title }: { id: string; title: string }) {
+  return (
+    <Link
+      to="/initiatives/$id"
+      params={{ id }}
+      className="block truncate text-sm font-medium text-ink hover:underline"
+    >
+      {title}
+    </Link>
   );
 }
 
