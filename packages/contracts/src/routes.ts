@@ -151,6 +151,10 @@ import {
   REPORT_READER_ROLES,
 } from './roles.js';
 import {
+  planImportPreviewSchema,
+  planImportResultSchema,
+} from './plan-import.js';
+import {
   createElementSchema,
   createPlanSchema,
   elementDetailSchema,
@@ -492,6 +496,42 @@ export const API_ROUTES = {
     access: 'member',
     status: 200,
     response: strategyMapSchema,
+  }),
+  downloadPlanImportTemplate: route({
+    method: 'get',
+    path: '/plans/current/import/template',
+    tag: TAGS.strategy,
+    summary: 'The bulk set-up template, as an Excel workbook',
+    description:
+      'Sheets Pillars, Objectives, Initiatives and Tasks (the current pillars filled in) and "How to fill". Rows name their parent by title or code and people by email (ADR-041).',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 200,
+    response: null,
+    produces: XLSX_MEDIA_TYPE,
+  }),
+  previewPlanImport: route({
+    method: 'post',
+    path: '/plans/current/import/preview',
+    tag: TAGS.strategy,
+    summary: 'Check a filled-in template without changing anything',
+    description:
+      'Multipart upload in the field `file`. Each row is marked CREATE, EXISTS (already in the plan, left as it is) or ERROR with its problems in plain words.',
+    access: STRATEGY_EDITOR_ROLES,
+    uploadField: 'file',
+    status: 200,
+    response: planImportPreviewSchema,
+  }),
+  applyPlanImport: route({
+    method: 'post',
+    path: '/plans/current/import',
+    tag: TAGS.strategy,
+    summary: 'Add everything in a filled-in template',
+    description:
+      'Send the same file as the preview. All or nothing: `422 IMPORT_HAS_ERRORS` while any row has a problem. People invited, not joined yet, given work are emailed (ADR-040).',
+    access: STRATEGY_EDITOR_ROLES,
+    uploadField: 'file',
+    status: 201,
+    response: planImportResultSchema,
   }),
   createPlan: route({
     method: 'post',

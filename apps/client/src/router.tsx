@@ -228,6 +228,16 @@ const planRoute = createRoute({
   ),
 });
 
+/** Bulk set-up from a spreadsheet, for the Strategy Office (ADR-041). */
+const bulkSetupRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/plan/bulk',
+  component: lazyRouteComponent(
+    () => import('@/features/plan/bulk-setup-page'),
+    'BulkSetupPage',
+  ),
+});
+
 /** Register filters live in the URL, so any view can be shared. */
 const initiativesRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -357,6 +367,7 @@ const routeTree = rootRoute.addChildren([
     dashboardRoute,
     strategyRoute,
     planRoute,
+    bulkSetupRoute,
     initiativesRoute,
     proposeRoute,
     initiativeRoute,

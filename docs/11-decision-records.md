@@ -779,3 +779,33 @@ the person is joining. There is no separate accept or decline step for each piec
 someone who does not want a task says so to whoever gave it, who reassigns it. Owners-to-be
 do not count as owners for starting delivery, so an initiative starts only once its owner
 has joined. An expired invitation keeps its work, flagged, until they are invited again.
+
+## ADR-041 — Bulk set-up from a spreadsheet, checked first, all or nothing
+
+**Status:** Accepted · 2026-12-20
+
+**Context.** Boards approve a strategy as a document or a spreadsheet: pillars, objectives,
+the initiatives behind them and often first tasks, with owners. Typing hundreds of items
+one by one on the Plan page is slow and error-prone, yet a blind import would fill the
+plan with misspelt parents and unknown owners that are hard to clean up.
+
+**Decision.** The Strategy Office (and administrators) download an Excel template with one
+sheet per level (Pillars, Objectives, Initiatives, Tasks) and a How to fill sheet. Rows
+name their parent by title or code, either already in the plan or on an earlier sheet, and
+people by email. Uploading **previews** the file: each row is `CREATE`, `EXISTS` (same title
+under the same parent: left alone) or `ERROR` with reasons in plain words; nothing changes.
+Confirming re-sends the same file, which is checked again and added in **one transaction**,
+or refused (`422 IMPORT_HAS_ERRORS`) while any row is wrong. The checking is a pure domain
+function (`domain/strategy/plan-import.ts`), separate from reading the workbook and
+writing. Imported initiatives are drafts, reviewed because the Strategy Office added them;
+tasks go under the first milestone, made as **Delivery** when missing. People invited, not
+joined yet, can own initiatives and tasks; each gets **one** work request email listing it
+all, since every request renews the invitation link and several emails would leave only
+the last one working.
+
+**Consequences.** A whole approved plan goes in at once, and fixing a file is a loop of
+edit and upload with nothing half-imported in between. The server keeps no uploaded file
+between preview and confirm (the client sends it twice), so there is nothing to clean up
+and the confirm always checks the plan as it is then. The import only adds: it never
+renames, moves or deletes, so changes to existing items are made in the app. Unknown
+people must be invited first, which keeps invitations (and their roles) a deliberate step.

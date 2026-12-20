@@ -229,5 +229,6 @@ yet** (ADR-040):
   join. An owner-to-be does not count as an owner for starting delivery.
 - After the write commits, the invitee is emailed a **work request** with a fresh link; a
   failed email is logged and never undoes the write.
+  A bulk set-up (12.8) sends each invitee one email listing all the work given to them.
 - Joining hands the work over; re-inviting moves it to the new invitation; revoking frees
   it (chapter 5.6).

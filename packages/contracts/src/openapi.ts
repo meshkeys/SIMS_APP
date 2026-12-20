@@ -50,6 +50,10 @@ import {
   memberSchema,
 } from './people.js';
 import {
+  planImportPreviewSchema,
+  planImportResultSchema,
+} from './plan-import.js';
+import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
   kpiDetailSchema,
@@ -132,6 +136,8 @@ const named: [string, z.ZodType][] = [
   ['MemberPage', memberPageSchema],
   ['Invitee', inviteeSchema],
   ['MyWork', myWorkSchema],
+  ['PlanImportPreview', planImportPreviewSchema],
+  ['PlanImportResult', planImportResultSchema],
   ['Department', departmentSchema],
   ['InvitationPreview', invitationPreviewSchema],
   ['FrameworkTemplateView', frameworkTemplateViewSchema],

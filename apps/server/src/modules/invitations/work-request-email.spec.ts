@@ -45,4 +45,32 @@ describe('workRequestEmail', () => {
     expect(mail.html).toContain('Hassan &amp; co');
     expect(mail.html).toContain('Ngozi &quot;N&quot; Eze');
   });
+
+  it('lists several pieces of work in one email', () => {
+    const mail = workRequestEmail({
+      ...base,
+      work: {
+        kind: 'SEVERAL',
+        items: [
+          {
+            kind: 'INITIATIVE',
+            label: 'OPS-001 · Shared services',
+            dueDate: null,
+          },
+          {
+            kind: 'TASK',
+            label: 'Map processes (OPS-001)',
+            dueDate: new Date('2027-02-15T00:00:00Z'),
+          },
+        ],
+      },
+    });
+    expect(mail.subject).toBe(
+      'Hassan & co has given you 2 pieces of work in Meridian <Group>',
+    );
+    expect(mail.text).toContain('Initiative: OPS-001 · Shared services');
+    expect(mail.text).toContain(
+      'Task: Map processes (OPS-001) (due 15 February 2027)',
+    );
+  });
 });

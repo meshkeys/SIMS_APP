@@ -2,6 +2,24 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-20 — Bulk set-up from a spreadsheet (slice 38)
+- **Plan → Bulk set-up from a spreadsheet** (Strategy Office and administrators): download
+  an Excel template (How to fill, Pillars, Objectives, Initiatives, Tasks; current pillars
+  filled in), fill it in, upload it.
+- **Preview before anything changes:** every row is shown as **Will be added**, **Already
+  there** or **Problem**, with the reasons in plain words ("No objective called “…”: check
+  the spelling, or add it on the Objectives sheet", "invite them first", "The end date is
+  before the start date").
+- **All or nothing:** nothing is added while any row is wrong; then everything is added at
+  once. Items already in the plan are left as they are, so the same file can be uploaded
+  again after adding to it.
+- Rows name their parent by name or code and people by email; initiatives and tasks can go
+  to people invited, who get **one** email listing all the work given to them.
+- Initiatives come in as drafts with codes from their pillar; tasks go under the first
+  milestone (a **Delivery** milestone is made when there is none).
+- **API:** `GET /plans/current/import/template`, `POST /plans/current/import/preview`,
+  `POST /plans/current/import` (`422 IMPORT_HAS_ERRORS`); audit `PLAN_IMPORTED` (ADR-041).
+
 ## 2026-12-20 — Work for people invited, not joined yet; My work (slice 37)
 - **Give a task or an initiative to someone invited** who has not joined yet: owner and
   assignee pickers list them after members ("Invited, not joined yet"), on the Plan page's

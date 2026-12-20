@@ -9,7 +9,11 @@ import type { Env } from '../../config/env.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
 import { MAILER, type Mailer } from '../../infrastructure/mail/index.js';
 import type { AuthContext } from '../auth/index.js';
-import { type RequestedWork, workRequestEmail } from './work-request-email.js';
+import {
+  type RequestedWork,
+  requestedWorkTitle,
+  workRequestEmail,
+} from './work-request-email.js';
 
 /** Same lifetime as an invitation link. */
 const LINK_TTL_DAYS = 7;
@@ -72,7 +76,7 @@ export class WorkRequestsService {
             after: {
               email: invitation.email,
               kind: work.kind,
-              title: work.title,
+              title: requestedWorkTitle(work),
             },
           },
         });

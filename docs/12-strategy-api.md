@@ -28,6 +28,9 @@ change its description or delete it while it is empty. Anything else answers
 `403 OBJECTIVES_ONLY`: adding a pillar, naming another owner or a sponsor, setting a code,
 moving or renumbering, or changing an objective someone else owns.
 | `GET /api/v1/framework-templates` | any member | Starting frameworks for onboarding |
+| `GET /api/v1/plans/current/import/template` | Strategy Office, Admin | The bulk set-up template (`.xlsx`), current pillars filled in (12.8) |
+| `POST /api/v1/plans/current/import/preview` | Strategy Office, Admin | Check a filled-in template, row by row; changes nothing |
+| `POST /api/v1/plans/current/import` | Strategy Office, Admin | Add everything in the template at once, or nothing |
 
 ## 12.2 The strategy map (read model)
 
@@ -154,7 +157,53 @@ target due, else the last one), `latestValue`, `trajectory` and `progressToTarge
 
 Audit events: `KPI_CREATED`, `KPI_UPDATED`, `KPI_TARGETS_CHANGED`, `KPI_DELETED`.
 
-## 12.8 Not yet
+## 12.8 Bulk set-up from a spreadsheet
+
+For a plan the Board has already approved, the Strategy Office fills in one Excel workbook
+instead of typing every item (ADR-041). The template has a **How to fill** sheet (with an
+example row for each sheet) and four data sheets, read in this order:
+
+| Sheet | Columns |
+|---|---|
+| Pillars | Pillar · Description (the plan's pillars are filled in) |
+| Objectives | Pillar (name or code) · Objective · Description · Owner email |
+| Initiatives | Objective (name or code) · Initiative · Owner email · Start date · End date · Budget |
+| Tasks | Initiative (name or code) · Task · Owner email · Due date |
+
+- **Parents** are named by title or code (`P2`, `O2.1`, `OPS-004`), case and spacing
+  ignored: something already in the plan, or a row of an earlier sheet of the same file.
+  A name that matches more than one item asks for the code instead.
+- **Owners** are email addresses of members, or of people invited and not joined yet. An
+  objective's owner must have joined; initiatives and tasks can wait for an invitee
+  (ADR-040). An unknown email is an error ("invite them first").
+- **Dates** may be date cells, `2027-06-30` or `30/06/2027`; **budget** a number or text
+  such as `₦50,000,000`.
+- **Rows already in the plan** (the same title under the same parent; initiatives by title)
+  are marked `EXISTS` and left as they are, so a file can be uploaded again after adding to
+  it. Repeats within the file are errors.
+
+Both upload routes take the file as multipart field `file` (the upload size limit applies;
+at most 1,000 rows a sheet). The preview answers, per sheet, each row's number, title,
+parent, owner ("Ngozi Eze (invited)"), dates and budget in words, status `CREATE`,
+`EXISTS` or `ERROR`, and the problems in plain words, plus counts to add, already there,
+and rows with errors. The import re-reads the file and refuses it with
+`422 IMPORT_HAS_ERRORS` while any row has a problem. Otherwise everything is added in one
+transaction:
+
+- pillars and objectives get the next codes and places under their parent, like items
+  added one by one;
+- initiatives are **drafts**, coded from their pillar (`SUS-001`), linked to their
+  objective as its primary objective, and reviewed when the Strategy Office imports them;
+- tasks go under the initiative's first milestone; an initiative with none gets a
+  **Delivery** milestone due at the initiative's end (or the last task, or the plan's end).
+
+The answer counts what was added and how many invitees were emailed: **one** work request
+each, listing everything given to them (after the commit; a failed email does not undo the
+import). Audited as `INITIATIVE_DRAFTED` per initiative and one `PLAN_IMPORTED` with the
+counts. Unreadable files answer `400 IMPORT_UNREADABLE`, workbooks without the sheets
+`400 IMPORT_NOT_TEMPLATE`, too many rows `400 IMPORT_TOO_LARGE`.
+
+## 12.9 Not yet
 
 Recording KPI actuals and trajectory are in chapter 20. Plan
 approval (maker-checker, versioning approved plans) arrives with the governance slice;

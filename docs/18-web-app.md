@@ -211,6 +211,26 @@ saving as you go.
   joining. The first task of an
   initiative starts its first milestone, "Delivery", due on that task's date (or at the end
   of the plan).
+- **Bulk set-up from a spreadsheet** (header link, Strategy Office and administrators):
+  opens the page below.
+
+### Bulk set-up (`/plan/bulk`)
+
+Three numbered cards (ADR-041):
+
+1. **Download the template:** the Excel workbook, current pillars filled in.
+2. **Upload the filled-in template:** SIMS checks it at once; **Upload it again** after
+   fixing the file.
+3. **Check and confirm:** a table per sheet: row number, name, the item it goes under,
+   owner ("Ngozi Eze (invited)"), dates and budget, and **Will be added**, **Already there**
+   or **Problem** with the reasons listed under it. With problems, a red message says
+   nothing is added until every row is right, and only the rows with problems are shown
+   (a checkbox shows them all). With none, **Add 7 items to the plan** adds everything;
+   the confirmation says what was added and how many invitees were emailed, with a link
+   back to the plan.
+
+Others reaching the address are told the Strategy Office sets up in bulk, and pointed to the
+Plan page.
 
 ### Strategy map (`/strategy`)
 

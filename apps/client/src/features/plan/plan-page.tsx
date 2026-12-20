@@ -1,10 +1,11 @@
-import type { StrategyMap } from '@sims/contracts';
+import { STRATEGY_EDITOR_ROLES, type StrategyMap } from '@sims/contracts';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { useSession } from '@/auth/use-auth';
 import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import { hasAnyRole } from '@/lib/access';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { useApiQuery } from '@/lib/api/query';
 import { errorMessage } from '@/lib/api/errors';
@@ -84,12 +85,22 @@ function Plan({ map }: { map: StrategyMap }) {
         title="Plan"
         description="The Board sets the pillars. Heads of unit add the objectives under them, the work that delivers each one, and the tasks: who does what, by when."
         actions={
-          <Link
-            to="/strategy"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            See the strategy map
-          </Link>
+          <div className="flex flex-wrap items-center gap-4">
+            {hasAnyRole(session, STRATEGY_EDITOR_ROLES) && (
+              <Link
+                to="/plan/bulk"
+                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Bulk set-up from a spreadsheet
+              </Link>
+            )}
+            <Link
+              to="/strategy"
+              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              See the strategy map
+            </Link>
+          </div>
         }
       />
       {map.plan.vision && (

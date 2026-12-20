@@ -11,7 +11,24 @@ export type RequestedWork =
       initiative: { code: string; title: string };
       dueDate: Date | null;
     }
-  | { kind: 'INITIATIVE'; code: string; title: string; dueDate: Date | null };
+  | { kind: 'INITIATIVE'; code: string; title: string; dueDate: Date | null }
+  /** Several at once, from a bulk set-up (ADR-041): one email, one link. */
+  | {
+      kind: 'SEVERAL';
+      items: {
+        kind: 'TASK' | 'INITIATIVE';
+        /** e.g. "CUS-004 · Branch revamp" or "Map processes (CUS-004)". */
+        label: string;
+        dueDate: Date | null;
+      }[];
+    };
+
+const piecesOfWork = (n: number) =>
+  `${n} ${n === 1 ? 'piece' : 'pieces'} of work`;
+
+/** A short name for the work, for subjects and the audit trail. */
+export const requestedWorkTitle = (work: RequestedWork) =>
+  work.kind === 'SEVERAL' ? piecesOfWork(work.items.length) : work.title;
 
 export interface WorkRequestEmailInput {
   organisationName: string;
@@ -41,20 +58,41 @@ export function workRequestEmail(
       timeZone,
     }).format(value);
   const { work } = input;
-  const what = work.kind === 'TASK' ? 'a task' : 'an initiative';
-  const subject = `${input.requesterName} has given you ${what} in ${input.organisationName}: ${work.title}`;
+  const what =
+    work.kind === 'SEVERAL'
+      ? piecesOfWork(work.items.length)
+      : work.kind === 'TASK'
+        ? 'a task'
+        : 'an initiative';
+  const subject =
+    work.kind === 'SEVERAL'
+      ? `${input.requesterName} has given you ${what} in ${input.organisationName}`
+      : `${input.requesterName} has given you ${what} in ${input.organisationName}: ${work.title}`;
+  const due = (value: Date | null) =>
+    value ? ` (due ${date(value, 'UTC')})` : '';
   const facts: [string, string][] =
-    work.kind === 'TASK'
-      ? [
-          ['Task', work.title],
-          ['Initiative', `${work.initiative.code} · ${work.initiative.title}`],
-        ]
-      : [['Initiative', `${work.code} · ${work.title}`]];
-  if (work.dueDate) facts.push(['Due', date(work.dueDate, 'UTC')]);
+    work.kind === 'SEVERAL'
+      ? work.items.map((item) => [
+          item.kind === 'TASK' ? 'Task' : 'Initiative',
+          `${item.label}${due(item.dueDate)}`,
+        ])
+      : work.kind === 'TASK'
+        ? [
+            ['Task', work.title],
+            [
+              'Initiative',
+              `${work.initiative.code} · ${work.initiative.title}`,
+            ],
+          ]
+        : [['Initiative', `${work.code} · ${work.title}`]];
+  if (work.kind !== 'SEVERAL' && work.dueDate)
+    facts.push(['Due', date(work.dueDate, 'UTC')]);
   const role =
-    work.kind === 'TASK'
-      ? 'You would be responsible for it.'
-      : 'You would be its owner: you plan it, start delivery and report on it.';
+    work.kind === 'SEVERAL'
+      ? 'You would own the initiatives and be responsible for the tasks.'
+      : work.kind === 'TASK'
+        ? 'You would be responsible for it.'
+        : 'You would be its owner: you plan it, start delivery and report on it.';
   const expires = date(input.expiresAt, input.timezone);
   const greeting = input.inviteeName ? `Hello ${input.inviteeName},` : 'Hello,';
 
