@@ -728,3 +728,27 @@ stay in the enum for old data and can only move on to active, back to draft or b
 be reviewed") rather than a gate. Review does not change status, scores or what anyone may
 edit; a reviewer who disagrees edits, pauses or cancels the initiative as before. The
 baseline still locks when delivery starts, so later changes go through change requests.
+
+## ADR-039 — Pillars stand alone: a level's name is never one pillar's name
+
+**Status:** Accepted · 2026-12-20
+
+**Context.** An earlier set-up step asked for the level names and built each level's code
+prefix from the initials of what was typed. Some people typed their first pillar there
+("Business Growth and Development") or a numbered name ("Strategic pillar 1"). Every
+screen then used that as the word for all pillars, and new pillars were coded from it
+(BGAD1, BGAD2), so the other pillars looked as if they sat under the first.
+
+**Decision.** A level's name is the word for all its items. Saving levels refuses a name
+that is the title of an item in the plan (`NAME_IS_AN_ITEM`) or ends in a number
+(`NAME_HAS_NUMBER`); set-up's **Use different words?** shows the same rule under the field
+and keeps the existing code prefix. The unused initials-based prefix helper is removed.
+Migration `20261223090000_standalone_pillar_codes` repairs existing plans: a top level that
+ends in a number, has a prefix of four or more characters, or is named like one of the
+plan's items goes back to "Strategic pillar" (`P`); its pillars are renumbered P1, P2… in
+their order, and generated objective codes beneath them follow (O2.1 under P2). Codes
+people typed themselves are kept.
+
+**Consequences.** Each pillar shows and is coded on its own, and objectives are numbered
+under the right pillar. A workspace that really called its pillars by a long four-word name
+is reset to "Strategic pillar" and can rename it again.

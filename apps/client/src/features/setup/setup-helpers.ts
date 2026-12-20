@@ -58,18 +58,24 @@ export function pluralise(label: string): string {
   return `${text}s`;
 }
 
-/** "Strategic pillar" → "SP", "Goal" → "G"; always a valid code prefix. */
-export function codePrefixFor(label: string): string {
-  const initials = label
-    .normalize('NFKD')
-    .replace(/[^A-Za-z0-9 ]/g, '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => word[0]!.toUpperCase())
-    .join('')
-    .replace(/^[0-9]+/, '')
-    .slice(0, 5);
-  return initials || 'L';
+/**
+ * A level's name is the word for all its items: never one item's title, or
+ * numbered, or every pillar is labelled as if it belonged to the first.
+ * The server refuses the same (NAME_IS_AN_ITEM, NAME_HAS_NUMBER).
+ */
+export function levelNameProblem(
+  name: string,
+  itemTitles: readonly string[],
+): string | undefined {
+  const text = name.trim().toLowerCase();
+  if (!text) return undefined;
+  if (itemTitles.some((title) => title.trim().toLowerCase() === text)) {
+    return `“${name.trim()}” is one of your pillars. Use the word for all of them, e.g. “Theme”.`;
+  }
+  if (/\d\s*$/.test(text)) {
+    return 'Leave the number out: each one is numbered for you.';
+  }
+  return undefined;
 }
 
 /** Field errors from a zod result, keyed by dotted path ("levels.0.label"). */

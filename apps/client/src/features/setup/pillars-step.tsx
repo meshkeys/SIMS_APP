@@ -10,7 +10,12 @@ import { apiKey, useApiMutation } from '@/lib/api/query';
 import { BoxList } from '../plan/box-list';
 import { useSaveTracker } from '../plan/save-tracker';
 import { guidanceFor } from './level-guidance';
-import { isLive, pluralise, type StepProps } from './setup-helpers';
+import {
+  isLive,
+  levelNameProblem,
+  pluralise,
+  type StepProps,
+} from './setup-helpers';
 import { NeedsVision, StepLoading } from './step-parts';
 import { StepFooter } from './step-footer';
 import { useStepProgress } from './step-progress';
@@ -87,7 +92,11 @@ function Pillars({ state, onSaved, onBack, plan }: StepProps & { plan: Plan }) {
               Your items could not be loaded: {errorMessage(items.error)}
             </Alert>
           )}
-          <LevelWords state={state} plan={plan} />
+          <LevelWords
+            state={state}
+            plan={plan}
+            itemTitles={items.pillars.map((p) => p.title)}
+          />
         </CardBody>
       </Card>
       {step.error && <Alert tone="danger">{errorMessage(step.error)}</Alert>}
@@ -114,7 +123,8 @@ function Pillars({ state, onSaved, onBack, plan }: StepProps & { plan: Plan }) {
 function LevelWords({
   state,
   plan,
-}: Pick<StepProps, 'state'> & { plan: Plan }) {
+  itemTitles,
+}: Pick<StepProps, 'state'> & { plan: Plan; itemTitles: string[] }) {
   const queryClient = useQueryClient();
   const [top, setTop] = useState(plan.levels[0]?.label ?? '');
   const [second, setSecond] = useState(plan.levels[1]?.label ?? '');
@@ -128,8 +138,9 @@ function LevelWords({
   const changed = plan.levels.some(
     (level, index) => index < 2 && labels[index]!.trim() !== level.label,
   );
+  const problems = labels.map((l) => levelNameProblem(l, itemTitles));
   const valid = labels.every(
-    (l, i) => i >= plan.levels.length || l.trim().length >= 2,
+    (l, i) => i >= plan.levels.length || (l.trim().length >= 2 && !problems[i]),
   );
 
   return (
@@ -139,10 +150,12 @@ function LevelWords({
       </summary>
       <p className="mt-1 text-xs text-ink-muted">
         If your organisation says, for example, “Themes” and “Goals”, rename
-        them here. Every screen will use your words.
+        them here. Every screen will use your words. This is the word for all of
+        them, not the name of one: each pillar stands on its own in the boxes
+        above.
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Instead of “Strategic pillar”">
+        <Field label="Instead of “Strategic pillar”" error={problems[0]}>
           {(control) => (
             <Input
               {...control}
@@ -153,7 +166,7 @@ function LevelWords({
           )}
         </Field>
         {plan.levels[1] && (
-          <Field label="Instead of “Strategic objective”">
+          <Field label="Instead of “Strategic objective”" error={problems[1]}>
             {(control) => (
               <Input
                 {...control}

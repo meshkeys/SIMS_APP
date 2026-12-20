@@ -223,6 +223,29 @@ describe('Workspace set-up', () => {
     });
   });
 
+  it('refuses to name the pillars after one of them, or with a number', async () => {
+    const { user, sent } = renderSetup('/setup?step=3', { state: WITH_PLAN });
+
+    await user.click(await screen.findByText('Use different words?'));
+    const top = screen.getByRole('textbox', {
+      name: 'Instead of “Strategic pillar”',
+    });
+    const save = screen.getByRole('button', { name: 'Save the words' });
+
+    await user.clear(top);
+    await user.type(top, 'revenue diversification');
+    expect(
+      screen.getByText(/“revenue diversification” is one of your pillars/),
+    ).toBeVisible();
+    expect(save).toBeDisabled();
+
+    await user.clear(top);
+    await user.type(top, 'Strategic pillar 1');
+    expect(screen.getByText(/Leave the number out/)).toBeVisible();
+    expect(save).toBeDisabled();
+    expect(sent).toEqual([]);
+  });
+
   it('invites the heads of unit, then finishes set-up and opens the plan', async () => {
     let finished = false;
     const { user, sent, container } = renderSetup('/setup?step=4', {

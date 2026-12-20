@@ -48,6 +48,21 @@ describe('planLevelChanges', () => {
     expect(plan.deleteIds).toEqual([]);
   });
 
+  it('refuses a level named after one of its items, or numbered', () => {
+    const plan = planLevelChanges(
+      existing,
+      [
+        { id: 'pillar', ...level('Business growth and development', 'BGAD') },
+        { id: 'objective', ...level('Strategic objective 1', 'O', true) },
+      ],
+      ['Business Growth and Development', 'Brand equity'],
+    );
+    expect(plan.problems.map((p) => [p.path, p.code])).toEqual([
+      ['levels.0.label', 'NAME_IS_AN_ITEM'],
+      ['levels.1.label', 'NAME_HAS_NUMBER'],
+    ]);
+  });
+
   it('adds a level below the deepest one in use', () => {
     const plan = planLevelChanges(existing, [
       { id: 'pillar', ...level('Strategic pillar', 'P') },

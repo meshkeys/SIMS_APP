@@ -170,7 +170,9 @@ can be opened, so a reload or sign-in returns to the same step.
   Board set them: nobody owns a pillar, everyone drives them. Each box saves when you leave
   it or press Enter (a filled empty box adds, a changed one renames, a cleared one or ×
   removes); a spinner then a tick show the save. Continue needs at least one pillar.
-  **Use different words?** (folded) renames the two levels, e.g. Themes and Goals.
+  **Use different words?** (folded) renames the two levels, e.g. Themes and Goals. It is
+  the word for all of them: a pillar's own name, or a numbered name, is refused under the
+  field, so every pillar stands on its own (P1, P2, P3…).
 - **4 · Your team:** "Invite your heads of unit", by work email and roles, with **Head of
   unit (executive sponsor)** ticked by default, and the waiting invitations (resend,
   revoke). **Finish set-up** makes the workspace active, refreshes the session and opens

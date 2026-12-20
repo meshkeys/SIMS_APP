@@ -272,6 +272,12 @@ export class PlansService {
           ),
         })),
         input.levels,
+        (
+          await tx.strategyElement.findMany({
+            where: { planId },
+            select: { title: true },
+          })
+        ).map((element) => element.title),
       );
       if (change.problems.length) {
         const inUse = change.problems.some(

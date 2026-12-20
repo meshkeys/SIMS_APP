@@ -150,7 +150,9 @@ export interface LevelChangeProblem {
     | 'UNKNOWN_LEVEL'
     | 'DUPLICATE_LEVEL'
     | 'DUPLICATE_LABEL'
-    | 'DUPLICATE_PREFIX';
+    | 'DUPLICATE_PREFIX'
+    | 'NAME_IS_AN_ITEM'
+    | 'NAME_HAS_NUMBER';
   message: string;
 }
 
@@ -179,6 +181,9 @@ const definitionOf = ({
 /**
  * Works out how to turn the current levels into the desired ordered list,
  * refusing anything that would corrupt the strategy tree:
+ * - a level's name is the word for all its items ("Strategic pillar"), never
+ *   one item's title or a numbered name: otherwise every pillar is labelled,
+ *   and coded, as if it belonged to the first (ADR-039);
  * - a level that holds elements cannot be removed or change depth
  *   (its elements' parents are one level up);
  * - KPIs cannot be switched off on a level that already has KPIs.
@@ -187,6 +192,8 @@ const definitionOf = ({
 export function planLevelChanges(
   existing: readonly ExistingLevel[],
   desired: readonly DesiredLevel[],
+  /** Titles of the plan's items, which no level may be named after. */
+  itemTitles: readonly string[] = [],
 ): LevelChangePlan {
   const plan: LevelChangePlan = {
     problems: [],
@@ -198,6 +205,7 @@ export function planLevelChanges(
   const seenIds = new Set<string>();
   const seenLabels = new Map<string, number>();
   const seenPrefixes = new Map<string, number>();
+  const titles = new Set(itemTitles.map((t) => t.trim().toLowerCase()));
 
   desired.forEach((level, index) => {
     const path = `levels.${index}`;
@@ -211,6 +219,20 @@ export function planLevelChanges(
       });
     }
     seenLabels.set(label, index);
+    if (titles.has(label)) {
+      plan.problems.push({
+        path: `${path}.label`,
+        code: 'NAME_IS_AN_ITEM',
+        message: `“${level.label.trim()}” is one of your items. Name the level with the word for all of them, e.g. “Strategic pillar” or “Theme”.`,
+      });
+    } else if (/\d\s*$/.test(label)) {
+      plan.problems.push({
+        path: `${path}.label`,
+        code: 'NAME_HAS_NUMBER',
+        message:
+          'Leave the number out: it is the word for all of them, and each one is numbered for you.',
+      });
+    }
     if (seenPrefixes.has(prefix)) {
       plan.problems.push({
         path: `${path}.codePrefix`,

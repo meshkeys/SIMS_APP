@@ -93,6 +93,7 @@ new ones have none). The rules protect the tree:
 | Turn off KPIs on a level that **has KPIs** | No — `409 LEVEL_IN_USE` |
 | Anything on empty levels | Yes (ids are kept when they move) |
 | Duplicate names or prefixes | No — `400 VALIDATION_FAILED` |
+| A level named after one of the plan's items, or ending in a number ("Business Growth and Development", "Strategic pillar 1") | No — `400 VALIDATION_FAILED` with `NAME_IS_AN_ITEM` / `NAME_HAS_NUMBER` on `levels.N.label` (ADR-039) |
 
 Limits: 1–10 levels.
 

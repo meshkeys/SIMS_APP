@@ -2,6 +2,16 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-20 — Pillars stand alone (fix)
+- **Set-up step 3 showed pillars as if under the first one** (codes O1, BGAD1, BGAD2): the
+  pillar level had been named after a pillar ("Business Growth and Development") in an
+  earlier set-up screen. Migration `20261223090000_standalone_pillar_codes` puts such a
+  level back to **Strategic pillar** and renumbers its pillars **P1, P2, P3…**, with
+  generated objective codes following their pillar; codes typed by hand are kept.
+- **Use different words?** now refuses a pillar's own name or a numbered name, with the
+  reason under the field; `PUT /plans/:id/levels` refuses the same (`NAME_IS_AN_ITEM`,
+  `NAME_HAS_NUMBER`) (ADR-039).
+
 ## 2026-12-20 — No approval step; "To be reviewed" marker (slice 36)
 - **Initiatives are no longer approved.** Added one by one in the app, an initiative starts
   as **not started yet** and its owner works on it straight away. **Propose initiative** is
