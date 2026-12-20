@@ -165,7 +165,9 @@ describe('Administration: users and roles', () => {
       within(dialog).getByRole('checkbox', { name: 'System administrator' }),
     ).toBeDisabled();
     await user.click(
-      within(dialog).getByRole('checkbox', { name: 'Executive sponsor' }),
+      within(dialog).getByRole('checkbox', {
+        name: 'Head of unit (executive sponsor)',
+      }),
     );
     await user.click(
       within(dialog).getByRole('button', { name: 'Save changes' }),

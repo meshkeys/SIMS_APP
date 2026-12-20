@@ -37,15 +37,12 @@ describe('customFieldKey', () => {
 });
 
 describe('missingSteps', () => {
-  it('lists unsaved steps, judging the framework by the plan', () => {
-    expect(missingSteps(1, false)).toEqual([
-      'framework',
-      'vision',
-      'governance',
-    ]);
-    expect(missingSteps(3, true)).toEqual(['governance']);
-    // Saved past the framework step, but the plan is gone: still missing.
-    expect(missingSteps(4, false)).toEqual(['framework']);
-    expect(missingSteps(4, true)).toEqual([]);
+  it('lists the required steps not saved yet, judging the vision by the plan', () => {
+    expect(missingSteps(1, false)).toEqual(['vision', 'pillars']);
+    expect(missingSteps(2, true)).toEqual(['pillars']);
+    // Saved past the vision step, but the plan is gone: still missing.
+    expect(missingSteps(4, false)).toEqual(['vision']);
+    // Objectives, initiatives, team and tasks are optional.
+    expect(missingSteps(3, true)).toEqual([]);
   });
 });

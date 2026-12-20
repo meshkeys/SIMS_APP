@@ -9,7 +9,7 @@ import {
   Patch,
 } from '@nestjs/common';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
-import { STRATEGY_EDITOR_ROLES } from '../../domain/roles/roles.js';
+import { OBJECTIVE_AUTHOR_ROLES } from '../../domain/roles/roles.js';
 import { type AuthContext, CurrentAuth, Roles } from '../auth/index.js';
 import { ElementsService } from './elements.service.js';
 import {
@@ -35,7 +35,7 @@ export class ElementsController {
   }
 
   /** Edit, reassign, renumber, reorder or move under another parent. */
-  @Roles(...STRATEGY_EDITOR_ROLES)
+  @Roles(...OBJECTIVE_AUTHOR_ROLES)
   @Patch(':id')
   update(
     @CurrentAuth() caller: AuthContext,
@@ -45,10 +45,13 @@ export class ElementsController {
     return this.elements.update(caller, id, input);
   }
 
-  @Roles(...STRATEGY_EDITOR_ROLES)
+  @Roles(...OBJECTIVE_AUTHOR_ROLES)
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', elementId) id: string): Promise<void> {
-    return this.elements.remove(id);
+  remove(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', elementId) id: string,
+  ): Promise<void> {
+    return this.elements.remove(caller, id);
   }
 }

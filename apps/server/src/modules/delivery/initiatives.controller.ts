@@ -138,8 +138,8 @@ export class InitiativesController {
     return this.writes.update(caller, initiativeId, input);
   }
 
-  /** Discard a draft (Strategy Office); later stages are cancelled instead. */
-  @Roles(...STRATEGY_EDITOR_ROLES)
+  /** Discard a draft (Strategy Office, or its owner); later stages are cancelled instead. */
+  @Roles(...PROPOSER_ROLES)
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(

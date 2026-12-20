@@ -75,7 +75,7 @@ describe('Workspace set-up (e2e)', () => {
       status: 'ONBOARDING',
       step: 1,
       plan: null,
-      missing: ['framework', 'vision', 'governance'],
+      missing: ['vision', 'pillars'],
       canComplete: false,
       rules: DEFAULT_RULESET_CONFIG,
       invitations: { pending: 0 },
@@ -116,28 +116,38 @@ describe('Workspace set-up (e2e)', () => {
     });
   });
 
-  it('creates the plan from the framework step, then renames levels in place', async () => {
-    const first = await call('put', '/onboarding/framework', {
-      template: 'STRATEGIC_PILLARS',
-      levels: PILLARS,
-      terminology: TERMS,
+  it('creates the plan, with the pillars framework, when the vision is saved', async () => {
+    const response = await call('put', '/onboarding/vision', {
+      name: 'Medium-term development plan',
+      startDate: '2026-04-01',
+      endDate: '2030-03-31',
+      vision: 'A prosperous, well-planned state.',
+      mission: null,
+      values: ['Integrity', 'Service'],
+      aspiration: null,
     });
 
-    expect(first.status).toBe(200);
-    const plan = first.body.plan as NonNullable<OnboardingState['plan']>;
-    expect(plan.template).toBe('STRATEGIC_PILLARS');
+    expect(response.status).toBe(200);
+    const plan = response.body.plan as NonNullable<OnboardingState['plan']>;
+    expect(plan).toMatchObject({
+      template: 'STRATEGIC_PILLARS',
+      name: 'Medium-term development plan',
+      startDate: '2026-04-01',
+      vision: 'A prosperous, well-planned state.',
+      values: ['Integrity', 'Service'],
+      elementCount: 0,
+    });
     expect(plan.levels.map((l) => l.label)).toEqual([
       'Strategic pillar',
       'Strategic objective',
     ]);
-    // Three financial years, from the April that starts the current one.
-    expect(plan.startDate).toMatch(/-04-01$/);
-    expect(plan.endDate).toMatch(/-03-31$/);
-    expect(first.body.organisation.terminology).toEqual(TERMS);
-    expect(first.body.step).toBe(2);
-    expect(first.body.missing).toEqual(['vision', 'governance']);
-    expect(first.body.canComplete).toBe(true);
+    expect(response.body.step).toBe(2);
+    expect(response.body.missing).toEqual(['pillars']);
+    expect(response.body.canComplete).toBe(true);
+  });
 
+  it('renames the levels in place, without moving the wizard on', async () => {
+    const plan = (await state()).plan!;
     const renamed = await call('put', '/onboarding/framework', {
       template: 'STRATEGIC_PILLARS',
       levels: [
@@ -157,6 +167,8 @@ describe('Workspace set-up (e2e)', () => {
       id: plan.levels[0]!.id,
       label: 'Theme',
     });
+    expect(renamed.body.organisation.terminology).toEqual(TERMS);
+    expect(renamed.body.step).toBe(2);
   });
 
   it('starts the levels again when another framework is chosen', async () => {
@@ -182,25 +194,22 @@ describe('Workspace set-up (e2e)', () => {
     expect(response.body.plan.levels[0].label).toBe('Perspective');
   });
 
-  it('saves the plan period and statements', async () => {
-    const response = await call('put', '/onboarding/vision', {
-      name: 'Medium-term development plan',
-      startDate: '2026-04-01',
-      endDate: '2030-03-31',
-      vision: 'A prosperous, well-planned state.',
-      mission: null,
-      values: ['Integrity', 'Service'],
-      aspiration: null,
+  it('records the item steps as done, only ever moving forward', async () => {
+    const pillars = await call('put', '/onboarding/progress', {
+      step: 'pillars',
     });
+    expect(pillars.status).toBe(200);
+    expect(pillars.body.step).toBe(3);
+    expect(pillars.body.missing).toEqual([]);
 
-    expect(response.status).toBe(200);
-    expect(response.body.plan).toMatchObject({
-      name: 'Medium-term development plan',
-      startDate: '2026-04-01',
-      vision: 'A prosperous, well-planned state.',
-      values: ['Integrity', 'Service'],
+    await call('put', '/onboarding/progress', { step: 'team' });
+    const back = await call('put', '/onboarding/progress', { step: 'pillars' });
+    expect(back.body.step).toBe(4);
+
+    const unknown = await call('put', '/onboarding/progress', {
+      step: 'objectives',
     });
-    expect(response.body.step).toBe(3);
+    expect(unknown.status).toBe(400);
   });
 
   it('applies the starting rules directly, without a new version', async () => {
@@ -275,14 +284,14 @@ describe('Workspace set-up (e2e)', () => {
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
       status: 'ACTIVE',
-      step: 5,
+      step: 4,
       canComplete: false,
     });
 
     const me = await call('get', '/auth/me');
     expect(me.body.organisation).toMatchObject({
       status: 'ACTIVE',
-      onboardingStep: 5,
+      onboardingStep: 4,
     });
 
     const late = await call('put', '/onboarding/governance', {
@@ -316,7 +325,7 @@ describe('Workspace set-up (e2e)', () => {
       terminology: TERMS,
     });
     expect(same.status).toBe(200);
-    expect(same.body).toMatchObject({ status: 'ACTIVE', step: 5 });
+    expect(same.body).toMatchObject({ status: 'ACTIVE', step: 4 });
 
     const other = await call('put', '/onboarding/framework', {
       template: 'OKR',

@@ -94,6 +94,7 @@ import {
   onboardingFrameworkSchema,
   onboardingGovernanceSchema,
   onboardingOrganisationSchema,
+  onboardingProgressSchema,
   onboardingStateSchema,
   onboardingVisionSchema,
 } from './onboarding.js';
@@ -140,6 +141,7 @@ import {
 } from './reporting.js';
 import {
   INVITER_ROLES,
+  OBJECTIVE_AUTHOR_ROLES,
   PROPOSER_ROLES,
   STRATEGY_EDITOR_ROLES,
   REPORT_READER_ROLES,
@@ -516,8 +518,9 @@ export const API_ROUTES = {
     method: 'post',
     path: '/plans/{id}/elements',
     tag: TAGS.strategy,
-    summary: 'Add a pillar, objective or other element',
-    access: STRATEGY_EDITOR_ROLES,
+    summary:
+      'Add a pillar, objective or other element (heads of unit: objectives only)',
+    access: OBJECTIVE_AUTHOR_ROLES,
     body: createElementSchema,
     status: 201,
     response: elementDetailSchema,
@@ -536,7 +539,7 @@ export const API_ROUTES = {
     path: '/elements/{id}',
     tag: TAGS.strategy,
     summary: 'Edit, move or reorder an element',
-    access: STRATEGY_EDITOR_ROLES,
+    access: OBJECTIVE_AUTHOR_ROLES,
     body: updateElementSchema,
     status: 200,
     response: elementDetailSchema,
@@ -546,7 +549,7 @@ export const API_ROUTES = {
     path: '/elements/{id}',
     tag: TAGS.strategy,
     summary: 'Delete an element with nothing under it',
-    access: STRATEGY_EDITOR_ROLES,
+    access: OBJECTIVE_AUTHOR_ROLES,
     status: 204,
     response: null,
   }),
@@ -696,8 +699,8 @@ export const API_ROUTES = {
     tag: TAGS.initiatives,
     summary: 'Delete a draft initiative',
     description:
-      'Only drafts (`409 NOT_A_DRAFT` otherwise): their milestones, tasks and links go with them. Initiatives further along are cancelled instead, keeping their history.',
-    access: STRATEGY_EDITOR_ROLES,
+      'Only drafts (`409 NOT_A_DRAFT` otherwise): their milestones, tasks and links go with them. Initiatives further along are cancelled instead, keeping their history. The Strategy Office deletes any draft; an owner, their own.',
+    access: PROPOSER_ROLES,
     status: 204,
     response: null,
   }),
@@ -1173,7 +1176,8 @@ export const API_ROUTES = {
     method: 'put',
     path: '/onboarding/framework',
     tag: TAGS.onboarding,
-    summary: 'Step 2: starting framework, strategy levels and terminology',
+    summary:
+      'The framework: strategy levels and terminology (created with the pillars framework at the vision step)',
     description:
       'Creates the first plan on first save. Choosing another framework later replaces the levels, unless KPIs or initiatives already use them (`409 FRAMEWORK_IN_USE`).',
     access: ONBOARDING_ROLES,
@@ -1195,11 +1199,24 @@ export const API_ROUTES = {
     method: 'put',
     path: '/onboarding/governance',
     tag: TAGS.onboarding,
-    summary: 'Step 4: the starting rules (RAG, cycles, escalation)',
+    summary: 'The starting rules (RAG, cycles, escalation), before go-live',
     description:
       'Applied directly to the starting ruleset, since there is no MD/CEO to approve yet. After set-up, rule changes follow maker-checker.',
     access: ONBOARDING_ROLES,
     body: onboardingGovernanceSchema,
+    status: 200,
+    response: onboardingStateSchema,
+  }),
+  saveOnboardingProgress: route({
+    method: 'put',
+    path: '/onboarding/progress',
+    tag: TAGS.onboarding,
+    summary:
+      'Record that a step was done (pillars, objectives, initiatives, team, tasks)',
+    description:
+      'Those steps save their items through the strategy and delivery APIs as they are typed; this moves the resume point on. The step counter only moves forward.',
+    access: ONBOARDING_ROLES,
+    body: onboardingProgressSchema,
     status: 200,
     response: onboardingStateSchema,
   }),

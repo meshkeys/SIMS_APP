@@ -31,7 +31,11 @@ export type EscalationQuery = z.output<typeof escalationQuerySchema>;
 export const RAISABLE_SOURCES = ['MANUAL', 'RESOURCE_CONFLICT'] as const;
 
 export const raiseEscalationSchema = z.object({
-  title: z.string().trim().min(5, 'Describe the problem in a few words').max(200),
+  title: z
+    .string()
+    .trim()
+    .min(5, 'Describe the problem in a few words')
+    .max(200),
   description: z.string().trim().max(2000).nullable().default(null),
   severity: z.enum(Severity),
   /** Leave empty for a portfolio-level problem (Strategy Office only). */
@@ -43,11 +47,7 @@ export const raiseEscalationSchema = z.object({
 export type RaiseEscalationInput = z.output<typeof raiseEscalationSchema>;
 
 const note = (what: string) =>
-  z
-    .string()
-    .trim()
-    .min(10, `Say ${what} in at least 10 characters`)
-    .max(2000);
+  z.string().trim().min(10, `Say ${what} in at least 10 characters`).max(2000);
 
 export const moveEscalationSchema = z.object({ note: note('why') });
 export type MoveEscalationInput = z.output<typeof moveEscalationSchema>;

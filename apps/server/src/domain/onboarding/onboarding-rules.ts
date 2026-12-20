@@ -39,14 +39,20 @@ export function customFieldKey(label: string): string {
 }
 
 /**
- * Steps not saved yet. The step counter only moves forward, but the plan is
- * what the framework step really produces, so it is checked directly. The
- * team step is optional and never "missing".
+ * Required steps not saved yet. The step counter only moves forward, but the
+ * plan is what the vision step really produces, so it is checked directly.
  */
 export function missingSteps(step: number, hasPlan: boolean): OnboardingStep[] {
   return ONBOARDING_STEPS.filter((name, index) => {
-    if (name === 'team') return false;
-    if (name === 'framework') return !hasPlan;
+    if (!REQUIRED.includes(name)) return false;
+    if (name === 'vision') return !hasPlan || step < index + 1;
     return step < index + 1;
   });
 }
+
+/** Without these there is no strategy to open; the rest can come later. */
+const REQUIRED: readonly OnboardingStep[] = [
+  'organisation',
+  'vision',
+  'pillars',
+];

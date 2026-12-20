@@ -29,9 +29,26 @@ import {
   type OnboardingFrameworkInput,
   type OnboardingGovernanceInput,
   type OnboardingOrganisationInput,
+  type OnboardingProgressInput,
   type OnboardingState,
+  ONBOARDING_STEPS,
   type OnboardingVisionInput,
 } from '@sims/contracts';
+
+/** The plan's starting framework: pillars, then objectives. */
+const PILLARS_FRAMEWORK: OnboardingFrameworkInput = {
+  template: 'STRATEGIC_PILLARS',
+  levels: FRAMEWORK_TEMPLATES.STRATEGIC_PILLARS.levels.map((level) => ({
+    ...level,
+  })) as OnboardingFrameworkInput['levels'],
+  // Not used to create the plan: terminology is saved by saveFramework.
+  terminology: {
+    kpi: 'KPI',
+    initiative: 'Initiative',
+    milestone: 'Milestone',
+    task: 'Task',
+  },
+};
 
 const finished = () =>
   new ConflictException({
@@ -210,20 +227,35 @@ export class OnboardingService {
         before: { terminology: org.terminology },
         after: { terminology: input.terminology },
       });
-      await this.advance(tx, org.id, 2);
     });
     return this.state();
   }
 
-  /** Step 3. */
+  /**
+   * Step 2. The first save creates the plan, with the strategic pillars
+   * framework (renamed later if the organisation uses other words).
+   */
   async saveVision(input: OnboardingVisionInput): Promise<OnboardingState> {
     const { org, plan } = await this.db.transaction(async (tx) => ({
       org: await this.assertCanEditStrategy(tx),
       plan: await this.findPlan(tx),
     }));
-    if (!plan) throw incomplete();
-    await this.plans.update(plan.id, input);
-    await this.db.transaction((tx) => this.advance(tx, org.id, 3));
+    let planId = plan?.id;
+    if (!planId) {
+      await this.db.transaction((tx) => this.createPlan(tx, PILLARS_FRAMEWORK));
+      planId = (await this.db.transaction((tx) => this.findPlan(tx)))!.id;
+    }
+    await this.plans.update(planId, input);
+    await this.db.transaction((tx) => this.advance(tx, org.id, 2));
+    return this.state();
+  }
+
+  /** Steps whose items save as they are typed: record that the step was done. */
+  async saveProgress(input: OnboardingProgressInput): Promise<OnboardingState> {
+    await this.db.transaction(async (tx) => {
+      const org = await this.assertCanEditStrategy(tx);
+      await this.advance(tx, org.id, ONBOARDING_STEPS.indexOf(input.step) + 1);
+    });
     return this.state();
   }
 
@@ -273,7 +305,6 @@ export class OnboardingService {
         entityId: rulesetId,
         after: { changes: describeRulesetChanges(before, input.config) },
       });
-      await this.advance(tx, org.id, 4);
     });
     return this.state();
   }
@@ -285,14 +316,14 @@ export class OnboardingService {
       if (!(await this.findPlan(tx))) throw incomplete();
       await tx.organisation.update({
         where: { id: org.id },
-        data: { status: 'ACTIVE', onboardingStep: 5 },
+        data: { status: 'ACTIVE', onboardingStep: ONBOARDING_STEPS.length },
       });
       await recordAudit(tx, {
         action: 'ONBOARDING_COMPLETED',
         entityType: 'Organisation',
         entityId: org.id,
         before: { status: org.status, onboardingStep: org.onboardingStep },
-        after: { status: 'ACTIVE', onboardingStep: 5 },
+        after: { status: 'ACTIVE', onboardingStep: ONBOARDING_STEPS.length },
       });
     });
     return this.state();

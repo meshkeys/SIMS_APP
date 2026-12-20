@@ -235,7 +235,7 @@ async function writeDemo(
       currency: 'NGN',
       timezone: 'Africa/Lagos',
       status: 'ACTIVE',
-      onboardingStep: 5,
+      onboardingStep: 4,
       subscription: {
         create: {
           plan: 'ENTERPRISE',

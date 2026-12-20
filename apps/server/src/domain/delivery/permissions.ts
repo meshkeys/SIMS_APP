@@ -22,7 +22,8 @@ export function relationTo(
 /**
  * Initiative fields grouped by who may change them.
  * - Accountability (owner, sponsor, sensitivity, plan links): Strategy Office.
- * - Shape (title, priority, department, benefits owner): Office and sponsor.
+ * - Shape (title, priority, department, benefits owner): Office and sponsor;
+ *   the owner may rename their own draft.
  * - Narrative and running figures: Office, sponsor and owner.
  * - Baseline (dates, budget): anyone above may set it while the initiative
  *   is in the pipeline; once active it is locked for everyone — changes go
@@ -67,6 +68,10 @@ export function deniedFields(
     const group = (
       Object.keys(FIELD_GROUPS) as (keyof typeof FIELD_GROUPS)[]
     ).find((key) => (FIELD_GROUPS[key] as readonly string[]).includes(field));
+    // A draft is its owner's to name until it moves on.
+    const ownDraftTitle =
+      field === 'title' && relation === 'OWNER' && status === 'DRAFT';
+    if (ownDraftTitle) continue;
     if (!group || !GROUP_ACCESS[group].includes(relation)) {
       denials.push({ field, reason: 'NOT_PERMITTED' });
     } else if (group === 'baseline' && isBaselineLocked(status)) {

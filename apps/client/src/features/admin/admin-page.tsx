@@ -126,7 +126,7 @@ export function AdminPage() {
                       <ArrowUpRight aria-hidden="true" className="size-3.5" />
                     </span>
                     <span className="block text-xs text-ink-muted">
-                      Pillars, objectives, KPIs, vision
+                      Vision, pillars, objectives, initiatives, tasks
                     </span>
                   </Link>
                 </li>

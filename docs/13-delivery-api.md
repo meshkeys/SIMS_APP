@@ -15,7 +15,7 @@ detail**, proposing and changing initiatives, health recalculation and status ov
 | `POST /api/v1/initiatives/recalculate` | Strategy Office, Admin | Recalculate progress and health now |
 | `POST /api/v1/initiatives` | Strategy Office, Admin, sponsors, owners | Propose (or draft) an initiative |
 | `PATCH /api/v1/initiatives/:id` | see 13.8 | Edit details |
-| `DELETE /api/v1/initiatives/:id` | Strategy Office, Admin | Delete a **draft** (with its milestones, tasks and links; `409 NOT_A_DRAFT` otherwise: cancel instead) |
+| `DELETE /api/v1/initiatives/:id` | Strategy Office, Admin; the owner, their own | Delete a **draft** (with its milestones, tasks and links; `409 NOT_A_DRAFT` otherwise: cancel instead) |
 | `PUT /api/v1/initiatives/:id/objectives` | Strategy Office | Replace the objectives it contributes to |
 | `POST /api/v1/initiatives/:id/status` | Strategy Office | Move through the lifecycle |
 | `POST /api/v1/initiatives/:id/milestones` | see 13.8 | Add a milestone |
@@ -166,7 +166,8 @@ any open status ──▶ CANCELLED          (CLOSED and CANCELLED are final)
 | | Strategy Office / Admin | Sponsor of it | Owner of it | Others |
 |---|---|---|---|---|
 | Owner, sponsor, sensitivity; objective links; status | ✓ | — | — | — |
-| Title, priority, department, benefits owner | ✓ | ✓ | — | — |
+| Title, priority, department, benefits owner | ✓ | ✓ | title of their own draft | — |
+| Delete a draft | ✓ | — | their own | — |
 | Description, business case, scope, forecast end, spend | ✓ | ✓ | ✓ | — |
 | Baseline (dates, budget) and milestone plan (add/remove, weights, baseline dates, critical) | before activation | before activation | before activation | — |
 | Milestone titles, forecasts, order; tasks; dependencies | ✓ | ✓ | ✓ | — |

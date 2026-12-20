@@ -314,7 +314,9 @@ export class InitiativeWritesService {
   async remove(caller: AuthContext, id: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const { initiative, relation } = await loadForWrite(tx, caller, id);
-      if (relation !== 'OFFICE') throw officeOnly('delete an initiative');
+      // The Office, or the owner discarding their own draft.
+      if (relation !== 'OFFICE' && relation !== 'OWNER')
+        throw officeOnly('delete an initiative');
       if (initiative.status !== 'DRAFT') {
         throw new ConflictException({
           code: 'NOT_A_DRAFT',

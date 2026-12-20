@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { toNumber } from '../../common/data/numbers.js';
 import { isUniqueViolation } from '../../common/data/prisma-errors.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import { canSeeInitiative } from '../../domain/access/initiative-visibility.js';
+import { STRATEGY_EDITOR_ROLES } from '../../domain/roles/roles.js';
 import { nextElementCode } from '../../domain/strategy/element-codes.js';
 import type { Health, InitiativeStatus } from '../../generated/prisma/enums.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
@@ -28,6 +30,18 @@ import type {
   ElementDetail,
   UpdateElementInput,
 } from '@sims/contracts';
+
+/** The Strategy Office and admins change everything; heads of unit, their own objectives. */
+const isStrategyEditor = (caller: AuthContext) =>
+  caller.roles.some((role) =>
+    (STRATEGY_EDITOR_ROLES as readonly string[]).includes(role),
+  );
+
+const headsOfUnitOnly = (message: string) =>
+  new ForbiddenException({ code: 'OBJECTIVES_ONLY', message });
+
+/** What a head of unit may change on an objective they own. */
+const OWNER_EDITABLE: readonly string[] = ['title', 'description'];
 
 /** Initiatives in these states are not (or no longer) delivering, so they are not scored. */
 const NOT_CONTRIBUTING: InitiativeStatus[] = ['DRAFT', 'PROPOSED', 'CANCELLED'];
@@ -229,8 +243,26 @@ export class ElementsService {
               : 'This plan has no levels yet.',
           );
         }
+        // Pillars are the Board's; any head of unit adds objectives under
+        // them, and owns what they add.
+        const editor = isStrategyEditor(viewer);
+        if (!editor) {
+          if (!parent)
+            throw headsOfUnitOnly(
+              'Only the Strategy Office adds pillars. Add objectives under them.',
+            );
+          if (
+            input.code !== undefined ||
+            input.sponsorId != null ||
+            (input.ownerId != null && input.ownerId !== viewer.membershipId)
+          )
+            throw headsOfUnitOnly(
+              'You add objectives as their owner; the Strategy Office sets codes, sponsors and other owners.',
+            );
+        }
+        const ownerId = editor ? input.ownerId : viewer.membershipId;
         await assertActiveMembers(tx, {
-          ownerId: input.ownerId,
+          ownerId,
           sponsorId: input.sponsorId,
         });
 
@@ -256,7 +288,7 @@ export class ElementsService {
             code,
             title: input.title,
             description: input.description ?? null,
-            ownerId: input.ownerId ?? null,
+            ownerId: ownerId ?? null,
             sponsorId: input.sponsorId ?? null,
             sortOrder: siblings.reduce(
               (max, sibling) => Math.max(max, sibling.sortOrder + 1),
@@ -306,6 +338,16 @@ export class ElementsService {
           },
         });
         if (!current) throw elementNotFound();
+        if (!isStrategyEditor(viewer)) {
+          assertOwnObjective(viewer, current);
+          const other = Object.keys(input).find(
+            (key) => !OWNER_EDITABLE.includes(key),
+          );
+          if (other)
+            throw headsOfUnitOnly(
+              'You can rename your objectives and change their description; the Strategy Office moves, renumbers and reassigns them.',
+            );
+        }
 
         if (input.parentId !== undefined) {
           if (current.level.depth === 1)
@@ -359,19 +401,22 @@ export class ElementsService {
    * Deletes an element that holds nothing. Elements with children, KPIs or
    * linked initiatives are refused rather than silently cascading strategy data.
    */
-  async remove(elementId: string): Promise<void> {
+  async remove(viewer: AuthContext, elementId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const element = await tx.strategyElement.findUnique({
         where: { id: elementId },
         select: {
           code: true,
           title: true,
+          ownerId: true,
+          level: { select: { depth: true } },
           _count: {
             select: { children: true, kpis: true, initiativeLinks: true },
           },
         },
       });
       if (!element) throw elementNotFound();
+      if (!isStrategyEditor(viewer)) assertOwnObjective(viewer, element);
       const { children, kpis, initiativeLinks } = element._count;
       if (children + kpis + initiativeLinks > 0) {
         throw new ConflictException({
@@ -422,4 +467,17 @@ export class ElementsService {
     }
     return chain;
   }
+}
+
+/** Heads of unit change only the objectives (never pillars) they own. */
+function assertOwnObjective(
+  viewer: AuthContext,
+  element: { ownerId: string | null; level: { depth: number } },
+): void {
+  if (element.level.depth === 1)
+    throw headsOfUnitOnly('Only the Strategy Office changes pillars.');
+  if (element.ownerId !== viewer.membershipId)
+    throw headsOfUnitOnly(
+      'You can change only the objectives you own. Ask the Strategy Office or the owner.',
+    );
 }

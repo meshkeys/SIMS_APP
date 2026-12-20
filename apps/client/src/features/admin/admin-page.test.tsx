@@ -81,7 +81,7 @@ describe('Administration: rules', () => {
     ).toHaveValue(30);
     expect(
       screen.getByRole('combobox', { name: 'Who can override' }),
-    ).toHaveDisplayValue('Executive sponsor or above');
+    ).toHaveDisplayValue('Head of unit (executive sponsor) or above');
     // Nothing changed yet, so nothing to propose.
     expect(
       screen.queryByRole('region', { name: 'Proposed changes' }),

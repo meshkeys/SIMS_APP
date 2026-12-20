@@ -6,6 +6,7 @@ import type { Role } from '../../generated/prisma/enums.js';
 export {
   ADMIN_ONLY_ROLES,
   INVITER_ROLES,
+  OBJECTIVE_AUTHOR_ROLES,
   ROLE_LABELS,
   STRATEGY_EDITOR_ROLES,
 } from '@sims/contracts';

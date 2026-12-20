@@ -2,6 +2,43 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-20 — Set-up stops at the pillars; the Plan page (slice 35)
+- **Set-up is four steps:** Organisation → Vision → Strategic pillars → **Your team**.
+  Pillars are the areas the organisation is built around, as the Board set them; nobody
+  owns one. The team step invites the **heads of unit** and **Finish set-up** opens the
+  Plan page.
+- **New Plan page** (sidebar, after the strategy map): the vision above three tabs,
+  **Objectives**, **Initiatives** and **Tasks**, with the same boxes per pillar as set-up.
+- **Any head of unit adds objectives under any pillar** and owns them ("Yours"); others'
+  objectives are read-only with the owner's name. Pillars stay with the Strategy Office.
+- **Initiative owners** can rename and delete their own drafts.
+- **Tasks tab** shows the initiatives you own or sponsor (all of them for the Strategy
+  Office), each task with an owner and a due date.
+- The Executive sponsor role is now shown as **Head of unit (executive sponsor)**.
+- **API:** element writes open to `OBJECTIVE_AUTHOR_ROLES` (`403 OBJECTIVES_ONLY` outside
+  their own objectives); `DELETE /initiatives/:id` for an owner's own draft; the step
+  counter runs 0–4 (migration `20261221090000_four_setup_steps`) (ADR-037).
+
+## 2026-12-20 — Set-up, top-down in seven steps (slice 34)
+- **New order:** Organisation → **Vision** → **Strategic pillars** → **Objectives** →
+  **Initiatives** → **Your team** → **Tasks**. Each screen asks one thing.
+- **Vision first.** The plan is created when it is saved, and the plan period is
+  pre-filled.
+- **Pillars in their own boxes.** There are six boxes, with examples to click, and the
+  vision is shown above them.
+- **Objectives under each pillar**, and **initiatives under each objective**, saved as
+  drafts.
+- Every box **saves when you leave it**: type to add, change to rename, clear to remove.
+- **Tasks with an owner and a due date** for each initiative, so the timeline and who is
+  accountable are set from day one. Tasks without either are flagged.
+- **Use different words?** renames the levels (e.g. Themes and Goals).
+- **Removed from set-up:** the framework template picker, the level-by-level builder and
+  the governance step. Governance defaults apply and are changed in Administration.
+- **Administration → Strategy set-up** now reopens vision, pillars, objectives,
+  initiatives and tasks.
+- **API:** `PUT /onboarding/progress`. `PUT /onboarding/vision` creates the plan, and the
+  step counter now runs 0–7 (migration `20261220090000_seven_setup_steps`) (ADR-036).
+
 ## 2026-12-19 — Back to the strategy set-up after go-live (slice 33)
 - **Administration → Strategy set-up** reopens the set-up wizard's strategy steps:
   pillars, objectives, KPIs and initiatives (step 2), and the vision and plan period

@@ -1,12 +1,12 @@
 import { onboardingVisionSchema } from '@sims/contracts';
 import { type FormEvent, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import { useApiMutation } from '@/lib/api/query';
 import {
+  defaultPeriod,
   intentOf,
   isLive,
   issuesByPath,
@@ -16,13 +16,14 @@ import { StepFooter } from './step-footer';
 
 const FORM_ID = 'setup-vision';
 
-/** Step 3: the plan period and statements. */
+/** Step 2: where the organisation is going, and the plan period. Saving it first creates the plan. */
 export function VisionStep({ state, onSaved, onBack }: StepProps) {
   const plan = state.plan;
+  const period = defaultPeriod(state.organisation.fiscalYearStartMonth);
   const [form, setForm] = useState({
-    name: plan?.name ?? '',
-    startDate: plan?.startDate ?? '',
-    endDate: plan?.endDate ?? '',
+    name: plan?.name ?? period.name,
+    startDate: plan?.startDate ?? period.startDate,
+    endDate: plan?.endDate ?? period.endDate,
     vision: plan?.vision ?? '',
     mission: plan?.mission ?? '',
     values: (plan?.values ?? []).join('\n'),
@@ -32,24 +33,6 @@ export function VisionStep({ state, onSaved, onBack }: StepProps) {
   const save = useApiMutation('saveOnboardingVision');
   const set = (change: Partial<typeof form>) =>
     setForm((f) => ({ ...f, ...change }));
-
-  if (!plan) {
-    return (
-      <Card>
-        <CardBody className="flex flex-col items-start gap-3">
-          <Alert tone="info">
-            Choose how your strategy is structured first: the plan is created
-            from it.
-          </Alert>
-          {onBack && (
-            <Button variant="secondary" onClick={onBack}>
-              Back to strategy framework
-            </Button>
-          )}
-        </CardBody>
-      </Card>
-    );
-  }
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -96,44 +79,11 @@ export function VisionStep({ state, onSaved, onBack }: StepProps) {
         <Card aria-labelledby="vision-title">
           <CardHeader
             titleId="vision-title"
-            title="Vision, mission and plan period"
-            description="Shown at the top of the strategy map and in board packs."
+            title="Where is your organisation going?"
+            description="Your vision comes first: the pillars in the next step, and every objective and initiative added under them, work towards it. It is shown at the top of the strategy map and in board packs."
           />
           <CardBody className="flex flex-col gap-5">
             {otherError && <Alert tone="danger">{otherError}</Alert>}
-            <Field label="Plan name" required error={errors.name}>
-              {(control) => (
-                <Input
-                  {...control}
-                  value={form.name}
-                  maxLength={120}
-                  onChange={(e) => set({ name: e.target.value })}
-                />
-              )}
-            </Field>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="Starts" required error={errors.startDate}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="date"
-                    value={form.startDate}
-                    onChange={(e) => set({ startDate: e.target.value })}
-                  />
-                )}
-              </Field>
-              <Field label="Ends" required error={errors.endDate}>
-                {(control) => (
-                  <Input
-                    {...control}
-                    type="date"
-                    value={form.endDate}
-                    min={form.startDate || undefined}
-                    onChange={(e) => set({ endDate: e.target.value })}
-                  />
-                )}
-              </Field>
-            </div>
             <Field
               label="Vision"
               hint="Where the organisation is going, in a sentence or two."
@@ -193,6 +143,45 @@ export function VisionStep({ state, onSaved, onBack }: StepProps) {
                 />
               )}
             </Field>
+            <div className="flex flex-col gap-5 border-t border-border pt-5">
+              <p className="text-sm text-ink-muted">
+                The plan period: already filled in with three financial years,
+                change it if yours differs.
+              </p>
+              <Field label="Plan name" required error={errors.name}>
+                {(control) => (
+                  <Input
+                    {...control}
+                    value={form.name}
+                    maxLength={120}
+                    onChange={(e) => set({ name: e.target.value })}
+                  />
+                )}
+              </Field>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Starts" required error={errors.startDate}>
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="date"
+                      value={form.startDate}
+                      onChange={(e) => set({ startDate: e.target.value })}
+                    />
+                  )}
+                </Field>
+                <Field label="Ends" required error={errors.endDate}>
+                  {(control) => (
+                    <Input
+                      {...control}
+                      type="date"
+                      value={form.endDate}
+                      min={form.startDate || undefined}
+                      onChange={(e) => set({ endDate: e.target.value })}
+                    />
+                  )}
+                </Field>
+              </div>
+            </div>
           </CardBody>
         </Card>
       </form>
@@ -202,7 +191,6 @@ export function VisionStep({ state, onSaved, onBack }: StepProps) {
         saving={save.isPending}
         onBack={onBack}
         live={isLive(state)}
-        continueLabel={isLive(state) ? 'Save and finish' : undefined}
       />
     </div>
   );

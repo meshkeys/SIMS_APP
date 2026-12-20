@@ -5,7 +5,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   BOARD: 'Board member',
   CEO: 'MD/CEO',
   STRATEGY_OFFICE: 'Strategy Office',
-  EXECUTIVE_SPONSOR: 'Executive sponsor',
+  EXECUTIVE_SPONSOR: 'Head of unit (executive sponsor)',
   INITIATIVE_OWNER: 'Initiative owner',
   TASK_OWNER: 'Task owner',
   SYSTEM_ADMIN: 'System administrator',
@@ -22,6 +22,19 @@ export const INVITER_ROLES = [
 export const STRATEGY_EDITOR_ROLES = [
   'STRATEGY_OFFICE',
   'SYSTEM_ADMIN',
+] as const satisfies readonly Role[];
+
+/**
+ * Roles that may add objectives (and lower levels) under any pillar: the
+ * strategy editors and every manager running a unit. Pillars and the plan
+ * itself stay with the strategy editors; a head of unit edits or removes only
+ * the objectives they own.
+ */
+export const OBJECTIVE_AUTHOR_ROLES = [
+  'STRATEGY_OFFICE',
+  'SYSTEM_ADMIN',
+  'CEO',
+  'EXECUTIVE_SPONSOR',
 ] as const satisfies readonly Role[];
 
 /**

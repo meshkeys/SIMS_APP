@@ -7,7 +7,7 @@ export interface LevelGuidance {
 }
 
 const PILLARS: LevelGuidance = {
-  what: 'The 3 to 6 big areas the organisation will focus on for the whole plan. Short names, not sentences.',
+  what: 'The areas the organisation is built around, as the Board set them: usually 3 to 6, for the whole plan. Nobody owns a pillar; everyone drives them. Short names, not sentences.',
   examples: [
     'Customer growth',
     'Operational excellence',

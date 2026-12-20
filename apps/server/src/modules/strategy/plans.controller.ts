@@ -10,7 +10,10 @@ import {
   Put,
 } from '@nestjs/common';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
-import { STRATEGY_EDITOR_ROLES } from '../../domain/roles/roles.js';
+import {
+  OBJECTIVE_AUTHOR_ROLES,
+  STRATEGY_EDITOR_ROLES,
+} from '../../domain/roles/roles.js';
 import { type AuthContext, CurrentAuth, Roles } from '../auth/index.js';
 import { ElementsService } from './elements.service.js';
 import { PlansService } from './plans.service.js';
@@ -92,8 +95,8 @@ export class PlansController {
     return this.plans.replaceLevels(id, input);
   }
 
-  /** Add a pillar/objective/…; its level follows from the parent. */
-  @Roles(...STRATEGY_EDITOR_ROLES)
+  /** Add a pillar/objective/…; its level follows from the parent. Heads of unit add objectives only. */
+  @Roles(...OBJECTIVE_AUTHOR_ROLES)
   @Post(':id/elements')
   @HttpCode(HttpStatus.CREATED)
   createElement(

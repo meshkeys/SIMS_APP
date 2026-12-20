@@ -14,6 +14,7 @@ import { AppShell } from '@/components/layout/app-shell';
 import { ErrorState } from '@/components/ui/states';
 import { LoginPage } from '@/features/auth/login-page';
 import { registerSearchSchema } from '@/features/initiatives/register-search';
+import { PLAN_TABS } from '@/features/plan/plan-tabs';
 import { NotFound } from '@/features/placeholder/coming-soon';
 
 export interface RouterContext {
@@ -121,7 +122,7 @@ const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/setup',
   validateSearch: z.object({
-    step: z.coerce.number().int().min(1).max(5).optional().catch(undefined),
+    step: z.coerce.number().int().min(1).max(4).optional().catch(undefined),
   }),
   beforeLoad: ({ context, location }) => {
     if (context.auth.status !== 'authenticated') {
@@ -202,6 +203,19 @@ const strategyRoute = createRoute({
   component: lazyRouteComponent(
     () => import('@/features/strategy/strategy-map-page'),
     'StrategyMapPage',
+  ),
+});
+
+/** Objectives, initiatives and tasks, added under the Board's pillars. */
+const planRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/plan',
+  validateSearch: z.object({
+    tab: z.enum(PLAN_TABS).optional().catch(undefined),
+  }),
+  component: lazyRouteComponent(
+    () => import('@/features/plan/plan-page'),
+    'PlanPage',
   ),
 });
 
@@ -333,6 +347,7 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     dashboardRoute,
     strategyRoute,
+    planRoute,
     initiativesRoute,
     proposeRoute,
     initiativeRoute,

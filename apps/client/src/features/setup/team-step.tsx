@@ -11,27 +11,38 @@ import { apiKey, useApiMutation } from '@/lib/api/query';
 import { hasAnyRole } from '@/lib/access';
 import { type Notice, PendingInvitations } from '../admin/invitations';
 import { RoleChoices } from '../admin/member-dialogs';
-import { intentOf, type StepProps } from './setup-helpers';
+import { intentOf, isLive, type StepProps } from './setup-helpers';
 import { StepFooter } from './step-footer';
 
 const FORM_ID = 'setup-team';
 
 /**
- * Step 5: invite the people who will use SIMS (optional), then finish.
- * Invitations go out at once; finishing makes the workspace active.
+ * Step 4, the last: invite the heads of unit, who take the plan on from
+ * here (objectives, initiatives, tasks). Invitations go out at once.
  */
 export function TeamStep({ state, onSaved, onBack }: StepProps) {
   const session = useSession();
   const [notice, setNotice] = useState<Notice | null>(null);
+  const progress = useApiMutation('saveOnboardingProgress');
   const complete = useApiMutation('completeOnboarding');
+  const live = isLive(state);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const intent = intentOf(event);
-    // Nothing to save here: invitations are sent as they are made.
-    if (intent === 'later') return onSaved(state, 'later');
-    complete.mutate({}, { onSuccess: (next) => onSaved(next, 'continue') });
+    // Invitations are sent as they are made: only the step is recorded,
+    // then set-up is finished (unless stopping for now).
+    progress.mutate(
+      { body: { step: 'team' } },
+      {
+        onSuccess: (next) => {
+          if (intent === 'later' || live) return onSaved(next, intent);
+          complete.mutate({}, { onSuccess: (done) => onSaved(done, intent) });
+        },
+      },
+    );
   };
+  const error = progress.error ?? complete.error;
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,32 +62,28 @@ export function TeamStep({ state, onSaved, onBack }: StepProps) {
                 : 'You can also invite people later, from Administration.'}
             </p>
             <p className="text-sm text-ink-muted">
-              Finishing opens your workspace: the strategy map, initiatives and
-              reporting cycles. Everything you set here can still be changed.
+              That is set-up done. From the Plan page, your heads of unit add
+              the objectives under each pillar, the initiatives that deliver
+              them, and the tasks, each with an owner and a due date.
             </p>
-            {complete.isError && (
-              <Alert tone="danger">{errorMessage(complete.error)}</Alert>
-            )}
-            {!state.canComplete && (
-              <Alert tone="warning">
-                Choose how your strategy is structured before finishing.
-              </Alert>
-            )}
+            {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
           </CardBody>
         </Card>
       </form>
       <StepFooter
         formId={FORM_ID}
-        saving={complete.isPending}
+        saving={progress.isPending || complete.isPending}
         onBack={onBack}
-        continueLabel="Finish set-up"
-        canContinue={state.canComplete}
+        live={live}
+        continueLabel={live ? 'Save and finish' : 'Finish set-up'}
+        canContinue={live || state.canComplete}
       />
     </div>
   );
 }
 
-const SUGGESTED: Role[] = ['INITIATIVE_OWNER'];
+/** Most invitations in set-up are for the managers who run a unit. */
+const SUGGESTED: Role[] = ['EXECUTIVE_SPONSOR'];
 
 /** One invitation at a time: email and roles. */
 function InviteForm({
@@ -132,8 +139,8 @@ function InviteForm({
     <Card aria-labelledby="invite-title">
       <CardHeader
         titleId="invite-title"
-        title="Invite your team"
-        description="Each person gets an email with a link to join. Roles decide what they see and do; you can change them later."
+        title="Invite your heads of unit"
+        description="The managers who run your units. They add the objectives under your pillars, the initiatives that deliver them and the tasks for their people. Each person gets an email with a link to join; roles decide what they see and do, and can be changed later."
       />
       <CardBody>
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">

@@ -1,10 +1,13 @@
 # 23. Workspace set-up API
 
-After sign-up, the founder sets the workspace up in five steps (wireframe page 11):
-**organisation**, **strategy framework**, **vision & mission**, **governance defaults** and
-**invite your team**. Each step saves on its own and moves the organisation's
-`onboardingStep` forward, so "Save and finish later" resumes at the next step. While the
-organisation is `ONBOARDING`, every step can be saved again; finishing makes it `ACTIVE`.
+After sign-up, the founder sets the workspace up in four steps: **organisation**,
+**vision**, **pillars** and **team** (ADR-037). Objectives, initiatives and tasks are not
+part of set-up: the heads of unit add them on the Plan page, through the strategy and
+delivery APIs (chapters 12 and 13). Each step moves the organisation's `onboardingStep`
+forward, so "Save and finish later" resumes at the next step. The pillars step saves its
+items as they are typed, then records the step with `PUT /onboarding/progress`.
+While the organisation is `ONBOARDING`, every step can be saved again; finishing makes it
+`ACTIVE`.
 
 ## 23.1 Endpoints
 
@@ -12,54 +15,55 @@ organisation is `ONBOARDING`, every step can be saved again; finishing makes it 
 |---|---|---|
 | `GET /api/v1/onboarding` | Strategy Office, Admin | Where set-up stands, with everything each step shows |
 | `PUT /api/v1/onboarding/organisation` | Strategy Office, Admin | Step 1: name, sector, country, currency, time zone, financial year |
-| `PUT /api/v1/onboarding/framework` | Strategy Office, Admin | Step 2: starting framework, strategy levels, terminology |
-| `PUT /api/v1/onboarding/vision` | Strategy Office, Admin | Step 3: plan name and period, vision, mission, values, aspiration |
-| `PUT /api/v1/onboarding/governance` | Strategy Office, Admin | Step 4: the starting rules |
+| `PUT /api/v1/onboarding/vision` | Strategy Office, Admin | Step 2: vision, mission, values, aspiration, plan name and period; the first save creates the plan |
+| `PUT /api/v1/onboarding/progress` | Strategy Office, Admin | Steps 3 and 4: record the step as done (`{ step: 'pillars' }` or `team`); only ever moves forward |
+| `PUT /api/v1/onboarding/framework` | Strategy Office, Admin | Rename the levels and terminology ("Use different words?"), or change the template before go-live |
+| `PUT /api/v1/onboarding/governance` | Strategy Office, Admin | The starting rules, before go-live (no longer a wizard step) |
 | `POST /api/v1/onboarding/complete` | Strategy Office, Admin | Finish: the workspace becomes active |
 | `GET /api/v1/custom-fields` | any member | Extra fields, by record type and order |
 | `POST /api/v1/custom-fields` | Strategy Office, Admin | Add an extra field |
 | `DELETE /api/v1/custom-fields/:id` | Strategy Office, Admin | Remove an extra field |
 
-Step 5 uses the invitations API (chapter 5). Once set-up is finished, the organisation,
+The team step uses the invitations API (chapter 5); the pillars step uses the strategy
+API (chapter 12). Once set-up is finished, the organisation,
 governance and complete writes answer `409 ONBOARDING_FINISHED`: from then on those things
 change in Administration (chapter 19), where rule changes follow maker-checker. The
-**framework** and **vision** saves stay open after go-live (ADR-035), so the strategy steps
-can be revisited. A different `template` is then refused with `409 FRAMEWORK_LOCKED`.
+**framework**, **vision** and **progress** saves stay open after go-live (ADR-035), so the
+strategy steps can be revisited. A different `template` is then refused with `409 FRAMEWORK_LOCKED`.
 
 ## 23.2 The state
 
 `GET /onboarding` (and every save) returns:
 
-- `status` and `step` (the last step saved, 0–5; sign-up saves step 1);
+- `status` and `step` (the last step saved, 0–4; sign-up saves step 1);
 - `organisation` — the settings (chapter 19.6);
-- `plan` — the plan being set up, or `null` before the framework step: name, template,
+- `plan` — the plan being set up, or `null` before the vision step: name, template,
   period, statements, `levels` and `elementCount`;
 - `rules` — the rules in force (version 1 during set-up);
 - `invitations.pending` and `customFields`;
-- `missing` — steps not saved yet (`organisation`, `framework`, `vision`, `governance`; the
-  team step is optional), and `canComplete` (a plan exists and set-up is not finished).
+- `missing` — required steps not saved yet (`organisation`, `vision`, `pillars`; the rest
+  are optional), and `canComplete` (a plan exists and set-up is not finished).
 
 ## 23.3 The steps
 
 - **Organisation.** The fields from sign-up, editable, plus the financial year start month.
   Time zone and currency are checked as in Administration.
-- **Strategy framework.** A template (Strategic pillars, Balanced Scorecard, OKRs, Public
-  sector results, Start from scratch), the strategy levels (renamed, added, removed; 1 to
-  10) and the terminology (what KPIs, initiatives, milestones and tasks are called).
-  - The **first save creates the plan**, named after its period: three financial years from
-    the start of the current one (e.g. "Strategic plan 2026–2029", 1 Apr 2026 to
-    31 Mar 2029 for an April year). Template starter elements (the four Balanced Scorecard
-    perspectives) are added on the top level.
-  - Later saves with the **same template** edit the levels in place, by `id`, with the
-    plans API rules (a level holding items cannot be removed: `409 LEVEL_IN_USE`).
-  - Choosing **another template** starts the levels and elements again, unless KPIs or
-    initiatives already exist (`409 FRAMEWORK_IN_USE`).
-- **Vision & mission.** Plan name and period (end on or after start), vision, mission,
-  values (up to 20) and aspiration. Needs the plan (`409 SETUP_INCOMPLETE`).
-- **Governance defaults.** A full ruleset (chapter 7). It **replaces version 1 in place**
-  rather than proposing a new version: there is no MD/CEO to approve yet and nothing is
-  measured (ADR-032). Audit event `RULESET_SET_UP` lists the changes in words.
-- **Finish.** Needs the plan; sets the organisation `ACTIVE` with step 5. Audit event
+- **Vision.** Plan name and period (end on or after start), vision, mission, values (up to
+  20) and aspiration. The **first save creates the plan** with the strategic pillars
+  framework (Strategic pillar → Strategic objective). The period the wizard suggests is
+  three financial years from the start of the current one.
+- **Pillars.** The areas the organisation is built around, as the Board set them. Nobody
+  owns a pillar. Saved item by item (`createElement`, `updateElement`, `deleteElement`),
+  then `PUT /onboarding/progress` with `pillars`.
+- **Team.** Invitations go out as they are made (the wizard suggests the head of unit
+  role); then `progress` with `team`, then **finish**.
+- **Framework (optional).** Renames levels in place by `id`, with the plans API rules (a level
+  holding items cannot be removed: `409 LEVEL_IN_USE`). Before go-live another template
+  starts the levels again unless KPIs or initiatives exist (`409 FRAMEWORK_IN_USE`). After
+  go-live a different template is refused (`409 FRAMEWORK_LOCKED`).
+- **Governance (optional, before go-live).** A full ruleset (chapter 7) that replaces
+  version 1 in place (ADR-032). The wizard no longer asks: sign-up's defaults apply.
+- **Finish.** Needs the plan; sets the organisation `ACTIVE` with step 4. Audit event
   `ONBOARDING_COMPLETED`. Signed-in people see the new status at their next session
   refresh.
 

@@ -15,7 +15,10 @@ describe('serving the web app', () => {
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'sims-web-'));
     mkdirSync(join(dir, 'assets'));
-    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>SIMS</title>');
+    writeFileSync(
+      join(dir, 'index.html'),
+      '<!doctype html><title>SIMS</title>',
+    );
     writeFileSync(join(dir, 'assets', 'index-abc123.js'), 'console.log(1);');
     writeFileSync(join(dir, 'favicon.svg'), '<svg/>');
     app = await createTestApp({

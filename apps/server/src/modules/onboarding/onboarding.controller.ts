@@ -25,6 +25,8 @@ import {
   onboardingGovernanceSchema,
   type OnboardingOrganisationInput,
   onboardingOrganisationSchema,
+  type OnboardingProgressInput,
+  onboardingProgressSchema,
   type OnboardingState,
   type OnboardingVisionInput,
   onboardingVisionSchema,
@@ -78,6 +80,15 @@ export class OnboardingController {
     input: OnboardingGovernanceInput,
   ): Promise<OnboardingState> {
     return this.onboarding.saveGovernance(input);
+  }
+
+  @Roles(...ONBOARDING_ROLES)
+  @Put('onboarding/progress')
+  saveProgress(
+    @Body(new ZodValidationPipe(onboardingProgressSchema))
+    input: OnboardingProgressInput,
+  ): Promise<OnboardingState> {
+    return this.onboarding.saveProgress(input);
   }
 
   @Roles(...ONBOARDING_ROLES)

@@ -8,7 +8,8 @@ import { loadDemo, signInAs } from '../setup/demo.js';
 
 const AMARA = emailFor('strategyHead'); // Strategy Office + admin
 const HASSAN = emailFor('headDigital'); // initiative owner
-const COO = emailFor('coo'); // sponsor of the sensitive OPS-005
+const COO = emailFor('coo'); // sponsor of the sensitive OPS-005, a head of unit
+const CPO = emailFor('cpo'); // another head of unit
 
 interface MapElement {
   id: string;
@@ -239,7 +240,7 @@ describe('Strategy API (e2e)', () => {
   });
 
   describe('changing the strategy tree', () => {
-    it('lets only the Strategy Office and admins edit', async () => {
+    it('refuses people who do not run a unit', async () => {
       const response = await send(
         HASSAN,
         'post',
@@ -247,6 +248,64 @@ describe('Strategy API (e2e)', () => {
         { title: 'Sustainability' },
       );
       expect(response.status).toBe(403);
+    });
+
+    it('lets a head of unit add objectives under any pillar, as their owner, but not pillars', async () => {
+      const p2 = await byCode('P2');
+      const pillar = await send(
+        COO,
+        'post',
+        `/api/v1/plans/${planId}/elements`,
+        {
+          title: 'Sustainability',
+        },
+      );
+      expect(pillar.status).toBe(403);
+      expect(pillar.body.code).toBe('OBJECTIVES_ONLY');
+
+      const someoneElse = await send(
+        COO,
+        'post',
+        `/api/v1/plans/${planId}/elements`,
+        { parentId: p2.id, title: 'Cut queue times', sponsorId: p2.id },
+      );
+      expect(someoneElse.status).toBe(403);
+
+      const objective = await send(
+        COO,
+        'post',
+        `/api/v1/plans/${planId}/elements`,
+        { parentId: p2.id, title: 'Cut branch queue times by half' },
+      );
+      expect(objective.status).toBe(201);
+      expect(objective.body.owner.jobTitle).toBe('COO');
+      const id = objective.body.id as string;
+
+      const renamed = await send(COO, 'patch', `/api/v1/elements/${id}`, {
+        title: 'Cut branch queue times by 50%',
+      });
+      expect(renamed.status).toBe(200);
+      const moved = await send(COO, 'patch', `/api/v1/elements/${id}`, {
+        parentId: (await byCode('P3')).id,
+      });
+      expect(moved.status).toBe(403);
+
+      // Another head of unit cannot change it; the pillar is off-limits.
+      const notTheirs = await send(CPO, 'patch', `/api/v1/elements/${id}`, {
+        title: 'Mine now',
+      });
+      expect(notTheirs.status).toBe(403);
+      expect(
+        (await send(COO, 'patch', `/api/v1/elements/${p2.id}`, { title: 'X' }))
+          .status,
+      ).toBe(403);
+      expect((await send(CPO, 'delete', `/api/v1/elements/${id}`)).status).toBe(
+        403,
+      );
+
+      expect((await send(COO, 'delete', `/api/v1/elements/${id}`)).status).toBe(
+        204,
+      );
     });
 
     it('adds a sixth pillar with the next code, then an objective under it', async () => {
@@ -368,9 +427,10 @@ describe('Strategy API (e2e)', () => {
          WHERE action LIKE 'ELEMENT_%' GROUP BY action ORDER BY action`,
       );
       expect(rows).toEqual([
-        { action: 'ELEMENT_CREATED', n: 2 },
-        { action: 'ELEMENT_DELETED', n: 2 },
-        { action: 'ELEMENT_UPDATED', n: 1 },
+        // Including the head of unit's objective, renamed then removed.
+        { action: 'ELEMENT_CREATED', n: 3 },
+        { action: 'ELEMENT_DELETED', n: 3 },
+        { action: 'ELEMENT_UPDATED', n: 2 },
       ]);
     });
   });

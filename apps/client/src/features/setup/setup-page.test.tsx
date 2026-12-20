@@ -5,15 +5,13 @@ import { App } from '@/app';
 import { setSession } from '@/lib/api/session-token';
 import { axeViolations } from '@/test/axe';
 import { type FakeRoute, fakeApi, json, SESSION } from '@/test/fake-api';
+import { page } from '../initiatives/register.fixture';
 import { IDS, MAP } from '../strategy/strategy.fixture';
-import {
-  AFTER_SIGNUP,
-  SETUP_SESSION,
-  TEMPLATES,
-  WITH_PLAN,
-} from './setup.fixture';
+import { AFTER_SIGNUP, SETUP_SESSION, WITH_PLAN } from './setup.fixture';
 
 const body = (init: RequestInit) => JSON.parse(String(init.body)) as unknown;
+
+const ORDER = ['organisation', 'vision', 'pillars', 'team'];
 
 function renderSetup(
   path: string,
@@ -27,52 +25,65 @@ function renderSetup(
   window.history.replaceState(null, '', path);
   const sent: { route: string; body: unknown }[] = [];
   const record =
-    (route: string, response: OnboardingState): FakeRoute =>
+    (route: string, response: unknown, status = 200): FakeRoute =>
     (init) => {
       sent.push({ route, body: init.body ? body(init) : null });
-      return json(200, response);
+      return json(status, response);
     };
+  const current = options.state ?? AFTER_SIGNUP;
   const api = fakeApi({
     signedIn: true,
     session: options.session ?? SETUP_SESSION,
     routes: {
-      'GET /api/v1/onboarding': () => json(200, options.state ?? AFTER_SIGNUP),
-      'GET /api/v1/framework-templates': () => json(200, TEMPLATES),
+      'GET /api/v1/onboarding': () => json(200, current),
       [`GET /api/v1/plans/${IDS.plan}/map`]: () => json(200, MAP),
+      'GET /api/v1/plans/current/map': () => json(200, MAP),
       'GET /api/v1/invitations': () => json(200, []),
+      'GET /api/v1/initiatives': () => json(200, page([])),
       'PUT /api/v1/onboarding/organisation': record('organisation', {
         ...AFTER_SIGNUP,
         step: 1,
       }),
-      'PUT /api/v1/onboarding/framework': record('framework', WITH_PLAN),
       'PUT /api/v1/onboarding/vision': record('vision', {
         ...WITH_PLAN,
-        step: 3,
+        step: 2,
       }),
-      'PUT /api/v1/onboarding/governance': record('governance', {
-        ...WITH_PLAN,
-        step: 4,
-        missing: [],
-      }),
+      'PUT /api/v1/onboarding/framework': record('framework', WITH_PLAN),
+      'PUT /api/v1/onboarding/progress': (init) => {
+        const { step } = body(init) as { step: string };
+        sent.push({ route: 'progress', body: { step } });
+        return json(200, {
+          ...current,
+          step: Math.max(current.step, ORDER.indexOf(step) + 1),
+        });
+      },
+      [`POST /api/v1/plans/${IDS.plan}/elements`]: record('element', {}, 201),
+      [`PATCH /api/v1/elements/${IDS.revenue}`]: record('rename', {}),
       ...options.routes,
     },
   });
   return { ...api, sent, ...render(<App />), user: userEvent.setup() };
 }
 
+/** The empty boxes of a list, in order, by the name its boxes share. */
+const emptyBoxes = (name: RegExp) =>
+  screen
+    .getAllByRole('textbox', { name })
+    .filter((box) => (box as HTMLInputElement).value === '');
+
 beforeEach(() => setSession(null));
 
 describe('Workspace set-up', () => {
-  it('opens for a new workspace, at the step after the last one saved', async () => {
+  it('opens for a new workspace on the vision, after the organisation', async () => {
     const { container } = renderSetup('/');
 
     expect(
       await screen.findByRole('heading', {
-        name: 'How is your strategy structured?',
+        name: 'Where is your organisation going?',
       }),
     ).toBeVisible();
     expect(window.location.pathname).toBe('/setup');
-    expect(screen.getByText('Step 2 of 5')).toBeVisible();
+    expect(screen.getByText('Step 2 of 4')).toBeVisible();
     const steps = within(
       screen.getByRole('navigation', { name: 'Set-up steps' }),
     );
@@ -80,10 +91,16 @@ describe('Workspace set-up', () => {
       '(saved)',
     );
     expect(
-      steps.getByText('Strategy framework').closest('span[aria-current]'),
+      steps.getByText('Vision').closest('span[aria-current]'),
     ).toHaveAttribute('aria-current', 'step');
     // Later steps open once the ones before are saved.
-    expect(steps.queryByRole('link', { name: /Governance/ })).toBeNull();
+    expect(steps.queryByRole('link', { name: /Strategic pillars/ })).toBeNull();
+    // The vision comes first on the page; the plan period is filled in.
+    expect(screen.getAllByRole('textbox')[0]).toHaveAccessibleName(/Vision/);
+    expect(
+      (screen.getByRole('textbox', { name: /Plan name/ }) as HTMLInputElement)
+        .value,
+    ).toMatch(/^Strategic plan \d{4}–\d{4}$/);
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -104,233 +121,13 @@ describe('Workspace set-up', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/'));
     expect(
       screen.queryByRole('heading', {
-        name: 'How is your strategy structured?',
+        name: 'Where is your organisation going?',
       }),
     ).toBeNull();
   });
 
-  it('names the levels and terms, previews them, and saves the framework', async () => {
+  it('saves the vision, which creates the plan, then asks for the pillars', async () => {
     const { user, sent } = renderSetup('/setup');
-
-    const top = await screen.findByRole('textbox', { name: 'Level 1 name' });
-    expect(top).toHaveValue('Strategic pillar');
-    expect(screen.getByText('Recommended for private companies')).toBeVisible();
-
-    await user.clear(top);
-    await user.type(top, 'Strategic theme');
-    const kpi = screen.getByRole('textbox', { name: 'What you call KPIs' });
-    await user.clear(kpi);
-    await user.type(kpi, 'Outcome indicator');
-
-    const preview = within(
-      screen.getByRole('region', { name: 'Live preview' }),
-    );
-    expect(preview.getByText('Strategic theme')).toBeVisible();
-    expect(preview.getByText('Outcome indicator')).toBeVisible();
-
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Vision, mission and plan period',
-      }),
-    ).toBeVisible();
-    expect(sent).toContainEqual({
-      route: 'framework',
-      body: {
-        template: 'STRATEGIC_PILLARS',
-        levels: [
-          {
-            label: 'Strategic theme',
-            pluralLabel: 'Strategic themes',
-            codePrefix: 'ST',
-            allowsKpis: false,
-          },
-          {
-            label: 'Strategic objective',
-            pluralLabel: 'Strategic objectives',
-            codePrefix: 'O',
-            allowsKpis: true,
-          },
-        ],
-        terminology: {
-          kpi: 'Outcome indicator',
-          initiative: 'Initiative',
-          milestone: 'Milestone',
-          task: 'Task',
-        },
-      },
-    });
-  });
-
-  it('switches framework, adds and removes levels, and checks names', async () => {
-    const { user, sent } = renderSetup('/setup');
-
-    await user.click(
-      await screen.findByRole('radio', { name: /Balanced Scorecard/ }),
-    );
-    expect(screen.getByRole('textbox', { name: 'Level 1 name' })).toHaveValue(
-      'Perspective',
-    );
-    expect(
-      screen.getByText(
-        'Starts with Financial, Customer, Internal process, Learning and growth.',
-      ),
-    ).toBeVisible();
-
-    await user.click(
-      screen.getByRole('button', { name: 'Add a strategy level' }),
-    );
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(
-      screen.getByRole('textbox', { name: 'Level 3 name' }),
-    ).toHaveAttribute('aria-invalid', 'true');
-    expect(sent).toEqual([]);
-
-    await user.click(screen.getByRole('button', { name: 'Remove level 3' }));
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-    await waitFor(() =>
-      expect(sent[0]).toMatchObject({
-        route: 'framework',
-        body: { template: 'BALANCED_SCORECARD' },
-      }),
-    );
-  });
-
-  it('keeps level ids when renaming the plan’s own levels', async () => {
-    const { user, sent } = renderSetup('/setup?step=2', { state: WITH_PLAN });
-
-    await user.type(
-      await screen.findByRole('textbox', { name: 'Level 1 name' }),
-      's',
-    );
-    await user.click(screen.getByRole('button', { name: 'Continue' }));
-
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]!.body).toMatchObject({
-      levels: [
-        { id: IDS.pillarLevel, label: 'Pillars', codePrefix: 'P' },
-        { id: IDS.objectiveLevel, label: 'Objective' },
-      ],
-    });
-  });
-
-  it('adds pillars, objectives, KPIs and initiatives right in the framework step', async () => {
-    const created: { route: string; body: unknown }[] = [];
-    const record =
-      (route: string, response: unknown = {}): FakeRoute =>
-      (init) => {
-        created.push({ route, body: body(init) });
-        return json(201, response);
-      };
-    const { user, sent, container } = renderSetup('/setup?step=2', {
-      state: WITH_PLAN,
-      routes: {
-        [`GET /api/v1/plans/${IDS.plan}/kpis`]: () => json(200, []),
-        'GET /api/v1/initiatives': () =>
-          json(200, { items: [], page: 1, pageSize: 100, total: 0 }),
-        [`POST /api/v1/plans/${IDS.plan}/elements`]: record('element'),
-        [`POST /api/v1/elements/${IDS.o11}/kpis`]: record('kpi'),
-        'POST /api/v1/initiatives': record('initiative'),
-      },
-    });
-
-    // The definitions come first, then every level with what is in it.
-    expect(await screen.findByText(/levels describe direction/)).toBeVisible();
-    const pillars = within(
-      screen.getByRole('region', { name: 'Strategy: Pillar' }),
-    );
-    expect(await pillars.findByText('Revenue Diversification')).toBeVisible();
-    expect(await axeViolations(container)).toEqual([]);
-
-    // Each level says what belongs in it, with examples to start from.
-    expect(pillars.getByText(/The 3 to 6 big areas/)).toBeVisible();
-    await user.click(
-      pillars.getByRole('button', { name: 'Operational excellence' }),
-    );
-    expect(
-      pillars.getByRole('textbox', { name: 'Add another pillar' }),
-    ).toHaveValue('Operational excellence');
-    await user.type(
-      pillars.getByRole('textbox', { name: 'Add another pillar' }),
-      '{Enter}',
-    );
-
-    const objectives = within(
-      screen.getByRole('region', { name: 'Strategy: Objective' }),
-    );
-    await user.selectOptions(
-      objectives.getByRole('combobox', {
-        name: 'Pillar for the new objective',
-      }),
-      'Under P1 · Revenue Diversification',
-    );
-    await user.type(
-      objectives.getByRole('textbox', { name: 'Add another objective' }),
-      'Grow fee income',
-    );
-    await user.click(
-      objectives.getByRole('button', { name: 'Add another objective' }),
-    );
-
-    // KPIs, initiatives and their work are optional now, folded away.
-    await user.click(screen.getByText(/Optional now:/));
-    const kpis = within(screen.getByRole('region', { name: 'Measure: KPI' }));
-    await user.type(
-      kpis.getByRole('textbox', { name: 'Add KPI' }),
-      'Fee income share',
-    );
-    await user.type(
-      kpis.getByRole('textbox', { name: 'Unit for the new KPI' }),
-      '%',
-    );
-    await user.selectOptions(
-      kpis.getByRole('combobox', { name: 'Objective for the new KPI' }),
-      'Under O1.1 · Grow non-interest income share',
-    );
-    await user.click(kpis.getByRole('button', { name: 'Add KPI' }));
-
-    const initiatives = within(
-      screen.getByRole('region', { name: 'Delivery: Initiative' }),
-    );
-    await user.type(
-      initiatives.getByRole('textbox', { name: 'Add initiative' }),
-      'Launch fee products',
-    );
-    await user.selectOptions(
-      initiatives.getByRole('combobox', {
-        name: 'Objective for the new initiative',
-      }),
-      'Under O1.1 · Grow non-interest income share',
-    );
-    await user.click(
-      initiatives.getByRole('button', { name: 'Add initiative' }),
-    );
-
-    await waitFor(() => expect(created).toHaveLength(4));
-    expect(created).toEqual([
-      { route: 'element', body: { title: 'Operational excellence' } },
-      {
-        route: 'element',
-        body: { title: 'Grow fee income', parentId: IDS.revenue },
-      },
-      { route: 'kpi', body: { name: 'Fee income share', unit: '%' } },
-      {
-        route: 'initiative',
-        body: {
-          title: 'Launch fee products',
-          status: 'DRAFT',
-          planId: IDS.plan,
-          objectives: [{ elementId: IDS.o11, weight: 100, isPrimary: true }],
-        },
-      },
-    ]);
-    // Adding items never submits the step: the levels were already saved.
-    expect(sent).toEqual([]);
-  });
-
-  it('saves the vision and mission on their own step', async () => {
-    const { user, sent } = renderSetup('/setup?step=3', { state: WITH_PLAN });
 
     await user.type(
       await screen.findByRole('textbox', { name: /Vision/ }),
@@ -342,13 +139,12 @@ describe('Workspace set-up', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toEqual({
+    expect(
+      await screen.findByRole('heading', { name: 'Your pillars' }),
+    ).toBeVisible();
+    expect(sent[0]).toMatchObject({
       route: 'vision',
       body: {
-        name: 'Strategic plan 2026–2028',
-        startDate: '2026-01-01',
-        endDate: '2028-12-31',
         vision: 'The most trusted financial partner',
         mission: null,
         values: ['Integrity', 'Service'],
@@ -357,90 +153,87 @@ describe('Workspace set-up', () => {
     });
   });
 
-  it('saves and signs out with "Save and finish later"', async () => {
-    const { user, sent, calls } = renderSetup('/setup?step=1');
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Save and finish later' }),
-    );
-
-    await waitFor(() => expect(window.location.pathname).toBe('/login'));
-    expect(sent.map((s) => s.route)).toEqual(['organisation']);
-    expect(calls).toContain('POST /api/v1/auth/logout');
-  });
-
-  it('saves the starting rules', async () => {
-    const { user, sent } = renderSetup('/setup?step=4', {
-      state: { ...WITH_PLAN, step: 3 },
-    });
-
-    await user.click(await screen.findByRole('button', { name: 'Continue' }));
-
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({
-      route: 'governance',
-      body: { config: { rag: { greenMaxPpBehind: 5 } } },
-    });
-  });
-
-  it('reopens the strategy steps after go-live, from Administration', async () => {
-    const live: OnboardingState = {
-      ...WITH_PLAN,
-      status: 'ACTIVE',
-      step: 5,
-      missing: [],
-      canComplete: false,
-    };
-    // Only the strategy steps reopen: asking for governance shows step 2.
-    const { user, sent, container } = renderSetup('/setup?step=4', {
-      session: SESSION,
-      state: live,
-      routes: {
-        'PUT /api/v1/onboarding/framework': (init) => {
-          sent.push({ route: 'framework', body: body(init) });
-          return json(200, live);
-        },
-        'GET /api/v1/plans/current/map': () => json(200, MAP),
+  it('fills the pillars one box each, saving each box as it is left', async () => {
+    const { user, sent, container } = renderSetup('/setup?step=3', {
+      state: {
+        ...WITH_PLAN,
+        plan: { ...WITH_PLAN.plan!, vision: 'The most trusted partner' },
       },
     });
 
+    // Existing pillars fill the first boxes; there are six boxes at least.
     expect(
-      await screen.findByRole('heading', {
-        name: 'How is your strategy structured?',
-      }),
-    ).toBeVisible();
-    expect(screen.getByText('· Update your strategy')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Back to the app' })).toBeVisible();
-    expect(screen.queryByText(/Step \d of 5/)).toBeNull();
-    const steps = within(
-      screen.getByRole('navigation', { name: 'Set-up steps' }),
-    );
-    expect(steps.getAllByRole('listitem')).toHaveLength(2);
-    expect(steps.getByRole('link', { name: /Vision & mission/ })).toBeVisible();
-    // The framework is fixed once live.
+      await screen.findByRole('textbox', { name: 'Pillar 1' }),
+    ).toHaveValue('Revenue Diversification');
     expect(
-      screen.getByRole('radio', { name: /Balanced scorecard/i }),
-    ).toBeDisabled();
-    expect(screen.getByText(/The framework is fixed/)).toBeVisible();
+      screen.getAllByRole('textbox', { name: /^Pillar \d$/ }),
+    ).toHaveLength(6);
+    expect(screen.getByText('The most trusted partner')).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'Save and close' }));
-    await waitFor(() => expect(window.location.pathname).toBe('/strategy'));
-    expect(sent.map((s) => s.route)).toEqual(['framework']);
+    // Typing in an empty box and leaving it adds a pillar.
+    await user.type(emptyBoxes(/^Pillar \d$/)[0]!, 'Sustainability');
+    await user.tab();
+    // Changing a pillar's name renames it.
+    const first = screen.getByRole('textbox', { name: 'Pillar 1' });
+    await user.clear(first);
+    await user.type(first, 'Revenue growth{Enter}');
+    // An example adds itself.
+    await user.click(
+      screen.getByRole('button', { name: 'Operational excellence' }),
+    );
+
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent).toEqual([
+      { route: 'element', body: { title: 'Sustainability' } },
+      { route: 'rename', body: { title: 'Revenue growth' } },
+      { route: 'element', body: { title: 'Operational excellence' } },
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() =>
+      expect(sent.at(-1)).toEqual({
+        route: 'progress',
+        body: { step: 'pillars' },
+      }),
+    );
   });
 
-  it('invites people and finishes set-up', async () => {
+  it('lets the organisation use its own words for the levels', async () => {
+    const { user, sent } = renderSetup('/setup?step=3', { state: WITH_PLAN });
+
+    await user.click(await screen.findByText('Use different words?'));
+    const top = screen.getByRole('textbox', {
+      name: 'Instead of “Strategic pillar”',
+    });
+    await user.clear(top);
+    await user.type(top, 'Theme');
+    await user.click(screen.getByRole('button', { name: 'Save the words' }));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      route: 'framework',
+      body: {
+        template: 'STRATEGIC_PILLARS',
+        levels: [
+          { id: IDS.pillarLevel, label: 'Theme', pluralLabel: 'Themes' },
+          { id: IDS.objectiveLevel, label: 'Objective' },
+        ],
+      },
+    });
+  });
+
+  it('invites the heads of unit, then finishes set-up and opens the plan', async () => {
     let finished = false;
-    let invited: unknown;
-    const { user } = renderSetup('/setup?step=5', {
-      state: { ...WITH_PLAN, step: 4, missing: [] },
+    const { user, sent, container } = renderSetup('/setup?step=4', {
+      state: { ...WITH_PLAN, step: 3 },
       routes: {
         'POST /api/v1/invitations': (init) => {
-          invited = body(init);
+          sent.push({ route: 'invite', body: body(init) });
           return json(201, {
             id: IDS.o11,
             email: 'tunde@meridian.example',
-            roles: ['INITIATIVE_OWNER'],
+            roles: ['EXECUTIVE_SPONSOR'],
             jobTitle: null,
             departmentId: null,
             status: 'PENDING',
@@ -457,8 +250,7 @@ describe('Workspace set-up', () => {
           return json(200, {
             ...WITH_PLAN,
             status: 'ACTIVE',
-            step: 5,
-            missing: [],
+            step: 4,
             canComplete: false,
           });
         },
@@ -468,22 +260,86 @@ describe('Workspace set-up', () => {
       },
     });
 
+    expect(
+      await screen.findByRole('heading', { name: 'Invite your heads of unit' }),
+    ).toBeVisible();
+    expect(screen.getByText('Step 4 of 4')).toBeVisible();
+    // Heads of unit is the role suggested.
+    expect(
+      screen.getByRole('checkbox', { name: /Head of unit/ }),
+    ).toBeChecked();
+    expect(await axeViolations(container)).toEqual([]);
+
     await user.type(
-      await screen.findByRole('textbox', { name: /Work email/ }),
+      screen.getByRole('textbox', { name: /Work email/ }),
       'tunde@meridian.example',
     );
     await user.click(screen.getByRole('button', { name: 'Send invitation' }));
     expect(
       await screen.findByText('Invitation sent to tunde@meridian.example.'),
     ).toBeVisible();
-    expect(invited).toEqual({
-      email: 'tunde@meridian.example',
-      roles: ['INITIATIVE_OWNER'],
-    });
 
     await user.click(screen.getByRole('button', { name: 'Finish set-up' }));
-
-    await waitFor(() => expect(window.location.pathname).toBe('/strategy'));
+    await waitFor(() => expect(window.location.pathname).toBe('/plan'));
     expect(finished).toBe(true);
+    expect(sent.map((s) => s.route)).toEqual(['invite', 'progress']);
+    expect(sent[0]!.body).toEqual({
+      email: 'tunde@meridian.example',
+      roles: ['EXECUTIVE_SPONSOR'],
+    });
+  });
+
+  it('saves and signs out with "Save and finish later"', async () => {
+    const { user, sent, calls } = renderSetup('/setup?step=1');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Save and finish later' }),
+    );
+
+    await waitFor(() => expect(window.location.pathname).toBe('/login'));
+    expect(sent.map((s) => s.route)).toEqual(['organisation']);
+    expect(calls).toContain('POST /api/v1/auth/logout');
+  });
+
+  it('reopens the strategy steps after go-live, from Administration', async () => {
+    const live: OnboardingState = {
+      ...WITH_PLAN,
+      status: 'ACTIVE',
+      step: 4,
+      canComplete: false,
+    };
+    // Only the vision and pillars reopen: asking for the team shows the vision.
+    const { user, sent, container } = renderSetup('/setup?step=4', {
+      session: SESSION,
+      state: live,
+      routes: {
+        'PUT /api/v1/onboarding/vision': (init) => {
+          sent.push({ route: 'vision', body: body(init) });
+          return json(200, live);
+        },
+      },
+    });
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Where is your organisation going?',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('· Update your strategy')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Back to the app' })).toBeVisible();
+    expect(screen.queryByText(/Step \d of 4/)).toBeNull();
+    const steps = within(
+      screen.getByRole('navigation', { name: 'Set-up steps' }),
+    );
+    expect(steps.getAllByRole('listitem')).toHaveLength(2);
+    expect(steps.queryByText('Your team')).toBeNull();
+    expect(
+      steps.getByRole('link', { name: /Strategic pillars/ }),
+    ).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Save and close' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/strategy'));
+    expect(sent.map((s) => s.route)).toEqual(['vision']);
   });
 });

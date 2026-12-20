@@ -641,8 +641,8 @@ every pillar and objective is in. Afterwards the wizard was closed for good, and
 step-by-step help with examples was nowhere to be found again.
 
 **Decision.** While the workspace is `ACTIVE`, the Strategy Office and administrators can
-reopen steps 2 (framework and items) and 3 (vision and plan period). They are linked from
-Administration as **Strategy set-up**. The server accepts those two saves after go-live,
+reopen the strategy steps: since ADR-036, vision, pillars, objectives, initiatives and tasks. They are linked from
+Administration as **Strategy set-up**. The server accepts the framework, vision and progress saves after go-live,
 but refuses a change of framework template (`409 FRAMEWORK_LOCKED`), because that would
 start the strategy map again. Every other set-up write still answers
 `409 ONBOARDING_FINISHED`. Organisation details already have their own Administration
@@ -652,3 +652,53 @@ section, and rule changes go through maker-checker (ADR-031, ADR-032).
 existing plan and level rules still apply, for example levels in use cannot be removed.
 Finishing is no longer final for the strategy content, only for the template.
 
+## ADR-036 — Set-up goes top-down, one question per screen
+
+**Status:** Accepted · 2026-12-20
+
+**Context.** The strategy framework step asked for too much on one page. People had to choose a
+framework type, name levels and terminology, and add pillars, objectives, KPIs, initiatives,
+milestones and tasks, all on one screen. Then came governance rules most people cannot judge
+on day one. People said it was overwhelming and they did not know what to type.
+
+**Decision.** Seven steps, each with one job: organisation, **vision**, **pillars**,
+**objectives** under each pillar, **initiatives** under each objective, the **team**, and
+**tasks** with an owner and a due date. The vision comes first because everything below
+works towards it. Items are numbered text boxes that save when left. The plan is created
+with the strategic pillars framework when the vision is saved. Other words for the levels are
+one fold away, and the template picker and governance rules leave the wizard (defaults
+apply; Administration changes them). The item steps record progress with
+`PUT /onboarding/progress`. The step counter allows 0–7, and a migration moves workspaces
+part-way through to the nearest new step.
+
+**Consequences.** Set-up mirrors how people think about a strategy and ends with named,
+dated work, so accountability starts on day one. Other framework types (scorecard, OKR)
+are no longer offered in the wizard; their wording is available through "Use different
+words?". Tasks can only be given to people who have joined. Assigning to invited people
+is the next step.
+
+## ADR-037 — Set-up stops at the pillars; heads of unit fill in the plan
+
+**Status:** Accepted · 2026-12-20 · Narrows ADR-036
+
+**Context.** In most organisations the Strategy Office does not write every objective,
+initiative and task. The Board defines the pillars, the areas the company is built around,
+and nobody owns a pillar: everyone drives them. Each manager running a unit sets the
+objectives their unit will deliver under any pillar, the initiatives that achieve them, and
+the tasks for their people. The Strategy Office, the MD and the Board oversee. Asking the
+founder to enter all of that in set-up did not match how the work is shared.
+
+**Decision.** Set-up has four steps: organisation, vision, pillars, and the team (heads of
+unit are the suggested role). Finishing opens a new **Plan** page with three tabs,
+objectives, initiatives and tasks, using the same numbered boxes per pillar.
+`OBJECTIVE_AUTHOR_ROLES` (Strategy Office, Admin, MD/CEO, Executive sponsor, shown as
+"Head of unit") may add objectives under any pillar and own what they add. Heads of unit
+may rename, describe or delete only their own objectives, and never pillars
+(`403 OBJECTIVES_ONLY`). An initiative's owner may rename and delete their own draft. The
+step counter allows 0–4, and a migration moves workspaces part-way through to the team
+step.
+
+**Consequences.** Set-up is short and only asks what the Strategy Office decides. The plan
+fills in where the knowledge is, with a named owner on every objective a head of unit adds.
+Objectives the Strategy Office adds have no owner unless one is named. Initiatives still go
+through the approval lifecycle; replacing that with a "to be reviewed" marker is next.

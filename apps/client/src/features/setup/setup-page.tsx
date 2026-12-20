@@ -12,9 +12,8 @@ import { apiKey, useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
 import { Brand } from '../auth/auth-layout';
 import { EmailReminder } from '../auth/email-reminder';
-import { FrameworkStep } from './framework-step';
-import { GovernanceStep } from './governance-step';
 import { OrganisationStep } from './organisation-step';
+import { PillarsStep } from './pillars-step';
 import {
   type Intent,
   isLive,
@@ -29,8 +28,10 @@ import { VisionStep } from './vision-step';
 const route = getRouteApi('/setup');
 
 /**
- * Workspace set-up (wireframe page 11): five steps, each saved on its own,
- * resumed where it stopped. New workspaces open here until set-up is done.
+ * Workspace set-up: four short steps, the organisation, its vision, the
+ * pillars it is built around and the heads of unit who take it on, each
+ * saved on its own and resumed where it stopped. New workspaces open here
+ * until set-up is done; the rest of the plan is filled in on the Plan page.
  */
 export function SetupPage() {
   const state = useApiQuery('getOnboarding', {});
@@ -118,7 +119,7 @@ function Progress({ state }: { state: OnboardingState }) {
 function Wizard({ state }: { state: OnboardingState }) {
   const current = useCurrentStep(state);
   const live = isLive(state);
-  const furthest = live ? 3 : resumeStep(state);
+  const furthest = live ? STEPS.length : resumeStep(state);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { signOut } = useAuth();
@@ -148,25 +149,33 @@ function Wizard({ state }: { state: OnboardingState }) {
     if (live) {
       // Revisiting: the map and screens show the update straight away.
       await queryClient.invalidateQueries();
-      if (intent === 'later' || current === 3) {
+      const next = LIVE_STEPS.find((n) => n > current);
+      if (intent === 'later' || !next) {
         await navigate({ to: '/strategy' });
-      } else goTo(3);
+      } else goTo(next);
     } else if (intent === 'later') {
       await signOut();
       await navigate({ to: '/login' });
     } else if (next.status === 'ACTIVE') {
       // The session still says "onboarding" until it is refreshed.
       await refreshSession();
-      await navigate({ to: '/strategy' });
+      // Next comes the plan under the pillars.
+      await navigate({ to: '/plan' });
     } else {
       goTo(Math.min(current + 1, STEPS.length));
     }
   };
+  // Back goes to the step before (only the strategy steps, once live).
+  const previous = live
+    ? [...LIVE_STEPS].reverse().find((n) => n < current)
+    : current > 1
+      ? current - 1
+      : undefined;
   const props = {
     state,
     onSaved: (next: OnboardingState, intent: Intent) =>
       void onSaved(next, intent),
-    onBack: current > (live ? 2 : 1) ? () => goTo(current - 1) : undefined,
+    onBack: previous ? () => goTo(previous) : undefined,
   };
 
   return (
@@ -240,10 +249,9 @@ function Wizard({ state }: { state: OnboardingState }) {
             : `Set up your workspace, step ${current} of ${STEPS.length}: ${title}`}
         </h1>
         {current === 1 && <OrganisationStep {...props} />}
-        {current === 2 && <FrameworkStep {...props} />}
-        {current === 3 && <VisionStep {...props} />}
-        {current === 4 && <GovernanceStep {...props} />}
-        {current === 5 && <TeamStep {...props} />}
+        {current === 2 && <VisionStep {...props} />}
+        {current === 3 && <PillarsStep {...props} />}
+        {current === 4 && <TeamStep {...props} />}
       </section>
     </div>
   );

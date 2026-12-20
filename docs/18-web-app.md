@@ -149,53 +149,60 @@ automatically first); every panel has an empty state.
 
 ### Workspace set-up (`/setup`)
 
-Wireframe page 11, on its own full-screen layout (no sidebar): a header with "Step n of 5"
-and a progress bar, the five steps on the left, the open step on the right. While the
-organisation is `ONBOARDING`, the Strategy Office and administrators who open any page are
-taken here; other roles use the app as normal. The open step is in the URL (`?step=`), and
-only steps up to the one after the last saved can be opened, so a reload or sign-in
-returns to the same step.
+A full-screen layout (no sidebar): a header with "Step n of 4" and a progress bar, the four
+steps on the left, the open step on the right. Set-up covers only what the Strategy Office
+sets for the whole organisation: where it is going, the pillars it is built around, and the
+heads of unit who take it from there (ADR-037). Objectives, initiatives and tasks are added
+afterwards on the **Plan** page. While the organisation is `ONBOARDING`, the Strategy Office
+and administrators who open any page are taken here; other roles use the app as normal.
+The open step is in the URL (`?step=`), and only steps up to the one after the last saved
+can be opened, so a reload or sign-in returns to the same step.
 
-- **After go-live** (Administration → **Strategy set-up**, `/setup?step=2`): the Strategy
-  Office and administrators can reopen the wizard to update the strategy. Only steps 2
-  (framework and items) and 3 (vision) are shown. The header reads "Update your strategy"
-  with **Back to the app**. The framework cards other than the plan's own are locked, and
-  the footer offers **Save and close** (step 3: **Save and finish**), which returns to the
-  strategy map.
-- **Footer.** Back, **Save and finish later** (saves the step, then signs out: signing in
-  again resumes at the next step) and **Continue** (saves and moves on). Enter in a field
-  continues. Every step is checked with its contract schema before it is sent; server field
-  errors show on their fields.
+- **Footer.** Back, **Save and finish later** (saves, then signs out: signing in again
+  resumes at the next step) and **Continue**.
 - **1 · Organisation:** name, sector, country, currency, time zone, financial year start.
-- **2 · Strategy framework:** five starting frameworks as selectable cards (one marked as
-  recommended for the organisation's sector), then **Your strategy, level by level**:
-  - the four kinds explained first (Strategy, Measure, Delivery, Tracking);
-  - each strategy level (e.g. Strategic pillar, Strategic objective) with its name, a
-    remove button, **what belongs in it** in one sentence (e.g. "The 3 to 6 big areas…"), the
-    items already in it (code, title, what it sits under) and **+ Add another …** (an
-    objective asks which pillar it sits under). **Examples** for the chosen framework
-    (`level-guidance.ts`) fill in the add box when clicked, and drop out once used.
-    **+ Add a strategy level** follows the last level;
-  - folded under **Optional now: KPIs, initiatives, milestones and tasks** (open once any
-    exist): KPIs (name, unit, objective), initiatives (title, objective; created as drafts),
-    milestones (title, due date, initiative; equal weights until set on the initiative page)
-    and tasks (title, milestone), each with what the organisation calls them and
-    **+ Add another …**. All can be added later from the strategy map and initiatives.
+  Sign-up saves it, so set-up opens on the vision.
+- **2 · Vision:** "Where is your organisation going?" The vision comes first, then mission,
+  aspiration and values. Below them is the plan period, already filled in with three
+  financial years. The first save creates the plan, with the strategic pillars framework.
+- **3 · Strategic pillars:** the vision shown above **six numbered boxes**, one pillar each,
+  with click-to-add examples. Pillars are the areas the organisation is built around, as the
+  Board set them: nobody owns a pillar, everyone drives them. Each box saves when you leave
+  it or press Enter (a filled empty box adds, a changed one renames, a cleared one or ×
+  removes); a spinner then a tick show the save. Continue needs at least one pillar.
+  **Use different words?** (folded) renames the two levels, e.g. Themes and Goals.
+- **4 · Your team:** "Invite your heads of unit", by work email and roles, with **Head of
+  unit (executive sponsor)** ticked by default, and the waiting invitations (resend,
+  revoke). **Finish set-up** makes the workspace active, refreshes the session and opens
+  the Plan page.
+- **After go-live** (Administration → **Strategy set-up**, `/setup?step=2`): the Strategy
+  Office and administrators can reopen the vision and pillars. The header reads "Update your
+  strategy" with **Back to the app**; **Save and close** returns to the strategy map.
 
-  Items are saved as they are added; if the level names changed, they are saved first. Enter
-  in an add box adds the item and never submits the step. Structure items default to the
-  first parent, milestones and tasks to the one added last. Removing a draft initiative
-  deletes it with its milestones and tasks. A **live preview** shows one thread from the
-  vision down to a milestone, and **custom fields** can be added. Choosing another framework
-  when the plan already has items warns that they will be removed. The open step is kept in
-  the address, so saving part of a step never moves the wizard on.
-- **3 · Vision & mission:** plan name and period, vision, mission, values (one per line) and
-  aspiration.
-- **4 · Governance defaults:** the RAG, escalation and reporting-cycle editors from
-  Administration, starting from the defaults. Continue is disabled while a rule is invalid.
-- **5 · Invite your team:** invite by work email and roles (one at a time), with the waiting
-  invitations (resend, revoke). **Finish set-up** makes the workspace active, refreshes the
-  session and opens the strategy map.
+Governance rules are not part of set-up: the defaults apply from sign-up, and the Strategy
+Office changes them in Administration, with MD/CEO approval.
+
+### Plan (`/plan`)
+
+Where the plan is filled in under the Board's pillars, in the sidebar after the strategy map.
+The header has the plan name and a link to the strategy map; the vision is shown above three
+tabs (the open one is in the URL, `?tab=`). Every list uses the numbered boxes from set-up,
+saving as you go.
+
+- **Objectives:** one card per pillar ("Strategic pillar 1 · P1, Customer growth") with its
+  objectives. **Any head of unit** (Executive sponsor role), the MD/CEO and the Strategy
+  Office can add objectives under **any** pillar. What a head of unit adds is theirs: it is
+  marked **Yours**, and they can rename or remove it. Objectives someone else owns are shown
+  read-only with "Owner: name". People who do not run a unit see the list only.
+- **Initiatives:** for each pillar, every objective with the work that delivers it. A new
+  initiative starts as a **draft** owned by whoever added it; the owner can rename or remove
+  their own draft, and the Strategy Office any. Under each box: status and owner. Custom
+  fields for initiatives are folded at the end, for the Strategy Office.
+- **Tasks:** one card per initiative: every initiative for the Strategy Office, and the ones
+  they own or sponsor for everyone else. Each task has a name, an **owner** (people who have
+  joined) and a **due date**; a task missing either is flagged. The first task of an
+  initiative starts its first milestone, "Delivery", due on that task's date (or at the end
+  of the plan).
 
 ### Strategy map (`/strategy`)
 

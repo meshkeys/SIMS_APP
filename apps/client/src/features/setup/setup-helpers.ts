@@ -1,33 +1,27 @@
 import type { OnboardingState } from '@sims/contracts';
 import type { FormEvent } from 'react';
 
-/** The wizard's steps, in order (wireframe page 11). */
+/**
+ * The wizard's steps, in order: the organisation, where it is going, the
+ * pillars it is built around, and the heads of unit who take it from there.
+ */
 export const STEPS = [
   {
     key: 'organisation',
     title: 'Organisation',
     note: 'Name, sector, currency',
   },
+  { key: 'vision', title: 'Vision', note: 'Where you are going' },
   {
-    key: 'framework',
-    title: 'Strategy framework',
-    note: 'Your levels and language',
+    key: 'pillars',
+    title: 'Strategic pillars',
+    note: 'The big areas of focus',
   },
-  {
-    key: 'vision',
-    title: 'Vision & mission',
-    note: 'Plan period and statements',
-  },
-  {
-    key: 'governance',
-    title: 'Governance defaults',
-    note: 'RAG, cycles, escalation',
-  },
-  { key: 'team', title: 'Invite your team', note: 'Roles and sign-in' },
+  { key: 'team', title: 'Your team', note: 'Invite the heads of unit' },
 ] as const;
-export type StepNumber = 1 | 2 | 3 | 4 | 5;
+export type StepNumber = 1 | 2 | 3 | 4;
 
-/** After go-live only these steps reopen; the rest live in Administration. */
+/** After go-live only the vision and pillars reopen; the rest live in Administration. */
 export const LIVE_STEPS: readonly StepNumber[] = [2, 3];
 
 /** The workspace is live: the wizard is being revisited to update the strategy. */
@@ -35,7 +29,7 @@ export const isLive = (state: OnboardingState) => state.status === 'ACTIVE';
 
 /** Where to resume: the step after the last one saved. */
 export const resumeStep = (state: OnboardingState): StepNumber =>
-  Math.min(5, Math.max(1, state.step + 1)) as StepNumber;
+  Math.min(STEPS.length, Math.max(1, state.step + 1)) as StepNumber;
 
 /** What to do once a step is saved: go on, or stop for now. */
 export type Intent = 'continue' | 'later';
@@ -88,4 +82,24 @@ export function issuesByPath(
     errors[path] ??= issue.message;
   }
   return errors;
+}
+
+/**
+ * The first plan's period until one is chosen: three financial years from
+ * the start of the current one (as the server would).
+ */
+export function defaultPeriod(
+  fiscalYearStartMonth: number,
+  today = new Date(),
+) {
+  const month = fiscalYearStartMonth - 1;
+  const year =
+    today.getMonth() >= month ? today.getFullYear() : today.getFullYear() - 1;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const end = new Date(Date.UTC(year + 3, month, 0));
+  return {
+    name: `Strategic plan ${year}–${end.getUTCFullYear()}`,
+    startDate: `${year}-${pad(month + 1)}-01`,
+    endDate: end.toISOString().slice(0, 10),
+  };
 }

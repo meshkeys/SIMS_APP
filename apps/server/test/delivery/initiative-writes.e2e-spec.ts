@@ -184,6 +184,28 @@ describe('Initiative changes (e2e)', () => {
       expect(left.rows[0].n).toBe(0);
     });
 
+    it('lets the owner rename and discard their own draft', async () => {
+      const draft = await call(HASSAN, 'post', '/initiatives', {
+        title: 'My own draft',
+        status: 'DRAFT',
+        objectives: [
+          { elementId: elements['O1.1'], weight: 10, isPrimary: true },
+        ],
+      });
+      expect(draft.status).toBe(201);
+      const renamed = await call(
+        HASSAN,
+        'patch',
+        `/initiatives/${draft.body.id}`,
+        { title: 'My own draft, renamed' },
+      );
+      expect(renamed.status).toBe(200);
+      expect(renamed.body.title).toBe('My own draft, renamed');
+      expect(
+        (await call(HASSAN, 'delete', `/initiatives/${draft.body.id}`)).status,
+      ).toBe(204);
+    });
+
     it('refuses anything past draft', async () => {
       const response = await call(
         AMARA,

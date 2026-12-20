@@ -46,11 +46,11 @@ export const AFTER_SIGNUP: OnboardingState = {
   rules: DEFAULT_RULESET_CONFIG,
   invitations: { pending: 0 },
   customFields: [],
-  missing: ['framework', 'vision', 'governance'],
+  missing: ['vision', 'pillars'],
   canComplete: false,
 };
 
-/** After the framework step: the plan exists, with pillars and objectives. */
+/** After the vision step: the plan exists (here with pillars and objectives). */
 export const WITH_PLAN: OnboardingState = {
   ...AFTER_SIGNUP,
   step: 2,
@@ -67,7 +67,7 @@ export const WITH_PLAN: OnboardingState = {
     levels: MAP.levels.map(({ elementCount: _count, ...level }) => level),
     elementCount: MAP.elements.length,
   },
-  missing: ['vision', 'governance'],
+  missing: [],
   canComplete: true,
 };
 

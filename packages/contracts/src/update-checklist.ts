@@ -72,10 +72,13 @@ export function evaluateUpdate(
     totalWeight === 0
       ? 0
       : round2(
-          lines.reduce((sum, l) => sum + l.weight * (l.claimed ?? l.lastVerified), 0) /
-            totalWeight,
+          lines.reduce(
+            (sum, l) => sum + l.weight * (l.claimed ?? l.lastVerified),
+            0,
+          ) / totalWeight,
         );
-  const variancePp = Math.round((claimedCompletion - plannedCompletion) * 10) / 10;
+  const variancePp =
+    Math.round((claimedCompletion - plannedCompletion) * 10) / 10;
   const behind = -variancePp > varianceThresholdPp;
 
   const missing = lines.filter((line) => line.claimed === null);

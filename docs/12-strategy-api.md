@@ -15,10 +15,18 @@ whatever the organisation calls its levels). Powers the **Strategy map** screen 
 | `PATCH /api/v1/plans/:id` | Strategy Office, Admin | Edit name, dates, vision, mission, values, aspiration |
 | `GET /api/v1/plans/:id/levels` | any member | The plan's levels in order |
 | `PUT /api/v1/plans/:id/levels` | Strategy Office, Admin | Save the whole ordered list: rename, add, remove, reorder |
-| `POST /api/v1/plans/:id/elements` | Strategy Office, Admin | Add an element (its level follows from its parent) |
+| `POST /api/v1/plans/:id/elements` | Strategy Office, Admin; MD/CEO and heads of unit: objectives only | Add an element (its level follows from its parent) |
 | `GET /api/v1/elements/:id` | any member | Element detail: KPIs with progress to target, contributing initiatives, sub-items |
-| `PATCH /api/v1/elements/:id` | Strategy Office, Admin | Edit, reassign owner/sponsor, change code, reorder, move to another parent |
-| `DELETE /api/v1/elements/:id` | Strategy Office, Admin | Delete an empty element |
+| `PATCH /api/v1/elements/:id` | Strategy Office, Admin; others: title and description of objectives they own | Edit, reassign owner/sponsor, change code, reorder, move to another parent |
+| `DELETE /api/v1/elements/:id` | Strategy Office, Admin; others: objectives they own | Delete an empty element |
+
+**Who adds objectives (ADR-037).** Pillars are the Board's, set by the Strategy Office, and
+nobody owns them. Any manager running a unit (`EXECUTIVE_SPONSOR`, shown as "Head of unit")
+and the MD/CEO may add objectives, or lower levels, under **any** pillar
+(`OBJECTIVE_AUTHOR_ROLES`). They become the owner of what they add, and may rename it,
+change its description or delete it while it is empty. Anything else answers
+`403 OBJECTIVES_ONLY`: adding a pillar, naming another owner or a sponsor, setting a code,
+moving or renumbering, or changing an objective someone else owns.
 | `GET /api/v1/framework-templates` | any member | Starting frameworks for onboarding |
 
 ## 12.2 The strategy map (read model)

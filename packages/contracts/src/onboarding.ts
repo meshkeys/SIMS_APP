@@ -15,12 +15,16 @@ import { levelsSchema, levelViewSchema } from './strategy.js';
 /** Roles that set up a workspace: the founder holds both. */
 export const ONBOARDING_ROLES = INVITER_ROLES;
 
-/** The wizard's steps, in order; `step` in the state is the last one saved (1–5). */
+/**
+ * The wizard's steps, in order: the organisation, where it is going, the
+ * pillars it is built around, and the managers who take it from there.
+ * Objectives, initiatives and tasks are added by the heads of unit on the
+ * Plan page. `step` in the state is the last one saved (1–4).
+ */
 export const ONBOARDING_STEPS = [
   'organisation',
-  'framework',
   'vision',
-  'governance',
+  'pillars',
   'team',
 ] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
@@ -88,7 +92,16 @@ export const onboardingVisionSchema = z
   });
 export type OnboardingVisionInput = z.output<typeof onboardingVisionSchema>;
 
-/** Step 4: the starting rules. Applied directly: there is no MD/CEO to approve yet. */
+/**
+ * Steps whose items are saved as they are typed (the pillars, the team)
+ * record that they were done with this.
+ */
+export const onboardingProgressSchema = z.object({
+  step: z.enum(ONBOARDING_STEPS),
+});
+export type OnboardingProgressInput = z.output<typeof onboardingProgressSchema>;
+
+/** The starting rules. Applied directly: there is no MD/CEO to approve yet. */
 export const onboardingGovernanceSchema = z.object({
   config: rulesetConfigSchema,
 });
@@ -145,8 +158,8 @@ export type CustomFieldView = z.infer<typeof customFieldSchema>;
 
 export const onboardingStateSchema = z.object({
   status: z.enum(OrganisationStatus),
-  /** Last step saved (0–5), so "Save and finish later" resumes at the next. */
-  step: z.int().min(0).max(5),
+  /** Last step saved (0–4), so "Save and finish later" resumes at the next. */
+  step: z.int().min(0).max(4),
   organisation: organisationSettingsSchema,
   /** The plan being set up; null until the framework step is saved. */
   plan: z
@@ -169,7 +182,7 @@ export const onboardingStateSchema = z.object({
   rules: rulesetConfigSchema,
   invitations: z.object({ pending: z.int().min(0) }),
   customFields: z.array(customFieldSchema),
-  /** Steps not saved yet; the team step is optional. */
+  /** Required steps not saved yet (organisation, vision, pillars); the rest are optional. */
   missing: z.array(z.enum(ONBOARDING_STEPS)),
   canComplete: z.boolean(),
 });

@@ -20,7 +20,7 @@ describe('describeRulesetChanges', () => {
       'Green up to: 5 pp → 6 pp',
       'Missed update makes health Unknown: on → off',
       'Overrides expire after: 30 days → 45 days',
-      'Who can override: Executive sponsor or above → MD/CEO or above',
+      'Who can override: Head of unit (executive sponsor) or above → MD/CEO or above',
       'Low-value threshold: 50% → 40%',
     ]);
   });
@@ -33,6 +33,8 @@ describe('describeRulesetChanges', () => {
     expect(lines[0]).toMatch(
       /^Escalation ladder: .*L2 Executive sponsor \(Initiative sponsor, after 7 days\).* → .*L2 Executive sponsor \(Initiative sponsor, after 10 days\)/,
     );
-    expect(lines[1]).toBe('Reminders (working days before the deadline): 2, 0 → none');
+    expect(lines[1]).toBe(
+      'Reminders (working days before the deadline): 2, 0 → none',
+    );
   });
 });

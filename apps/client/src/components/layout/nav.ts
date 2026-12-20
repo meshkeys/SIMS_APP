@@ -14,6 +14,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
     items: [
       { to: '/', label: 'Dashboard' },
       { to: '/strategy', label: 'Strategy map' },
+      { to: '/plan', label: 'Plan' },
       { to: '/initiatives', label: 'Initiatives' },
       { to: '/performance', label: 'Performance & benefits' },
       { to: '/risks', label: 'Risks & escalations' },
