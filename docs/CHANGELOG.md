@@ -2,6 +2,24 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-20 — No approval step; "To be reviewed" marker (slice 36)
+- **Initiatives are no longer approved.** Added one by one in the app, an initiative starts
+  as **not started yet** and its owner works on it straight away. **Propose initiative** is
+  now **Add initiative**, with one button.
+- **To be reviewed / Reviewed marker:** an amber dot badge until the Strategy Office,
+  an administrator or the MD/CEO reviews it, then green with who and when on hover. Shown
+  on the register, the initiative page, the Plan page and the strategy map. Initiatives a
+  reviewer adds are reviewed at once.
+- **Mark as reviewed** on the initiative page for reviewers; **Only those to be reviewed**
+  toggle on the register (`?review=pending`).
+- **Owners and sponsors start delivery** themselves (**Start delivery**); pausing, closing
+  and cancelling stay with the Strategy Office. The Pipeline tab reads "not started yet".
+- **API:** `POST /initiatives/:id/review`; `review` on register items and the detail,
+  `can.review`, register filter `review=pending|done`, `toReview` on the strategy map's
+  contributors and pipeline; `POST /initiatives` always creates a draft. Migration
+  `20261222090000_initiative_review` adds `reviewedAt` / `reviewedById`, marks started
+  initiatives reviewed and turns proposals into drafts (ADR-038).
+
 ## 2026-12-20 — Set-up stops at the pillars; the Plan page (slice 35)
 - **Set-up is four steps:** Organisation → Vision → Strategic pillars → **Your team**.
   Pillars are the areas the organisation is built around, as the Board set them; nobody

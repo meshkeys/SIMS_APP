@@ -25,6 +25,19 @@ import { healthCountsSchema } from './strategy.js';
 const HEALTH_VALUES = Object.values(Health) as [Health, ...Health[]];
 
 // ---------------------------------------------------------------------------
+// Review
+// ---------------------------------------------------------------------------
+
+/**
+ * Initiatives are not approved before work starts: they go ahead, and the
+ * Strategy Office or MD/CEO reviews them. `null` means "to be reviewed".
+ */
+export const initiativeReviewSchema = z
+  .object({ reviewedAt: isoDateTime, reviewedBy: personRefSchema.nullable() })
+  .nullable();
+export type InitiativeReview = z.infer<typeof initiativeReviewSchema>;
+
+// ---------------------------------------------------------------------------
 // Register (read)
 // ---------------------------------------------------------------------------
 
@@ -44,6 +57,8 @@ export const registerQuerySchema = z.object({
   /** Any strategy element: initiatives whose home element is it or below it. */
   elementId: z.uuid().optional(),
   departmentId: z.uuid().optional(),
+  /** `pending`: still to be reviewed; `done`: reviewed. */
+  review: z.enum(['pending', 'done']).optional(),
   /** Matches code, title, owner name or owner job title. */
   q: z.string().trim().min(1).max(100).optional(),
   /** health (default: worst first, then due date) · due · -due · code · variance (furthest behind first). */
@@ -70,6 +85,8 @@ export const registerItemSchema = z.object({
   code: z.string(),
   title: z.string(),
   status: z.enum(InitiativeStatus),
+  /** Null until the Strategy Office or MD/CEO reviews it. */
+  review: initiativeReviewSchema,
   priority: z.int().min(1).max(5),
   isSensitive: z.boolean(),
   /** The top-level element of its home objective (e.g. its pillar). */
@@ -224,6 +241,8 @@ export const initiativeDetailSchema = z.object({
   /** What is in and out. */
   scope: z.string().nullable(),
   status: z.enum(InitiativeStatus),
+  /** Null until the Strategy Office or MD/CEO reviews it. */
+  review: initiativeReviewSchema,
   priority: z.int().min(1).max(5),
   isSensitive: z.boolean(),
   plan: z.object({ id: z.uuid(), name: z.string() }),
@@ -310,8 +329,10 @@ export const initiativeDetailSchema = z.object({
    * that enforce each action — so the screen shows the right buttons.
    */
   can: z.object({
-    /** Lifecycle moves the caller may make (Strategy Office only). */
+    /** Lifecycle moves the caller may make: any for the Strategy Office; starting delivery for its owner and sponsor. */
     changeStatus: z.array(z.enum(InitiativeStatus)),
+    /** Mark it reviewed (Strategy Office, MD/CEO), while it is still to be reviewed. */
+    review: z.boolean(),
     /** Set or clear a manual health override (the organisation's rule). */
     override: z.boolean(),
     /** Edit fields they are responsible for (owner, sponsor, Office). */
@@ -400,8 +421,8 @@ export const createInitiativeSchema = z
     baselineStart: isoDate.nullable().default(null),
     baselineEnd: isoDate.nullable().default(null),
     baselineBudget: money.nullable().default(null),
-    /** Proposals enter the pipeline; the Strategy Office may also keep drafts. */
-    status: z.enum(['DRAFT', 'PROPOSED']).default('PROPOSED'),
+    /** Every initiative starts as a draft; there is no approval step (ADR-038). */
+    status: z.enum(['DRAFT']).default('DRAFT'),
     planId: z.uuid().optional(),
   })
   .refine((i) => datesInOrder(i.baselineStart, i.baselineEnd), {

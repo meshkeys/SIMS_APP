@@ -203,7 +203,7 @@ export function MilestonesTable({
     return (
       <EmptyState
         title="No milestones yet"
-        description="Milestones and their weights are set before the initiative is activated."
+        description="Milestones and their weights are set before delivery starts."
       />
     );
   }

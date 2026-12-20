@@ -38,6 +38,16 @@ export const OBJECTIVE_AUTHOR_ROLES = [
 ] as const satisfies readonly Role[];
 
 /**
+ * Roles that review initiatives. There is no approval step: initiatives go
+ * ahead and show "to be reviewed" until one of these marks them reviewed.
+ */
+export const REVIEWER_ROLES = [
+  'STRATEGY_OFFICE',
+  'SYSTEM_ADMIN',
+  'CEO',
+] as const satisfies readonly Role[];
+
+/**
  * Roles that may read issued report packs. Board members see packs written
  * for the Board only.
  */

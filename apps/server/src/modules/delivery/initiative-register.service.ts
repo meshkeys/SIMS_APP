@@ -58,6 +58,12 @@ export class InitiativeRegisterService {
     const department = query.departmentId
       ? Prisma.sql`AND i."departmentId" = ${query.departmentId}::uuid`
       : Prisma.empty;
+    const review =
+      query.review === 'pending'
+        ? Prisma.sql`AND i."reviewedAt" IS NULL`
+        : query.review === 'done'
+          ? Prisma.sql`AND i."reviewedAt" IS NOT NULL`
+          : Prisma.empty;
     const search = query.q
       ? Prisma.sql`AND (
           i.code ILIKE ${likePattern(query.q)} OR i.title ILIKE ${likePattern(query.q)}
@@ -92,7 +98,7 @@ export class InitiativeRegisterService {
         FROM "Initiative" i
         LEFT JOIN "InitiativeObjectiveLink" link ON link."initiativeId" = i.id AND link."isPrimary"
         LEFT JOIN tree ON tree.id = link."elementId"
-        WHERE i."planId" = ${planId}::uuid ${visibility} ${department} ${search}
+        WHERE i."planId" = ${planId}::uuid ${visibility} ${department} ${review} ${search}
       ),
       filtered AS (SELECT * FROM base WHERE true ${element})`;
 
@@ -160,6 +166,7 @@ export class InitiativeRegisterService {
       include: {
         owner: personSelect,
         sponsor: personSelect,
+        reviewedBy: personSelect,
         department: { select: { id: true, name: true } },
         objectiveLinks: {
           where: { isPrimary: true },
@@ -193,6 +200,12 @@ export class InitiativeRegisterService {
         code: row.code,
         title: row.title,
         status: row.status,
+        review: row.reviewedAt
+          ? {
+              reviewedAt: row.reviewedAt.toISOString(),
+              reviewedBy: toPersonRef(row.reviewedBy),
+            }
+          : null,
         priority: row.priority,
         isSensitive: row.isSensitive,
         pillar: home ? (pillars.get(home.id) ?? null) : null,

@@ -702,3 +702,29 @@ step.
 fills in where the knowledge is, with a named owner on every objective a head of unit adds.
 Objectives the Strategy Office adds have no owner unless one is named. Initiatives still go
 through the approval lifecycle; replacing that with a "to be reviewed" marker is next.
+
+## ADR-038 — No approval step; initiatives show "To be reviewed" until reviewed
+
+**Status:** Accepted · 2026-12-20 · Replaces the proposal and approval part of chapter 13.7
+
+**Context.** With heads of unit adding initiatives one by one on the Plan page, an approval
+gate would hold up work the unit has already decided to do: the owner can see the initiative
+and is working on it. The Strategy Office and the MD still want to know which initiatives
+they have looked at.
+
+**Decision.** Initiatives added in the app start as drafts (not started yet); there is no
+proposed or approved stage. The owner and the executive sponsor start delivery themselves
+once it is ready (owner, sponsor, baseline dates, primary objective, weighted milestone);
+pausing, closing and cancelling stay with the Strategy Office. Review is a separate marker:
+`reviewedAt` and `reviewedBy` on the initiative. It is set at once when a reviewer
+(Strategy Office, Admin, MD/CEO) adds it, otherwise by **Mark as reviewed**
+(`POST /initiatives/:id/review`). Screens show an amber **To be reviewed** or a green
+**Reviewed** badge on the register, the initiative page, the Plan page and the strategy map,
+and the register filters with `review=pending`. The migration marks every started
+initiative as reviewed and turns existing proposals into drafts. `PROPOSED` and `APPROVED`
+stay in the enum for old data and can only move on to active, back to draft or be cancelled.
+
+**Consequences.** Work starts without waiting, and oversight becomes a queue ("Only those to
+be reviewed") rather than a gate. Review does not change status, scores or what anyone may
+edit; a reviewer who disagrees edits, pauses or cancels the initiative as before. The
+baseline still locks when delivery starts, so later changes go through change requests.

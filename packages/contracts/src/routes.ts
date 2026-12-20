@@ -143,6 +143,7 @@ import {
   INVITER_ROLES,
   OBJECTIVE_AUTHOR_ROLES,
   PROPOSER_ROLES,
+  REVIEWER_ROLES,
   STRATEGY_EDITOR_ROLES,
   REPORT_READER_ROLES,
 } from './roles.js';
@@ -732,6 +733,17 @@ export const API_ROUTES = {
     summary: 'Replace the objectives an initiative contributes to',
     access: 'member',
     body: objectivesSchema,
+    status: 200,
+    response: initiativeDetailSchema,
+  }),
+  reviewInitiative: route({
+    method: 'post',
+    path: '/initiatives/{id}/review',
+    tag: TAGS.initiatives,
+    summary: 'Mark an initiative reviewed',
+    description:
+      'Initiatives go ahead without approval and show "to be reviewed" until the Strategy Office or MD/CEO reviews them. Reviewing again changes nothing.',
+    access: REVIEWER_ROLES,
     status: 200,
     response: initiativeDetailSchema,
   }),

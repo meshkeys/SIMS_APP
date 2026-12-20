@@ -1,6 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Plus, X } from 'lucide-react';
-import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form';
 import { Spinner } from '@/components/ui/spinner';
@@ -18,6 +24,8 @@ export interface BoxItem {
   editable?: boolean;
   /** Shown under the box, e.g. who owns it. */
   note?: string;
+  /** A marker beside the note, e.g. "To be reviewed". */
+  badge?: ReactNode;
 }
 
 const newKey = () => Math.random().toString(36).slice(2);
@@ -104,6 +112,7 @@ export function BoxList({
             removable={item.removable !== false && item.editable !== false}
             readOnly={item.editable === false}
             note={item.note}
+            badge={item.badge}
             listRef={listRef}
             commit={(title) =>
               title === ''
@@ -191,6 +200,7 @@ function BoxRow({
   removable,
   readOnly = false,
   note,
+  badge,
   listRef,
   commit,
 }: {
@@ -203,6 +213,7 @@ function BoxRow({
   removable: boolean;
   readOnly?: boolean;
   note?: string;
+  badge?: ReactNode;
   listRef: React.RefObject<HTMLOListElement | null>;
   commit: (title: string) => Promise<unknown>;
 }) {
@@ -314,7 +325,12 @@ function BoxRow({
           <span className="size-9 shrink-0" />
         )}
       </div>
-      {note && <p className="pl-8 text-xs text-ink-muted">{note}</p>}
+      {(note || badge) && (
+        <p className="flex flex-wrap items-center gap-2 pl-8 text-xs text-ink-muted">
+          {badge}
+          {note}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} role="alert" className="pl-8 text-sm text-danger">
           {error}

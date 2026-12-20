@@ -13,11 +13,12 @@ detail**, proposing and changing initiatives, health recalculation and status ov
 | `PUT /api/v1/initiatives/:id/override` | see 13.5 | Override the calculated status |
 | `DELETE /api/v1/initiatives/:id/override` | see 13.5 | Remove an override |
 | `POST /api/v1/initiatives/recalculate` | Strategy Office, Admin | Recalculate progress and health now |
-| `POST /api/v1/initiatives` | Strategy Office, Admin, sponsors, owners | Propose (or draft) an initiative |
+| `POST /api/v1/initiatives` | Strategy Office, Admin, sponsors, owners | Add an initiative (always a draft; no approval step) |
 | `PATCH /api/v1/initiatives/:id` | see 13.8 | Edit details |
 | `DELETE /api/v1/initiatives/:id` | Strategy Office, Admin; the owner, their own | Delete a **draft** (with its milestones, tasks and links; `409 NOT_A_DRAFT` otherwise: cancel instead) |
 | `PUT /api/v1/initiatives/:id/objectives` | Strategy Office | Replace the objectives it contributes to |
-| `POST /api/v1/initiatives/:id/status` | Strategy Office | Move through the lifecycle |
+| `POST /api/v1/initiatives/:id/status` | Strategy Office; owner and sponsor may start delivery | Move through the lifecycle (13.7) |
+| `POST /api/v1/initiatives/:id/review` | Strategy Office, Admin, MD/CEO | Mark it reviewed (13.7.1) |
 | `POST /api/v1/initiatives/:id/milestones` | see 13.8 | Add a milestone |
 | `PATCH` / `DELETE /api/v1/milestones/:id` | see 13.8 | Change or remove a milestone |
 | `POST /api/v1/milestones/:id/tasks` | Office, sponsor, owner | Add a task |
@@ -34,7 +35,8 @@ Query parameters (all optional):
 
 | Parameter | Values | Default |
 |---|---|---|
-| `tab` | `active` (active, on hold) · `pipeline` (draft, proposed, approved) · `closed` · `cancelled` | `active` |
+| `tab` | `active` (active, on hold) · `pipeline` (not started: draft, plus legacy proposed and approved) · `closed` · `cancelled` | `active` |
+| `review` | `pending` (not yet reviewed) · `done` | all |
 | `health` | One or more of `RED,AMBER,GREEN,UNKNOWN` — effective health | all |
 | `elementId` | Any strategy element: initiatives whose home element is it or below it (e.g. a pillar) | — |
 | `departmentId` | A department | — |
@@ -53,7 +55,8 @@ Each item: code, title, status, pillar (top-level element of its home objective)
 sponsor, department, due date, forecast end, verified and planned progress, variance (pp),
 **effective health** (an unexpired override, otherwise calculated) with the calculated
 status and an `overridden` flag, impact score/summary/trajectory, last update, and
-`updateOverdue` when this period's update is late.
+`updateOverdue` when this period's update is late, and `review` (`null` while it is to be
+reviewed, otherwise `reviewedAt` and `reviewedBy`).
 
 **Sensitive initiatives** are excluded — from rows *and* counts — for people who may not
 see them (chapter 12.3), so totals never reveal their existence.
@@ -83,7 +86,7 @@ restricted initiatives the caller may not see are never in the file.
 
 | Section | Contents |
 |---|---|
-| Header | code, title, status, priority, sensitivity, pillar, every element it contributes to (weight, primary) |
+| Header | code, title, status, **review** (`null` = to be reviewed; else when and by whom), priority, sensitivity, pillar, every element it contributes to (weight, primary) |
 | People | owner, executive sponsor, benefits owner (name and job title), department |
 | Plan & money | baseline start/end, forecast end, actual end, budget, spent and % spent, last verified update |
 | Execution | verified %, planned %, variance (pp) |
@@ -95,7 +98,7 @@ restricted initiatives the caller may not see are never in the file.
 | KPIs | the KPIs it is expected to move |
 | History | planned vs verified over time (the chart) |
 | Activity | the 10 latest audit events for the initiative and its milestones, as sentences ("Status overridden Red → Amber with reason", "Forecast for Vendor contract signed moved 7 Oct → 22 Oct") with who did them |
-| `can` | what **the caller** may do now: `changeStatus` (lifecycle moves they may make — Strategy Office only), `override` (set/clear a health override, by the organisation's rule, active initiatives only), `edit` (owner, sponsor or Office), `requestChange` (baseline locked and still open), `editFields` (exactly which detail fields `PATCH` will accept from them now — see 13.8), `changeObjectives` (Office), `planMilestones` (add/remove milestones, weights, baseline dates, critical, evidence — before activation), `manageWork` (tasks, forecasts, milestone titles, dependencies) |
+| `can` | what **the caller** may do now: `changeStatus` (lifecycle moves they may make: all for the Strategy Office, *start delivery* for the owner and sponsor), `review` (they may mark it reviewed now), `override` (set/clear a health override, by the organisation's rule, active initiatives only), `edit` (owner, sponsor or Office), `requestChange` (baseline locked and still open), `editFields` (exactly which detail fields `PATCH` will accept from them now — see 13.8), `changeObjectives` (Office), `planMilestones` (add/remove milestones, weights, baseline dates, critical, evidence — before activation), `manageWork` (tasks, forecasts, milestone titles, dependencies) |
 
 `can` is computed by the server with the same rules that enforce each action, so screens
 show exactly the buttons that will work (the organisation's override rule, for one, is
@@ -144,28 +147,46 @@ moment, 16 Oct 2026 09:00, and moves it forward to test expiry and drift).
 ## 13.7 Lifecycle
 
 ```
-DRAFT ──▶ PROPOSED ──▶ APPROVED ──▶ ACTIVE ⇄ ON_HOLD
-  ▲          │                        │
-  └──────────┘ (returned for rework)  └──▶ CLOSED
+DRAFT ──▶ ACTIVE ⇄ ON_HOLD
+             │
+             └──▶ CLOSED
 any open status ──▶ CANCELLED          (CLOSED and CANCELLED are final)
 ```
 
-- Only the Strategy Office changes status (`STRATEGY_OFFICE_ONLY`); skipping a step answers
-  `409 INVALID_TRANSITION` naming the allowed moves.
+- **There is no approval step.** An initiative added in the app starts as a draft (not
+  started yet); `PROPOSED` and `APPROVED` remain only for older data and both move straight
+  to `ACTIVE` (a migration turned existing proposals into drafts).
+- **The owner and the executive sponsor start delivery** (draft → active). Pausing,
+  resuming, closing and cancelling stay with the Strategy Office (`403 STRATEGY_OFFICE_ONLY`);
+  an impossible move answers `409 INVALID_TRANSITION` naming the allowed moves.
 - **On hold, closed and cancelled need a reason** (10+ characters).
 - **Activation checks readiness** (`409 NOT_READY`, listing every gap): an owner, an
   executive sponsor, baseline start and end dates, a primary objective, and at least one
   weighted milestone.
 - The first activation records `activatedAt`; closing records `actualEnd`.
-- **Proposing:** sponsors and owners may propose; a proposer outside the Strategy Office
+- **Adding:** sponsors and owners may add initiatives; someone outside the Strategy Office
   becomes the owner unless one is named. Codes are suggested from the pillar's name
   (Digital Transformation → `DIG-016`) when not given; codes are unique (`CODE_TAKEN`).
+
+### 13.7.1 Review
+
+Review replaces approval. Every initiative carries `reviewedAt` and `reviewedBy`:
+
+- added by a reviewer (**Strategy Office, Admin, MD/CEO** — `REVIEWER_ROLES`), it is reviewed
+  at once; added by anyone else, it shows **To be reviewed** until a reviewer opens it and
+  presses **Mark as reviewed** (`POST /initiatives/:id/review`, audit `INITIATIVE_REVIEWED`);
+- review is a marker, not a gate: the owner plans and starts the work meanwhile, and the
+  status never waits on it;
+- reviewing twice is harmless (the first `reviewedAt` is kept); others answer `403`;
+- `?review=pending` on the register lists what is waiting; the strategy map's contributors
+  and pipeline carry `toReview` (chapter 12).
 
 ## 13.8 Who may change what
 
 | | Strategy Office / Admin | Sponsor of it | Owner of it | Others |
 |---|---|---|---|---|
-| Owner, sponsor, sensitivity; objective links; status | ✓ | — | — | — |
+| Owner, sponsor, sensitivity; objective links; status | ✓ | start delivery | start delivery | — |
+| Mark reviewed | ✓ (and MD/CEO) | — | — | — |
 | Title, priority, department, benefits owner | ✓ | ✓ | title of their own draft | — |
 | Delete a draft | ✓ | — | their own | — |
 | Description, business case, scope, forecast end, spend | ✓ | ✓ | ✓ | — |

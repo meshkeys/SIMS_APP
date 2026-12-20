@@ -55,10 +55,11 @@ slice), never computed per request.
   target was beaten.
 - `contributors[]` — initiatives delivering this element, highest contribution first, with
   effective health (override if set), verified progress, weight and whether this is their
-  home objective. Draft, proposed and cancelled initiatives are not listed.
+  home objective, and `toReview` (not yet reviewed, chapter 13.7.1). Draft, proposed and
+  cancelled initiatives are not listed.
 - `hiddenContributors` — sensitive initiatives the caller may not see: counted, not listed.
-- `pipeline[]` — draft and proposed initiatives linked here (code, title, status, whether
-  this is their home objective). They are not delivering yet, so they are not in the
+- `pipeline[]` — initiatives not started yet linked here (code, title, status, whether
+  this is their home objective, `toReview`). They are not delivering yet, so they are not in the
   scores. Sensitive ones are left out for people who may not see them.
 - `children[]` — the elements one level down, each with its own `contributors`, `pipeline`
   and `hiddenContributors`, so a pillar can show all its objectives' work in one request.

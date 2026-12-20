@@ -28,6 +28,7 @@ const watch = (
   code: `DIG-00${n}`,
   title,
   status: 'ACTIVE',
+  review: { reviewedAt: '2026-01-12T10:00:00.000Z', reviewedBy: null },
   priority: 1,
   isSensitive: false,
   pillar: {

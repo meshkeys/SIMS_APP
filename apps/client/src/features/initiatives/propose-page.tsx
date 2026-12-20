@@ -6,7 +6,7 @@ import {
 } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   Controller,
   type FieldPath,
@@ -38,7 +38,11 @@ const blankToNull = (v: unknown) =>
 const numberOrNull = (v: unknown) =>
   typeof v === 'string' && v.trim() === '' ? null : Number(v);
 
-/** "Propose initiative": everything the Strategy Office needs to approve it. */
+/**
+ * "Add initiative": what it is, what it delivers, who is accountable and when.
+ * There is no approval step (ADR-038): it starts as a draft that its owner
+ * plans and starts, marked "to be reviewed" until the Strategy Office looks.
+ */
 export function ProposePage() {
   const { objective } = route.useSearch();
   const session = useSession();
@@ -94,7 +98,6 @@ function ProposeForm({
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<'PROPOSED' | 'DRAFT'>('PROPOSED');
 
   const methods = useForm<FormInput, unknown, CreateInitiativeInput>({
     resolver: zodResolver(createInitiativeSchema),
@@ -129,10 +132,9 @@ function ProposeForm({
         to: '/initiatives',
         search: { tab: 'pipeline' },
         state: {
-          notice:
-            initiative.status === 'DRAFT'
-              ? `${initiative.code} · ${initiative.title} was saved as a draft.`
-              : `${initiative.code} · ${initiative.title} was submitted to the Strategy Office for approval.`,
+          notice: initiative.review
+            ? `${initiative.code} · ${initiative.title} was added.`
+            : `${initiative.code} · ${initiative.title} was added. It shows as to be reviewed until the Strategy Office reviews it; its owner can plan and start it meanwhile.`,
         },
       });
     },
@@ -147,12 +149,10 @@ function ProposeForm({
     },
   });
 
-  const onSubmit = (next: 'PROPOSED' | 'DRAFT') => {
-    setStatus(next);
-    return handleSubmit((input) =>
-      create.mutate({ body: { ...input, status: next } }),
+  const onSubmit = () =>
+    handleSubmit((input) =>
+      create.mutate({ body: { ...input, status: 'DRAFT' } }),
     )();
-  };
 
   const formError =
     create.error &&
@@ -174,7 +174,7 @@ function ProposeForm({
             Initiatives
           </Link>
         }
-        title="Propose initiative"
+        title="Add initiative"
         description="Describe what you want to do, which part of the strategy it delivers, who is accountable, and when."
       />
 
@@ -183,7 +183,7 @@ function ProposeForm({
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            void onSubmit('PROPOSED');
+            void onSubmit();
           }}
           className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
         >
@@ -401,20 +401,8 @@ function ProposeForm({
             </Section>
 
             <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                variant="secondary"
-                loading={create.isPending && status === 'DRAFT'}
-                disabled={create.isPending}
-                onClick={() => void onSubmit('DRAFT')}
-              >
-                Save draft
-              </Button>
-              <Button
-                type="submit"
-                loading={create.isPending && status === 'PROPOSED'}
-                disabled={create.isPending}
-              >
-                Submit proposal
+              <Button type="submit" loading={create.isPending}>
+                Add initiative
               </Button>
             </div>
           </div>
@@ -425,17 +413,19 @@ function ProposeForm({
                 <h2 className="font-semibold text-ink">What happens next</h2>
                 <ol className="mt-3 flex flex-col gap-3 text-sm text-ink">
                   <li>
+                    <span className="font-medium">Its owner plans it</span>
+                    <span className="block text-ink-muted">
+                      with milestones and tasks, and starts delivery when it is
+                      ready. No approval is needed.
+                    </span>
+                  </li>
+                  <li>
                     <span className="font-medium">
                       The Strategy Office reviews it
                     </span>
                     <span className="block text-ink-muted">
-                      and may ask questions or suggest changes.
-                    </span>
-                  </li>
-                  <li>
-                    <span className="font-medium">Once approved,</span>
-                    <span className="block text-ink-muted">
-                      milestones and weights are added and it is activated.
+                      Until then it is marked “To be reviewed”; work goes ahead
+                      meanwhile.
                     </span>
                   </li>
                   <li>
@@ -445,10 +435,6 @@ function ProposeForm({
                     </span>
                   </li>
                 </ol>
-                <p className="mt-4 text-xs text-ink-muted">
-                  A draft stays private to you and the Strategy Office until you
-                  submit it.
-                </p>
               </CardBody>
             </Card>
           </aside>

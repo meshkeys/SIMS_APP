@@ -14,6 +14,7 @@ import { Download, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { HealthBadge } from '@/components/ui/badge';
+import { ReviewBadge } from '../initiative/review-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/form';
@@ -41,7 +42,7 @@ const PAGE_SIZE = 10;
 
 const TABS = [
   { key: 'active', label: 'Active', note: undefined },
-  { key: 'pipeline', label: 'Pipeline', note: 'awaiting approval' },
+  { key: 'pipeline', label: 'Pipeline', note: 'not started yet' },
   { key: 'closed', label: 'Closed', note: 'benefits tracking' },
   { key: 'cancelled', label: 'Cancelled', note: undefined },
 ] as const;
@@ -90,6 +91,7 @@ export function RegisterPage() {
         q: search.q,
         elementId: search.elementId,
         departmentId: search.departmentId,
+        review: search.review,
         page: search.page ?? 1,
         pageSize: PAGE_SIZE,
       },
@@ -100,14 +102,14 @@ export function RegisterPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Initiatives · Approved portfolio"
+        eyebrow="Initiatives · Portfolio"
         title="Initiative register"
         actions={
           <>
             <ExportButton search={search} tab={tab} sort={sort} />
             {canPropose && (
               <Button asChild>
-                <Link to="/initiatives/new">Propose initiative</Link>
+                <Link to="/initiatives/new">Add initiative</Link>
               </Button>
             )}
           </>
@@ -145,11 +147,34 @@ export function RegisterPage() {
       <Filters search={search} onChange={update} />
 
       {register.data && (
-        <HealthChips
-          current={search.health}
-          page={register.data}
-          onSelect={(health) => update({ health })}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <HealthChips
+            current={search.health}
+            page={register.data}
+            onSelect={(health) => update({ health })}
+          />
+          <button
+            type="button"
+            aria-pressed={search.review === 'pending'}
+            className={cn(
+              'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors',
+              search.review === 'pending'
+                ? 'border-warning bg-warning-soft font-medium text-warning'
+                : 'border-border-strong bg-surface text-ink hover:border-ink-subtle',
+            )}
+            onClick={() =>
+              update({
+                review: search.review === 'pending' ? undefined : 'pending',
+              })
+            }
+          >
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-warning-dot"
+            />
+            Only those to be reviewed
+          </button>
+        </div>
       )}
 
       <Card aria-busy={register.isFetching || undefined}>
@@ -168,7 +193,8 @@ export function RegisterPage() {
                 search.q ||
                 search.health ||
                 search.elementId ||
-                search.departmentId
+                search.departmentId ||
+                search.review
               )
             }
             onClear={() =>
@@ -177,6 +203,7 @@ export function RegisterPage() {
                 health: undefined,
                 elementId: undefined,
                 departmentId: undefined,
+                review: undefined,
               })
             }
           />
@@ -482,6 +509,9 @@ function Row({ item }: { item: RegisterItem }) {
         {item.isSensitive && (
           <span className="block text-xs text-impact-text">Restricted</span>
         )}
+        <span className="mt-1 block">
+          <ReviewBadge review={item.review} />
+        </span>
       </th>
       <td className={cn(td, 'max-w-44')}>
         <span className="block text-ink">
@@ -653,6 +683,7 @@ function ExportButton({
           q: search.q,
           elementId: search.elementId,
           departmentId: search.departmentId,
+          review: search.review,
         },
       });
       saveFile(file.blob, file.fileName);

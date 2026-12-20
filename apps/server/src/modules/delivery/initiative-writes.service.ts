@@ -13,12 +13,14 @@ import {
   activationGaps,
   allowedTransitions,
   canTransition,
+  mayMakeTransition,
   transitionNeedsReason,
 } from '../../domain/delivery/lifecycle.js';
 import {
   deniedFields,
   suggestInitiativeCode,
 } from '../../domain/delivery/permissions.js';
+import { REVIEWER_ROLES } from '../../domain/roles/roles.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
   TenantContext,
@@ -71,6 +73,9 @@ export class InitiativeWritesService {
       caller.roles.includes('STRATEGY_OFFICE') ||
       caller.roles.includes('SYSTEM_ADMIN');
     const ownerId = input.ownerId ?? (isOffice ? null : caller.membershipId);
+    // No approval step: what a reviewer adds is reviewed as it is added;
+    // anyone else's shows "to be reviewed" while the work goes ahead.
+    const reviewed = isReviewer(caller);
 
     try {
       await this.db.transaction(async (tx) => {
@@ -103,6 +108,12 @@ export class InitiativeWritesService {
             priority: input.priority,
             isSensitive: input.isSensitive,
             status: input.status,
+            ...(reviewed
+              ? {
+                  reviewedAt: this.clock.now(),
+                  reviewedById: caller.membershipId,
+                }
+              : {}),
             baselineStart: toDate(input.baselineStart),
             baselineEnd: toDate(input.baselineEnd),
             baselineBudget: input.baselineBudget,
@@ -118,13 +129,15 @@ export class InitiativeWritesService {
           })),
         });
         await recordAudit(tx, {
-          action:
-            input.status === 'PROPOSED'
-              ? 'INITIATIVE_PROPOSED'
-              : 'INITIATIVE_DRAFTED',
+          action: 'INITIATIVE_DRAFTED',
           entityType: 'Initiative',
           entityId: id,
-          after: { code, title: input.title, objectives: input.objectives },
+          after: {
+            code,
+            title: input.title,
+            objectives: input.objectives,
+            reviewed,
+          },
         });
       });
     } catch (error) {
@@ -253,7 +266,39 @@ export class InitiativeWritesService {
     return this.initiatives.detail(caller, id);
   }
 
-  /** Moves the initiative through its lifecycle (Strategy Office). */
+  /**
+   * Marks an initiative reviewed (Strategy Office, MD/CEO). Work never waits
+   * for this; it only clears the "to be reviewed" marker. Reviewing again
+   * keeps the first review.
+   */
+  async review(caller: AuthContext, id: string): Promise<InitiativeDetail> {
+    await this.db.transaction(async (tx) => {
+      const { initiative } = await loadForWrite(tx, caller, id, {
+        requireRelation: false,
+      });
+      const current = await tx.initiative.findUniqueOrThrow({
+        where: { id },
+        select: { reviewedAt: true },
+      });
+      if (current.reviewedAt) return;
+      await tx.initiative.update({
+        where: { id },
+        data: {
+          reviewedAt: this.clock.now(),
+          reviewedById: caller.membershipId,
+        },
+      });
+      await recordAudit(tx, {
+        action: 'INITIATIVE_REVIEWED',
+        entityType: 'Initiative',
+        entityId: id,
+        after: { code: initiative.code, status: initiative.status },
+      });
+    });
+    return this.initiatives.detail(caller, id);
+  }
+
+  /** Moves the initiative through its lifecycle: the Strategy Office, or its owner and sponsor starting it. */
   async changeStatus(
     caller: AuthContext,
     id: string,
@@ -261,8 +306,6 @@ export class InitiativeWritesService {
   ): Promise<InitiativeDetail> {
     await this.db.transaction(async (tx) => {
       const { initiative, relation } = await loadForWrite(tx, caller, id);
-      if (relation !== 'OFFICE')
-        throw officeOnly('change an initiative’s status');
       if (!canTransition(initiative.status, input.status)) {
         const allowed = allowedTransitions(initiative.status);
         throw new ConflictException({
@@ -272,6 +315,12 @@ export class InitiativeWritesService {
             : `A ${initiative.status.toLowerCase()} initiative cannot change status.`,
         });
       }
+      if (!mayMakeTransition(relation, initiative.status, input.status))
+        throw new ForbiddenException({
+          code: 'STRATEGY_OFFICE_ONLY',
+          message:
+            'Its owner and sponsor can start delivery; only the Strategy Office pauses, closes or cancels.',
+        });
       if (transitionNeedsReason(input.status) && !input.reason) {
         throw invalidField('reason', 'Explain why');
       }
@@ -429,3 +478,8 @@ function officeOnly(action: string) {
     message: `Only the Strategy Office can ${action}.`,
   });
 }
+
+const isReviewer = (caller: AuthContext) =>
+  caller.roles.some((role) =>
+    (REVIEWER_ROLES as readonly string[]).includes(role),
+  );

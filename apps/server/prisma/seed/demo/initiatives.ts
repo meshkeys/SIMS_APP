@@ -613,7 +613,7 @@ export const ACTIVE_INITIATIVES: InitiativeSpec[] = [
   },
 ];
 
-/** Awaiting approval ("Pipeline · 5"). */
+/** Not started yet ("Pipeline · 5"): drafts, the first two already reviewed. */
 export const PIPELINE_INITIATIVES: InitiativeSpec[] = [
   {
     code: 'REV-009',
@@ -626,7 +626,7 @@ export const PIPELINE_INITIATIVES: InitiativeSpec[] = [
     progress: 0,
     planned: 0,
     health: 'UNKNOWN',
-    status: 'PROPOSED',
+    status: 'DRAFT',
     impact: null,
     milestones: [],
   },
@@ -641,7 +641,7 @@ export const PIPELINE_INITIATIVES: InitiativeSpec[] = [
     progress: 0,
     planned: 0,
     health: 'UNKNOWN',
-    status: 'PROPOSED',
+    status: 'DRAFT',
     impact: null,
     milestones: [],
   },
@@ -656,7 +656,7 @@ export const PIPELINE_INITIATIVES: InitiativeSpec[] = [
     progress: 0,
     planned: 0,
     health: 'UNKNOWN',
-    status: 'PROPOSED',
+    status: 'DRAFT',
     impact: null,
     milestones: [],
   },
@@ -671,7 +671,7 @@ export const PIPELINE_INITIATIVES: InitiativeSpec[] = [
     progress: 0,
     planned: 0,
     health: 'UNKNOWN',
-    status: 'PROPOSED',
+    status: 'DRAFT',
     impact: null,
     milestones: [],
   },
@@ -686,7 +686,7 @@ export const PIPELINE_INITIATIVES: InitiativeSpec[] = [
     progress: 0,
     planned: 0,
     health: 'UNKNOWN',
-    status: 'PROPOSED',
+    status: 'DRAFT',
     impact: null,
     milestones: [],
   },

@@ -10,6 +10,7 @@ import { request } from '@/lib/api/client';
 import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
 import { STATUS_LABELS } from '../initiative/labels';
+import { ReviewBadge } from '../initiative/review-badge';
 import { CustomFieldsCard } from '../setup/custom-fields-card';
 import { BoxList } from './box-list';
 import type { SaveTracker } from './save-tracker';
@@ -58,7 +59,7 @@ export function InitiativesPanel({
           title={`${word}s that deliver each ${targetWord}`}
           description={
             proposer
-              ? `The projects and programmes that make each ${targetWord} happen, e.g. "Launch mobile banking app". What you add starts as a draft that you own: you can rename or remove it until it moves on. Open it from the ${word.toLowerCase()}s list to add dates, budget and a sponsor.`
+              ? `The projects and programmes that make each ${targetWord} happen, e.g. "Launch mobile banking app". What you add starts as a draft that you own: you can rename or remove it until it starts. There is no approval step: it shows "To be reviewed" until the Strategy Office reviews it, and work goes ahead meanwhile. Open it from the ${word.toLowerCase()}s list to add dates, budget and a sponsor.`
               : `The projects and programmes that make each ${targetWord} happen.`
           }
         />
@@ -104,6 +105,7 @@ export function InitiativesPanel({
                         note: [STATUS_LABELS[i.status], ownerNote(i.owner, me)]
                           .filter(Boolean)
                           .join(' · '),
+                        badge: <ReviewBadge review={i.review} />,
                       };
                     })}
                     minBoxes={1}

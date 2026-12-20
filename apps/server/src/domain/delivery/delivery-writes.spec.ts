@@ -4,6 +4,7 @@ import {
   activationGaps,
   canTransition,
   isBaselineLocked,
+  mayMakeTransition,
   transitionNeedsReason,
 } from './lifecycle.js';
 import {
@@ -15,19 +16,33 @@ import {
 } from './permissions.js';
 
 describe('lifecycle', () => {
-  it('follows the pipeline into delivery', () => {
-    expect(canTransition('DRAFT', 'PROPOSED')).toBe(true);
-    expect(canTransition('PROPOSED', 'APPROVED')).toBe(true);
-    expect(canTransition('APPROVED', 'ACTIVE')).toBe(true);
+  it('goes from draft straight into delivery, with no approval step', () => {
+    expect(canTransition('DRAFT', 'ACTIVE')).toBe(true);
+    expect(canTransition('DRAFT', 'PROPOSED')).toBe(false);
     expect(canTransition('ACTIVE', 'ON_HOLD')).toBe(true);
     expect(canTransition('ON_HOLD', 'ACTIVE')).toBe(true);
     expect(canTransition('ACTIVE', 'CLOSED')).toBe(true);
   });
 
+  it('lets proposals and approvals from before still start', () => {
+    expect(canTransition('PROPOSED', 'ACTIVE')).toBe(true);
+    expect(canTransition('APPROVED', 'ACTIVE')).toBe(true);
+  });
+
   it('refuses skips and anything after the end', () => {
-    expect(canTransition('PROPOSED', 'ACTIVE')).toBe(false);
+    expect(canTransition('DRAFT', 'CLOSED')).toBe(false);
     expect(canTransition('CLOSED', 'ACTIVE')).toBe(false);
     expect(canTransition('CANCELLED', 'DRAFT')).toBe(false);
+  });
+
+  it('lets the owner and sponsor start delivery, and only the Office do the rest', () => {
+    expect(mayMakeTransition('OWNER', 'DRAFT', 'ACTIVE')).toBe(true);
+    expect(mayMakeTransition('SPONSOR', 'APPROVED', 'ACTIVE')).toBe(true);
+    expect(mayMakeTransition('OWNER', 'ON_HOLD', 'ACTIVE')).toBe(false);
+    expect(mayMakeTransition('OWNER', 'ACTIVE', 'CLOSED')).toBe(false);
+    expect(mayMakeTransition('NONE', 'DRAFT', 'ACTIVE')).toBe(false);
+    expect(mayMakeTransition('OFFICE', 'ACTIVE', 'ON_HOLD')).toBe(true);
+    expect(mayMakeTransition('OFFICE', 'DRAFT', 'CLOSED')).toBe(false);
   });
 
   it('asks for a reason when delivery stops or pauses', () => {

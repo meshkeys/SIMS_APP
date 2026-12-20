@@ -10,6 +10,7 @@ import { DIG_004, DIG_004_ID } from './initiative.fixture';
 
 const OWNER: InitiativeDetail['can'] = {
   changeStatus: [],
+  review: false,
   override: false,
   edit: true,
   requestChange: true,
@@ -312,6 +313,7 @@ describe('Editing an initiative', () => {
         ...DIG_004,
         can: {
           changeStatus: [],
+          review: false,
           override: false,
           edit: false,
           requestChange: false,

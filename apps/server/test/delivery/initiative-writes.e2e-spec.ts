@@ -11,6 +11,7 @@ const AMARA = emailFor('strategyHead'); // Strategy Office
 const HASSAN = emailFor('headDigital'); // initiative owner (DIG-004)
 const COO = emailFor('coo'); // sponsor of other initiatives
 const NKECHI = emailFor('productManager'); // task owner
+const CEO = emailFor('ceo'); // reviews initiatives
 
 const DEMO_NOW = new Date('2026-10-16T09:00:00Z');
 
@@ -83,10 +84,16 @@ describe('Initiative changes (e2e)', () => {
       robo = response.body;
       expect(response.body).toMatchObject({
         code: 'DIG-016',
-        status: 'PROPOSED',
+        // No approval step: it starts as a draft, to be reviewed.
+        status: 'DRAFT',
+        review: null,
         // The proposer becomes the owner when none is named.
         owner: { name: 'Hassan Danjuma' },
         pillar: { code: 'P2' },
+      });
+      expect(response.body.can).toMatchObject({
+        changeStatus: ['ACTIVE'],
+        review: false,
       });
       const pipeline = await call(AMARA, 'get', '/initiatives?tab=pipeline');
       expect(pipeline.body.tabCounts.pipeline).toBe(6);
@@ -217,27 +224,80 @@ describe('Initiative changes (e2e)', () => {
     });
   });
 
+  describe('review', () => {
+    it('marks what a reviewer adds as reviewed, and anyone else’s as to be reviewed', async () => {
+      const mine = await call(AMARA, 'post', '/initiatives', {
+        title: 'Office idea',
+        status: 'DRAFT',
+        objectives: [
+          { elementId: elements['O3.1'], weight: 5, isPrimary: true },
+        ],
+      });
+      expect(mine.body.review).toMatchObject({
+        reviewedBy: { name: 'Amara Bello' },
+      });
+      await call(AMARA, 'delete', `/initiatives/${mine.body.id}`);
+
+      const pending = await call(
+        AMARA,
+        'get',
+        '/initiatives?tab=pipeline&review=pending',
+      );
+      expect(pending.body.items.map((i: { code: string }) => i.code)).toContain(
+        'DIG-016',
+      );
+      expect(
+        pending.body.items.every((i: { review: unknown }) => i.review === null),
+      ).toBe(true);
+    });
+
+    it('is cleared by the MD/CEO or Strategy Office, never by the owner', async () => {
+      const byOwner = await call(
+        HASSAN,
+        'post',
+        `/initiatives/${robo.id}/review`,
+      );
+      expect(byOwner.status).toBe(403);
+
+      const reviewed = await call(
+        CEO,
+        'post',
+        `/initiatives/${robo.id}/review`,
+      );
+      expect(reviewed.status).toBe(200);
+      expect(reviewed.body.review).toMatchObject({
+        reviewedBy: { jobTitle: 'MD/CEO' },
+      });
+      expect(reviewed.body.can.review).toBe(false);
+      // Reviewing again keeps the first review.
+      const again = await call(AMARA, 'post', `/initiatives/${robo.id}/review`);
+      expect(again.body.review.reviewedAt).toBe(
+        reviewed.body.review.reviewedAt,
+      );
+    });
+  });
+
   describe('lifecycle', () => {
-    it('is changed only by the Strategy Office', async () => {
+    it('lets the owner start delivery, but only the Strategy Office pause, close or cancel', async () => {
       const response = await call(
         HASSAN,
         'post',
         `/initiatives/${robo.id}/status`,
-        { status: 'APPROVED' },
+        { status: 'CANCELLED', reason: 'Not needed' },
       );
       expect(response.status).toBe(403);
       expect(response.body.code).toBe('STRATEGY_OFFICE_ONLY');
     });
 
-    it('refuses skipping approval', async () => {
+    it('refuses moves the lifecycle does not have', async () => {
       const response = await call(
         AMARA,
         'post',
         `/initiatives/${robo.id}/status`,
-        { status: 'ACTIVE' },
+        { status: 'CLOSED', reason: 'The work finished early' },
       );
       expect(response.status).toBe(409);
-      expect(response.body.detail).toContain('APPROVED');
+      expect(response.body.code).toBe('INVALID_TRANSITION');
     });
 
     it('lists what is missing before activation', async () => {
@@ -247,12 +307,6 @@ describe('Initiative changes (e2e)', () => {
         objectives: [
           { elementId: elements['O3.1'], weight: 5, isPrimary: true },
         ],
-      });
-      await call(AMARA, 'post', `/initiatives/${bare.body.id}/status`, {
-        status: 'PROPOSED',
-      });
-      await call(AMARA, 'post', `/initiatives/${bare.body.id}/status`, {
-        status: 'APPROVED',
       });
       const response = await call(
         AMARA,
@@ -273,12 +327,9 @@ describe('Initiative changes (e2e)', () => {
       ]);
     });
 
-    it('activates a ready initiative and calculates its health', async () => {
-      await call(AMARA, 'post', `/initiatives/${robo.id}/status`, {
-        status: 'APPROVED',
-      });
+    it('lets its owner start a ready initiative, and calculates its health', async () => {
       const response = await call(
-        AMARA,
+        HASSAN,
         'post',
         `/initiatives/${robo.id}/status`,
         { status: 'ACTIVE' },
@@ -564,7 +615,8 @@ describe('Initiative changes (e2e)', () => {
       );
       expect(rows.map((r) => r.action)).toEqual(
         expect.arrayContaining([
-          'INITIATIVE_PROPOSED',
+          'INITIATIVE_DRAFTED',
+          'INITIATIVE_REVIEWED',
           'STATUS_CHANGED',
           'DEPENDENCY_ADDED',
           'OBJECTIVES_CHANGED',

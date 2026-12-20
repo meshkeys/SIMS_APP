@@ -11,8 +11,10 @@ import { toIsoDate, toNumber } from '../../common/data/numbers.js';
 import { canSeeInitiative } from '../../domain/access/initiative-visibility.js';
 import { canOverrideHealth } from '../../domain/access/override-permission.js';
 import type { HealthReason } from '../../domain/delivery/health.js';
+import { REVIEWER_ROLES } from '../../domain/roles/roles.js';
 import {
   allowedTransitions,
+  mayMakeTransition,
   isBaselineLocked,
 } from '../../domain/delivery/lifecycle.js';
 import {
@@ -75,6 +77,7 @@ export class InitiativesService {
         sponsor: personSelect,
         benefitsOwner: personSelect,
         overrideBy: personSelect,
+        reviewedBy: personSelect,
         department: { select: { id: true, name: true } },
         objectiveLinks: {
           orderBy: [{ isPrimary: 'desc' }, { contributionWeight: 'desc' }],
@@ -204,8 +207,14 @@ export class InitiativesService {
     const relation = relationTo(viewer, initiative);
     const baselineLocked = isBaselineLocked(initiative.status);
     const can = {
-      changeStatus:
-        relation === 'OFFICE' ? [...allowedTransitions(initiative.status)] : [],
+      changeStatus: allowedTransitions(initiative.status).filter((to) =>
+        mayMakeTransition(relation, initiative.status, to),
+      ),
+      review:
+        initiative.reviewedAt === null &&
+        viewer.roles.some((role) =>
+          (REVIEWER_ROLES as readonly string[]).includes(role),
+        ),
       override:
         initiative.status === 'ACTIVE' &&
         canOverrideHealth(
@@ -237,6 +246,12 @@ export class InitiativesService {
       businessCase: initiative.businessCase,
       scope: initiative.scope,
       status: initiative.status,
+      review: initiative.reviewedAt
+        ? {
+            reviewedAt: initiative.reviewedAt.toISOString(),
+            reviewedBy: toPersonRef(initiative.reviewedBy),
+          }
+        : null,
       priority: initiative.priority,
       isSensitive: initiative.isSensitive,
       plan: initiative.plan,

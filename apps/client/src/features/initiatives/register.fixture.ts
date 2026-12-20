@@ -13,6 +13,7 @@ const item = (
   code,
   title,
   status: 'ACTIVE',
+  review: { reviewedAt: '2026-01-12T10:00:00.000Z', reviewedBy: null },
   priority: 2,
   isSensitive: false,
   pillar: { id: id(900), code: 'P2', title: 'Digital Transformation' },

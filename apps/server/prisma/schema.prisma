@@ -457,6 +457,7 @@ model Membership {
   sponsoredInitiatives  Initiative[]            @relation("InitiativeSponsor")
   benefitInitiatives    Initiative[]            @relation("BenefitsOwner")
   overriddenInitiatives Initiative[]            @relation("HealthOverrider")
+  reviewedInitiatives   Initiative[]            @relation("InitiativeReviewer")
   assignedTasks         Task[]                  @relation("TaskAssignee")
   ownedRisks            RiskIssue[]             @relation("RiskOwner")
   raisedEscalations     Escalation[]            @relation("EscalationRaiser")
@@ -822,6 +823,11 @@ model Initiative {
   /// periods whose deadline falls after this moment.
   activatedAt          DateTime?
 
+  /// When the Strategy Office (or MD/CEO) reviewed it; null = "to be reviewed".
+  /// There is no approval step: work goes ahead while it waits.
+  reviewedAt   DateTime?
+  reviewedById String?   @db.Uuid
+
   customFields Json?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -832,6 +838,7 @@ model Initiative {
   sponsor           Membership?               @relation("InitiativeSponsor", fields: [sponsorId], references: [id], onDelete: SetNull)
   benefitsOwner     Membership?               @relation("BenefitsOwner", fields: [benefitsOwnerId], references: [id], onDelete: SetNull)
   overrideBy        Membership?               @relation("HealthOverrider", fields: [overrideById], references: [id], onDelete: SetNull)
+  reviewedBy        Membership?               @relation("InitiativeReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   department        Department?               @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   objectiveLinks    InitiativeObjectiveLink[]
   kpiLinks          InitiativeKpiLink[]
@@ -851,6 +858,7 @@ model Initiative {
   @@index([organisationId, ownerId])
   @@index([organisationId, sponsorId])
   @@index([organisationId, departmentId])
+  @@index([organisationId, reviewedAt])
   @@index([planId])
 }
 

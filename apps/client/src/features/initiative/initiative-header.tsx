@@ -13,7 +13,11 @@ import {
   formatPercent,
 } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { useApiMutation } from '@/lib/api/query';
+import { errorMessage } from '@/lib/api/errors';
 import { moveLabel, STATUS_LABELS } from './labels';
+import { ReviewBadge } from './review-badge';
+import { useApplyDetail } from './use-apply-detail';
 
 export function InitiativeHeader({
   initiative,
@@ -71,6 +75,9 @@ export function InitiativeHeader({
               </li>
             )}
             <li>
+              <ReviewBadge review={initiative.review} />
+            </li>
+            <li>
               <Badge>Priority {initiative.priority}</Badge>
             </li>
             {initiative.pillar && (
@@ -106,6 +113,7 @@ export function InitiativeHeader({
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2">
+          {initiative.can.review && <ReviewButton initiative={initiative} />}
           {initiative.can.editFields.length > 0 && (
             <Button variant="secondary" onClick={onEdit}>
               Edit details
@@ -149,6 +157,27 @@ export function InitiativeHeader({
         </div>
       </div>
     </header>
+  );
+}
+
+/** Clears the "to be reviewed" marker; the work never waited for it. */
+function ReviewButton({ initiative }: { initiative: InitiativeDetail }) {
+  const apply = useApplyDetail(initiative.id);
+  const review = useApiMutation('reviewInitiative', { onSuccess: apply });
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        loading={review.isPending}
+        onClick={() => review.mutate({ params: { id: initiative.id } })}
+      >
+        Mark as reviewed
+      </Button>
+      {review.isError && (
+        <p role="alert" className="text-xs text-danger">
+          {errorMessage(review.error)}
+        </p>
+      )}
+    </div>
   );
 }
 

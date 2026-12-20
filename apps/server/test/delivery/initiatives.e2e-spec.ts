@@ -334,6 +334,8 @@ describe('Initiatives (e2e)', () => {
     it('lets the Strategy Office move the lifecycle, override and edit all but the locked baseline', async () => {
       expect(await can(AMARA, 'DIG-004')).toEqual({
         changeStatus: ['ON_HOLD', 'CLOSED', 'CANCELLED'],
+        // DIG-004 was reviewed when it started.
+        review: false,
         override: true,
         edit: true,
         requestChange: true,
@@ -357,6 +359,7 @@ describe('Initiatives (e2e)', () => {
     it('lets the sponsor override and shape it, but not move the lifecycle', async () => {
       expect(await can(ED_BUSINESS, 'DIG-004')).toEqual({
         changeStatus: [],
+        review: false,
         override: true,
         edit: true,
         requestChange: true,
@@ -377,6 +380,7 @@ describe('Initiatives (e2e)', () => {
     it('lets the owner keep the narrative and work current, not override', async () => {
       expect(await can(HASSAN, 'DIG-004')).toEqual({
         changeStatus: [],
+        review: false,
         override: false,
         edit: true,
         requestChange: true,
@@ -390,6 +394,7 @@ describe('Initiatives (e2e)', () => {
     it('gives someone unrelated read-only access', async () => {
       expect(await can(COO, 'DIG-004')).toEqual({
         changeStatus: [],
+        review: false,
         override: false,
         edit: false,
         requestChange: false,

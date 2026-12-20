@@ -42,6 +42,7 @@ function renderPropose(
       code: 'REV-009',
       title: body.title,
       status: body.status,
+      review: null,
     } as unknown as InitiativeDetail),
 ) {
   window.history.replaceState(null, '', '/initiatives/new');
@@ -90,11 +91,11 @@ function renderPropose(
 
 beforeEach(() => setSession(null));
 
-describe('Propose initiative', () => {
+describe('Add initiative', () => {
   it('lays out the four sections accessibly', async () => {
     const { container } = renderPropose();
     expect(
-      await screen.findByRole('heading', { name: 'Propose initiative' }),
+      await screen.findByRole('heading', { name: 'Add initiative' }),
     ).toBeVisible();
     for (const name of [
       '1 · Details',
@@ -116,7 +117,7 @@ describe('Propose initiative', () => {
   it('checks the essentials before sending anything', async () => {
     const { user, sent } = renderPropose();
     await user.click(
-      await screen.findByRole('button', { name: 'Submit proposal' }),
+      await screen.findByRole('button', { name: 'Add initiative' }),
     );
 
     expect(await screen.findByText('Required')).toBeVisible();
@@ -162,11 +163,11 @@ describe('Propose initiative', () => {
     await user.type(screen.getByLabelText('Start'), '2026-11-01');
     await user.type(screen.getByLabelText('End'), '2027-06-30');
     await user.type(screen.getByLabelText('Budget (NGN)'), '50000000');
-    await user.click(screen.getByRole('button', { name: 'Submit proposal' }));
+    await user.click(screen.getByRole('button', { name: 'Add initiative' }));
 
     expect(
       await screen.findByText(
-        'REV-009 · Wealth advisory app was submitted to the Strategy Office for approval.',
+        'REV-009 · Wealth advisory app was added. It shows as to be reviewed until the Strategy Office reviews it; its owner can plan and start it meanwhile.',
       ),
     ).toBeVisible();
     expect(window.location.search).toBe('?tab=pipeline');
@@ -180,7 +181,8 @@ describe('Propose initiative', () => {
         baselineStart: '2026-11-01',
         baselineEnd: '2027-06-30',
         baselineBudget: 50_000_000,
-        status: 'PROPOSED',
+        // No approval step: everything starts as a draft.
+        status: 'DRAFT',
         priority: 2,
         isSensitive: false,
       }),
@@ -190,7 +192,7 @@ describe('Propose initiative', () => {
 
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     await waitFor(() =>
-      expect(screen.queryByText(/was submitted/)).not.toBeInTheDocument(),
+      expect(screen.queryByText(/was added/)).not.toBeInTheDocument(),
     );
   });
 
@@ -209,9 +211,9 @@ describe('Propose initiative', () => {
       IDS.o21,
     );
     await user.click(screen.getAllByRole('radio', { name: 'Primary' })[1]!);
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('button', { name: 'Add initiative' }));
 
-    await screen.findByText(/was saved as a draft/);
+    await screen.findByText(/was added/);
     expect(sent[0]).toMatchObject({
       status: 'DRAFT',
       objectives: [
@@ -235,7 +237,7 @@ describe('Propose initiative', () => {
       IDS.o11,
     );
     await user.type(screen.getByLabelText(/^Code/), 'DIG-001');
-    await user.click(screen.getByRole('button', { name: 'Submit proposal' }));
+    await user.click(screen.getByRole('button', { name: 'Add initiative' }));
     expect(
       await screen.findByText('DIG-001 is already used by another initiative.'),
     ).toBeVisible();

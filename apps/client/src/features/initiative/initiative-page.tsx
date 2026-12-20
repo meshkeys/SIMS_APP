@@ -284,25 +284,15 @@ function Notices({ initiative }: { initiative: InitiativeDetail }) {
       text: initiative.health.updateOverdue.detail,
     });
   }
-  if (initiative.status === 'PROPOSED') {
+  if (
+    initiative.status === 'DRAFT' ||
+    initiative.status === 'PROPOSED' ||
+    initiative.status === 'APPROVED'
+  ) {
     notices.push({
       tone: 'info',
-      title: 'Awaiting approval',
-      text: 'The Strategy Office reviews proposals before they are planned and activated.',
-    });
-  }
-  if (initiative.status === 'DRAFT') {
-    notices.push({
-      tone: 'info',
-      title: 'Draft',
-      text: 'Not yet submitted for approval.',
-    });
-  }
-  if (initiative.status === 'APPROVED') {
-    notices.push({
-      tone: 'info',
-      title: 'Approved — ready to plan',
-      text: 'Add weighted milestones and baseline dates; then it can be activated.',
+      title: 'Not started yet',
+      text: 'Plan its milestones and tasks now. When it has an owner, a sponsor, baseline dates and a weighted milestone, its owner or sponsor starts delivery. No approval is needed.',
     });
   }
   if (initiative.status === 'ON_HOLD') {

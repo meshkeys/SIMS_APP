@@ -64,8 +64,8 @@ with its tests and documentation.
 | 33 | Strategy set-up reopens after go-live: **Strategy set-up** link in Administration, steps 2 and 3 only, framework template locked | Done |
 | 34 | Set-up goes top-down in seven steps: vision first, pillars in their own boxes, objectives under each pillar, initiatives under each objective, team, then tasks with an owner and due date; governance defaults apply | Done |
 | 35 | Set-up stops at the pillars (organisation, vision, pillars, heads of unit); new **Plan** page where any head of unit adds objectives under any pillar, initiatives and tasks | Done |
-| 36 | No approval step for initiatives added in the app: a "to be reviewed" marker until the Strategy Office reviews them, while the owner works on them | Next |
-| 37 | Give tasks and initiatives to invited people before they join | Planned |
+| 36 | No approval step for initiatives added in the app: a "to be reviewed" marker until the Strategy Office reviews them, while the owner works on them | Done |
+| 37 | Give tasks and initiatives to invited people before they join | Next |
 | 38 | Bulk set-up from a spreadsheet: template, upload, preview with row errors, confirm | Planned |
 | 39 | Oversight view for the Strategy Office, MD and Board: what is missing, overdue or off track | Planned |
 | 9b | Benefits management and benefits review | Next |

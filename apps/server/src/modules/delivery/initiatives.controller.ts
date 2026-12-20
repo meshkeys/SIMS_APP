@@ -16,7 +16,10 @@ import {
 import type { Response } from 'express';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { PROPOSER_ROLES } from '../../domain/delivery/permissions.js';
-import { STRATEGY_EDITOR_ROLES } from '../../domain/roles/roles.js';
+import {
+  REVIEWER_ROLES,
+  STRATEGY_EDITOR_ROLES,
+} from '../../domain/roles/roles.js';
 import { type AuthContext, CurrentAuth, Roles } from '../auth/index.js';
 import { HealthRecalculationService } from './health-recalculation.service.js';
 import { InitiativeRegisterService } from './initiative-register.service.js';
@@ -159,7 +162,18 @@ export class InitiativesController {
     return this.writes.replaceObjectives(caller, initiativeId, input);
   }
 
-  /** Move through the lifecycle (Strategy Office). */
+  /** Clear the "to be reviewed" marker (Strategy Office, MD/CEO). */
+  @Roles(...REVIEWER_ROLES)
+  @Post(':id/review')
+  @HttpCode(HttpStatus.OK)
+  review(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) initiativeId: string,
+  ): Promise<InitiativeDetail> {
+    return this.writes.review(caller, initiativeId);
+  }
+
+  /** Move through the lifecycle: the Strategy Office; owner and sponsor may start it. */
   @Post(':id/status')
   @HttpCode(HttpStatus.OK)
   changeStatus(

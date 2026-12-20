@@ -212,6 +212,8 @@ export const elementContributorSchema = z.object({
   code: z.string(),
   title: z.string(),
   status: z.enum(InitiativeStatus),
+  /** Still to be reviewed by the Strategy Office or MD/CEO (no approval step). */
+  toReview: z.boolean(),
   health: z.enum(Health),
   verifiedProgress: z.number(),
   contributionWeight: z.number(),
@@ -226,6 +228,7 @@ export const pipelineInitiativeSchema = z.object({
   code: z.string(),
   title: z.string(),
   status: z.enum(InitiativeStatus),
+  toReview: z.boolean(),
   isPrimary: z.boolean(),
 });
 export type PipelineInitiative = z.infer<typeof pipelineInitiativeSchema>;

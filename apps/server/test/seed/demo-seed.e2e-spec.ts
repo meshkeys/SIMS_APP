@@ -64,7 +64,7 @@ describe('Demo seed', () => {
       { status: 'ACTIVE', n: 32 },
       { status: 'CANCELLED', n: 2 },
       { status: 'CLOSED', n: 6 },
-      { status: 'PROPOSED', n: 5 },
+      { status: 'DRAFT', n: 5 },
     ]);
 
     const health = await rows<{ health: string; n: number }>(`

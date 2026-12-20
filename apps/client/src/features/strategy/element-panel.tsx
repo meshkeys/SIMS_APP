@@ -237,8 +237,9 @@ function Detail({
             </h3>
             {initiatives}
             <p className="mt-3 text-xs text-ink-muted">
-              An initiative can contribute to several objectives. Contribution
-              weights are set when the initiative is approved.
+              An initiative can contribute to several objectives, each with a
+              contribution weight. Amber “To be reviewed” marks those the
+              Strategy Office has not reviewed yet; work goes ahead meanwhile.
             </p>
           </section>
         )}
@@ -260,6 +261,15 @@ function Detail({
         />
       )}
     </CardBody>
+  );
+}
+
+/** Not reviewed by the Strategy Office yet; the work goes ahead meanwhile. */
+function ToReview() {
+  return (
+    <Badge tone="warning" dot>
+      To be reviewed
+    </Badge>
   );
 }
 
@@ -294,7 +304,7 @@ function InitiativeList({
           <EmptyState
             className="py-6"
             title="No initiatives yet"
-            description="Propose one to start delivering this."
+            description="Add one to start delivering this."
           />
         )
       ) : (
@@ -312,7 +322,10 @@ function InitiativeList({
                   {formatPercent(c.contributionWeight)}
                 </p>
               </div>
-              <HealthBadge health={c.health} />
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                {c.toReview && <ToReview />}
+                <HealthBadge health={c.health} />
+              </div>
             </li>
           ))}
           {pipeline.map((p) => (
@@ -325,6 +338,7 @@ function InitiativeList({
                 <p className="text-xs text-ink-muted">{p.code}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                {p.toReview && <ToReview />}
                 <Badge tone="neutral">{STATUS_LABELS[p.status]}</Badge>
                 {canEdit && p.status === 'DRAFT' && (
                   <Button

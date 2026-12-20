@@ -1,18 +1,21 @@
 import type { InitiativeStatus } from '../../generated/prisma/enums.js';
 
 /**
- * Initiative lifecycle:
+ * Initiative lifecycle (ADR-038: no approval step; reviewing is a marker,
+ * not a gate):
  *
- *   DRAFT ──▶ PROPOSED ──▶ APPROVED ──▶ ACTIVE ⇄ ON_HOLD
- *     ▲          │                        │
- *     └──────────┘ (returned for rework)  └──▶ CLOSED
+ *   DRAFT ──▶ ACTIVE ⇄ ON_HOLD
+ *               │
+ *               └──▶ CLOSED
  *   any open status ──▶ CANCELLED
  *
+ * PROPOSED and APPROVED belong to the old approval step: nothing enters them
+ * now, and initiatives still in them can start or be cancelled.
  * Closed and cancelled are final: history stays for benefits tracking and audit.
  */
 const TRANSITIONS: Record<InitiativeStatus, readonly InitiativeStatus[]> = {
-  DRAFT: ['PROPOSED', 'CANCELLED'],
-  PROPOSED: ['APPROVED', 'DRAFT', 'CANCELLED'],
+  DRAFT: ['ACTIVE', 'CANCELLED'],
+  PROPOSED: ['ACTIVE', 'DRAFT', 'CANCELLED'],
   APPROVED: ['ACTIVE', 'CANCELLED'],
   ACTIVE: ['ON_HOLD', 'CLOSED', 'CANCELLED'],
   ON_HOLD: ['ACTIVE', 'CANCELLED'],
@@ -38,6 +41,29 @@ export function canTransition(
   to: InitiativeStatus,
 ): boolean {
   return TRANSITIONS[from].includes(to);
+}
+
+/** Not delivering yet: its owner and sponsor may start it. */
+const NOT_STARTED: readonly InitiativeStatus[] = [
+  'DRAFT',
+  'PROPOSED',
+  'APPROVED',
+];
+
+/**
+ * Who may make a move: the Strategy Office any; an initiative's owner and
+ * sponsor may start delivery. Pausing, closing and cancelling stay with the
+ * Strategy Office.
+ */
+export function mayMakeTransition(
+  relation: 'OFFICE' | 'SPONSOR' | 'OWNER' | 'NONE',
+  from: InitiativeStatus,
+  to: InitiativeStatus,
+): boolean {
+  if (!canTransition(from, to)) return false;
+  if (relation === 'OFFICE') return true;
+  if (relation === 'NONE') return false;
+  return to === 'ACTIVE' && NOT_STARTED.includes(from);
 }
 
 export function transitionNeedsReason(to: InitiativeStatus): boolean {

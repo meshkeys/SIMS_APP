@@ -101,7 +101,7 @@ describe('Initiative register', () => {
 
     // Tabs and chips carry their counts.
     expect(
-      screen.getByRole('button', { name: 'Pipeline · 5 awaiting approval' }),
+      screen.getByRole('button', { name: 'Pipeline · 5 not started yet' }),
     ).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'Active · 32' })).toHaveAttribute(
       'aria-pressed',
@@ -170,12 +170,29 @@ describe('Initiative register', () => {
     const { user, last } = renderRegister('/initiatives?health=RED');
     await user.click(
       await screen.findByRole('button', {
-        name: 'Pipeline · 5 awaiting approval',
+        name: 'Pipeline · 5 not started yet',
       }),
     );
     await waitFor(() => expect(last().get('tab')).toBe('pipeline'));
     expect(last().get('health')).toBeNull();
     expect(window.location.search).toBe('?tab=pipeline');
+  });
+
+  it('marks each initiative to be reviewed or reviewed, and filters to those to be reviewed', async () => {
+    const { user, last } = renderRegister('/initiatives', () =>
+      page([{ ...ITEMS[0]!, review: null }, ...ITEMS.slice(1)]),
+    );
+    expect(await screen.findByText('To be reviewed')).toBeVisible();
+    expect(screen.getAllByText('Reviewed').length).toBeGreaterThan(0);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Only those to be reviewed' }),
+    );
+    await waitFor(() => expect(last().get('review')).toBe('pending'));
+    expect(
+      screen.getByRole('button', { name: 'Only those to be reviewed' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(window.location.search).toBe('?review=pending');
   });
 
   it('pages through the results, and new filters return to page 1', async () => {
@@ -250,18 +267,18 @@ describe('Initiative register', () => {
     expect(exports[0]!.toString()).toBe('tab=active&sort=code&health=RED');
   });
 
-  it('offers Propose initiative only to people who may propose', async () => {
+  it('offers Add initiative only to people who may propose', async () => {
     renderRegister();
     expect(
-      await screen.findByRole('link', { name: 'Propose initiative' }),
+      await screen.findByRole('link', { name: 'Add initiative' }),
     ).toHaveAttribute('href', '/initiatives/new');
   });
 
-  it('hides Propose initiative from people who may not propose', async () => {
+  it('hides Add initiative from people who may not propose', async () => {
     renderRegister('/initiatives', undefined, { roles: ['TASK_OWNER'] });
     await screen.findByRole('table');
     expect(
-      screen.queryByRole('link', { name: 'Propose initiative' }),
+      screen.queryByRole('link', { name: 'Add initiative' }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Export to Excel' }),

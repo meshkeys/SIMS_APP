@@ -196,7 +196,8 @@ saving as you go.
   read-only with "Owner: name". People who do not run a unit see the list only.
 - **Initiatives:** for each pillar, every objective with the work that delivers it. A new
   initiative starts as a **draft** owned by whoever added it; the owner can rename or remove
-  their own draft, and the Strategy Office any. Under each box: status and owner. Custom
+  their own draft, and the Strategy Office any. Under each box: status, owner and a
+  **To be reviewed** (amber) or **Reviewed** (green) marker; there is no approval step. Custom
   fields for initiatives are folded at the end, for the Strategy Office.
 - **Tasks:** one card per initiative: every initiative for the Strategy Office, and the ones
   they own or sponsor for everyone else. Each task has a name, an **owner** (people who have
@@ -228,8 +229,10 @@ saving as you go.
 - **Adding** (Strategy Office and administrators), where the new item will appear: a dashed
   **+ Add objective** at the foot of each pillar card (starts under that pillar), a
   **+ Add pillar** tile after the last pillar, **Add objective** in a pillar's panel, and
-  **Add initiative**, which opens Propose initiative with that objective already chosen
+  **Add initiative**, which opens Add initiative with that objective already chosen
   (`/initiatives/new?objective=…`). Level names follow the organisation's framework.
+- **Review markers:** initiatives in a panel that are not yet reviewed carry an amber
+  **To be reviewed** badge, both delivering and not yet started.
 - **Editing and deleting:** **Edit** in the panel changes the title, code, description and
   owner. **Delete** removes an element with nothing linked to it; otherwise the server's
   reason is shown ("still has 1 KPI and 2 linked initiatives"). Draft initiatives have a
@@ -247,27 +250,30 @@ bookmarked or shared, and the dashboard's tiles open it pre-filtered
 
 | Control | URL | Notes |
 |---|---|---|
-| Tabs: Active · Pipeline (awaiting approval) · Closed (benefits tracking) · Cancelled | `tab` | With counts; switching tab clears the health filter |
+| Tabs: Active · Pipeline (not started yet) · Closed (benefits tracking) · Cancelled | `tab` | With counts; switching tab clears the health filter |
 | Search by name, ID or owner | `q` | Applied after a 300 ms pause; replaces the history entry instead of adding one per keystroke |
 | Pillar (the plan's own top-level label) | `elementId` | Includes everything under the pillar |
 | Department | `departmentId` | From `GET /departments` |
 | Health chips: All · Delayed · At risk · On track (· Unknown when any) | `health` | Counts within the current tab; press again to clear |
+| **Only those to be reviewed** (toggle, right of the chips) | `review=pending` | Keeps the tab and other filters |
 | Sort: health then due date · due date · latest due · furthest behind · ID | `sort` | |
 | Previous / Next, "Page 1 of 4" | `page` | Any other change returns to page 1 |
 
-Each row: ID, initiative (links to its page) with pillar and a "Restricted" mark for
-sensitive ones, owner and sponsor, due date (and a later forecast in red), execution bar
+Each row: ID, initiative (links to its page) with pillar, a **To be reviewed** (amber) or
+**Reviewed** (green, who and when on hover) marker, and a "Restricted" mark for sensitive
+ones, owner and sponsor, due date (and a later forecast in red), execution bar
 with the planned tick and "−9 pp vs plan", health (and "Overridden"), impact summary or
 "% of target" or "Not yet measurable", and last update ("overdue" in red). The table scrolls
 sideways on narrow screens. Loading shows skeleton rows; no matches offers **Clear filters**.
 
 **Export to Excel** downloads exactly the current view — every page, same filters, order
 and visibility (chapter 13.2.1) — with the same sign-in handling as other calls.
-**Propose initiative** is shown to the roles allowed to propose; after proposing, the
-register opens on the Pipeline tab with a confirmation ("REV-009 · … was submitted to the
-Strategy Office for approval").
+**Add initiative** is shown to the roles allowed to add one; afterwards the register opens
+on the Pipeline tab with a confirmation ("REV-009 · … was added. It shows as to be reviewed
+until the Strategy Office reviews it; its owner can plan and start it meanwhile." — or
+simply "was added" when a reviewer added it).
 
-### Propose initiative (`/initiatives/new`)
+### Add initiative (`/initiatives/new`)
 
 One page in four numbered sections, validated with the contract's `createInitiativeSchema`
 (the server's own rules), with a "What happens next" panel:
@@ -281,7 +287,8 @@ One page in four numbered sections, validated with the contract's `createInitiat
 4. **Baseline and budget** — start, end and budget in the organisation's currency; locked
    at activation, changed afterwards only through a change request.
 
-**Save draft** or **Submit proposal**. Blank optional fields are sent as "not given",
+One button, **Add initiative**: it is saved as not started yet, with no approval step.
+Blank optional fields are sent as "not given",
 never as empty text. Errors from the server land on their fields (e.g. a code already
 taken appears under Code).
 
@@ -295,12 +302,15 @@ Downshift's accessible combobox, and reused wherever someone is assigned.
 From `GET /initiatives/:id` (chapter 13.3). The open tab is in the URL (`?tab=risks`).
 
 - **Header:** breadcrumb, title, chips (health — "· overridden" when an override applies;
-  status instead of health before activation; priority; pillar; "Contributes to O2.1 ·
-  O1.1"; Restricted), and **Change status** with the moves the server allows the caller.
+  status instead of health before activation; **To be reviewed** / **Reviewed**; priority;
+  pillar; "Contributes to O2.1 · O1.1"; Restricted), **Mark as reviewed** for the Strategy
+  Office, administrators and the MD/CEO while it is to be reviewed, and **Change status**
+  with the moves the server allows the caller (the owner and sponsor see **Start
+  delivery**).
 - **Facts:** owner, sponsor, benefits owner (job titles; names on hover), baseline dates,
   budget ("₦500m · 58% spent"), last verified update; a later forecast end is flagged.
-- **Notices:** update overdue, awaiting approval, approved and ready to plan, on hold,
-  closed or cancelled.
+- **Notices:** update overdue; **not started yet** (what is needed before its owner or
+  sponsor starts delivery — no approval is needed); on hold, closed or cancelled.
 - **Overview:** execution (verified vs planned with the tick, pp behind) and strategic impact
   cards; **Why this status?** — each rule's result, the calculated result and the
   management override (who, when, expiry), with **Override** / **Remove override** for

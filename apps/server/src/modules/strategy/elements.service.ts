@@ -59,6 +59,7 @@ const linksInclude = {
         code: true,
         title: true,
         status: true,
+        reviewedAt: true,
         isSensitive: true,
         ownerId: true,
         sponsorId: true,
@@ -82,6 +83,7 @@ interface LinkRow {
     code: string;
     title: string;
     status: InitiativeStatus;
+    reviewedAt: Date | null;
     isSensitive: boolean;
     ownerId: string | null;
     sponsorId: string | null;
@@ -106,6 +108,7 @@ function splitLinks(viewer: AuthContext, links: LinkRow[]) {
       code: link.initiative.code,
       title: link.initiative.title,
       status: link.initiative.status,
+      toReview: link.initiative.reviewedAt === null,
       health:
         link.initiative.healthOverride ?? link.initiative.calculatedHealth,
       verifiedProgress: toNumber(link.initiative.verifiedProgress),
@@ -124,6 +127,7 @@ function splitLinks(viewer: AuthContext, links: LinkRow[]) {
         code: link.initiative.code,
         title: link.initiative.title,
         status: link.initiative.status,
+        toReview: link.initiative.reviewedAt === null,
         isPrimary: link.isPrimary,
       })),
   };

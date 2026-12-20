@@ -2,8 +2,9 @@ import type { InitiativeStatus } from '@sims/contracts';
 
 export const STATUS_LABELS: Record<InitiativeStatus, string> = {
   DRAFT: 'Draft',
-  PROPOSED: 'Awaiting approval',
-  APPROVED: 'Approved',
+  // From before initiatives needed no approval (ADR-038).
+  PROPOSED: 'Proposed',
+  APPROVED: 'Ready to start',
   ACTIVE: 'Active',
   ON_HOLD: 'On hold',
   CLOSED: 'Closed',
@@ -23,7 +24,7 @@ export function moveLabel(
     case 'APPROVED':
       return 'Approve';
     case 'ACTIVE':
-      return from === 'ON_HOLD' ? 'Resume' : 'Activate';
+      return from === 'ON_HOLD' ? 'Resume' : 'Start delivery';
     case 'ON_HOLD':
       return 'Put on hold';
     case 'CLOSED':

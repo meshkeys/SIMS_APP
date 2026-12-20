@@ -577,6 +577,11 @@ async function writeDemo(
         baselineStart: delivery.start,
         activatedAt:
           status === 'ACTIVE' || status === 'CLOSED' ? delivery.start : null,
+        // No approval step: work already under way was reviewed when it
+        // started; of the drafts, the first two are reviewed (ADR-038).
+        ...(status !== 'DRAFT' || ['REV-009', 'DIG-015'].includes(spec.code)
+          ? { reviewedAt: delivery.start, reviewedById: member.strategyHead }
+          : {}),
         baselineEnd: date(spec.end),
         baselineBudget: budget,
         spentToDate: Math.round(budget * spentPct),

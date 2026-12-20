@@ -57,6 +57,17 @@ function renderInitiative(
         });
       },
       'GET /api/v1/change-requests': () => json(200, CHANGE_REQUESTS),
+      [`POST /api/v1/initiatives/${DIG_004_ID}/review`]: () => {
+        sent.push({ route: 'review', body: null });
+        return json(200, {
+          ...DIG_004,
+          review: {
+            reviewedAt: '2026-10-20T09:00:00.000Z',
+            reviewedBy: null,
+          },
+          can: { ...DIG_004.can, review: false },
+        });
+      },
     },
   });
   return { ...api, sent, ...render(<App />), user: userEvent.setup() };
@@ -65,6 +76,7 @@ function renderInitiative(
 /** What someone unrelated to the initiative may do: nothing. */
 const READ_ONLY: InitiativeDetail['can'] = {
   changeStatus: [],
+  review: false,
   override: false,
   edit: false,
   requestChange: false,
@@ -199,12 +211,39 @@ describe('Initiative detail', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Change status' }),
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Activate' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Start delivery' }),
+    );
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Start delivery' }),
+    );
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Add at least one weighted milestone before activating.',
     );
+  });
+
+  it('shows an initiative to be reviewed, and marks it reviewed', async () => {
+    const { user, sent } = renderInitiative({
+      detail: {
+        ...DIG_004,
+        review: null,
+        can: { ...DIG_004.can, review: true },
+      },
+    });
+    const summary = within(
+      await screen.findByRole('list', { name: 'Summary' }),
+    );
+    expect(summary.getByText('To be reviewed')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Mark as reviewed' }));
+    await waitFor(() =>
+      expect(sent).toContainEqual({ route: 'review', body: null }),
+    );
+    expect(await summary.findByText('Reviewed')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Mark as reviewed' }),
+    ).toBeNull();
   });
 
   it('sets and removes a health override', async () => {

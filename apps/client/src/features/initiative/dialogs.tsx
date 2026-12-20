@@ -20,9 +20,8 @@ import { moveLabel } from './labels';
 import { useApplyDetail } from './use-apply-detail';
 
 const CONSEQUENCES: Partial<Record<InitiativeStatus, string>> = {
-  APPROVED: 'It can then be planned in detail and activated.',
   ACTIVE:
-    'Its baseline locks: later changes need an approved change request. Monthly reporting starts.',
+    'Its baseline locks: later changes need an approved change request. Monthly reporting and health start.',
   ON_HOLD:
     'Reporting pauses and it stops counting towards pillar scores until it resumes.',
   CLOSED: 'Delivery ends; benefits continue to be tracked.',

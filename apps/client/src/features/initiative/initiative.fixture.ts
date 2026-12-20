@@ -42,6 +42,7 @@ export const DIG_004: InitiativeDetail = {
   businessCase: 'Fee income from digital wealth customers.',
   scope: null,
   status: 'ACTIVE',
+  review: { reviewedAt: '2026-01-12T10:00:00.000Z', reviewedBy: null },
   priority: 1,
   isSensitive: false,
   plan: { id: id(1), name: 'FY2024–2026 Strategic Plan' },
@@ -221,6 +222,7 @@ export const DIG_004: InitiativeDetail = {
   ],
   can: {
     changeStatus: ['ON_HOLD', 'CLOSED', 'CANCELLED'],
+    review: false,
     override: true,
     edit: true,
     requestChange: true,
