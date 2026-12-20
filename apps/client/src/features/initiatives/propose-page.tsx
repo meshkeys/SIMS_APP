@@ -12,6 +12,7 @@ import {
   type FieldPath,
   FormProvider,
   useForm,
+  useWatch,
 } from 'react-hook-form';
 import type { z } from 'zod';
 import { useSession } from '@/auth/use-auth';
@@ -21,6 +22,7 @@ import { Card, CardBody } from '@/components/ui/card';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { PeoplePicker } from '@/components/ui/people-picker';
+import { inviteeValue, splitPerson } from '@/lib/assignee';
 import { ObjectivesEditor } from './objectives-editor';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
@@ -107,6 +109,7 @@ function ProposeForm({
         { elementId: objectiveId ?? '', weight: 100, isPrimary: true },
       ],
       ownerId: null,
+      ownerInvitationId: null,
       sponsorId: null,
       benefitsOwnerId: null,
       departmentId: null,
@@ -122,8 +125,10 @@ function ProposeForm({
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors },
   } = methods;
+  const ownerInvitationId = useWatch({ control, name: 'ownerInvitationId' });
 
   const create = useApiMutation('createInitiative', {
     onSuccess: async (initiative) => {
@@ -298,14 +303,27 @@ function ProposeForm({
                   render={({ field, fieldState }) => (
                     <PeoplePicker
                       label="Owner"
-                      hint={
+                      includeInvited
+                      hint={`${
                         isOffice
                           ? 'Accountable for delivery. Can be assigned later.'
                           : 'Leave empty to own it yourself.'
+                      } Someone invited but not joined yet is emailed and owns it once they join.`}
+                      value={
+                        field.value ??
+                        (ownerInvitationId
+                          ? inviteeValue(ownerInvitationId)
+                          : null)
                       }
-                      value={field.value ?? null}
-                      onChange={field.onChange}
-                      error={fieldState.error?.message}
+                      onChange={(value) => {
+                        const person = splitPerson(value);
+                        field.onChange(person.memberId);
+                        setValue('ownerInvitationId', person.invitationId);
+                      }}
+                      error={
+                        fieldState.error?.message ??
+                        errors.ownerInvitationId?.message
+                      }
                     />
                   )}
                 />

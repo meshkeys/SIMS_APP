@@ -95,7 +95,10 @@ function AcceptForm({
 }) {
   const { session, startSession } = useAuth();
   const navigate = useNavigate();
-  const [name, setName] = useState('');
+  // Pre-filled with the name the inviter typed; theirs to correct.
+  const [name, setName] = useState(invitation.name ?? '');
+  const waiting = invitation.waitingWork;
+  const hasWork = waiting.tasks + waiting.initiatives > 0;
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -127,7 +130,8 @@ function AcceptForm({
           },
         }),
       );
-      await navigate({ to: '/' });
+      // Work given to them while invited is theirs now: show it first.
+      await navigate({ to: hasWork ? '/my-work' : '/' });
     } catch (error) {
       if (error instanceof ApiError && LINK_PROBLEMS[error.code]) {
         setLinkProblem(error.code);
@@ -186,6 +190,21 @@ function AcceptForm({
           <dd className="text-ink">{expires}</dd>
         </div>
       </dl>
+
+      {hasWork && (
+        <Alert tone="info" className="mt-4">
+          Work is waiting for you:{' '}
+          {[
+            waiting.initiatives > 0 &&
+              `${waiting.initiatives} ${waiting.initiatives === 1 ? 'initiative' : 'initiatives'} to own`,
+            waiting.tasks > 0 &&
+              `${waiting.tasks} ${waiting.tasks === 1 ? 'task' : 'tasks'}`,
+          ]
+            .filter(Boolean)
+            .join(' and ')}
+          . Joining accepts it; you will find it under My work.
+        </Alert>
+      )}
 
       {signedInElsewhere && (
         <Alert tone="info" className="mt-4">

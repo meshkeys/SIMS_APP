@@ -25,6 +25,7 @@ import { hasAnyRole } from '@/lib/access';
 import { download } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/errors';
 import { useApiQuery } from '@/lib/api/query';
+import { inviteeNote } from '@/lib/assignee';
 import { saveFile } from '@/lib/save-file';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/auth/use-auth';
@@ -515,7 +516,11 @@ function Row({ item }: { item: RegisterItem }) {
       </th>
       <td className={cn(td, 'max-w-44')}>
         <span className="block text-ink">
-          {item.owner?.jobTitle ?? item.owner?.name ?? 'No owner'}
+          {item.owner
+            ? (item.owner.jobTitle ?? item.owner.name)
+            : item.ownerInvitee
+              ? inviteeNote(item.ownerInvitee)
+              : 'No owner'}
         </span>
         <span className="block text-xs text-ink-muted">
           {item.sponsor?.jobTitle ?? item.sponsor?.name ?? 'No sponsor'}

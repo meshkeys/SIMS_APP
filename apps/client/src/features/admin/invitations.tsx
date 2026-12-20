@@ -29,6 +29,7 @@ export function InviteDialog({
   onSent: (notice: Notice) => void;
 }) {
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [roles, setRoles] = useState<Role[]>([]);
   const [jobTitle, setJobTitle] = useState('');
   const [departmentId, setDepartmentId] = useState('');
@@ -67,6 +68,7 @@ export function InviteDialog({
     invite.mutate({
       body: {
         email: email.trim(),
+        name: name.trim().length >= 2 ? name.trim() : undefined,
         roles,
         jobTitle: jobTitle.trim() || undefined,
         departmentId: departmentId || undefined,
@@ -107,6 +109,21 @@ export function InviteDialog({
               autoComplete="off"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label="Name"
+          hint="Optional. Shown on work you give them before they join."
+          error={fieldErrors.name}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              autoComplete="off"
+              value={name}
+              maxLength={120}
+              onChange={(e) => setName(e.target.value)}
             />
           )}
         </Field>
@@ -223,7 +240,9 @@ function InvitationRow({
     <li className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">
-          {invitation.email}
+          {invitation.name
+            ? `${invitation.name} · ${invitation.email}`
+            : invitation.email}
           {expired && <Badge tone="warning">Expired</Badge>}
         </p>
         <p className="text-xs text-ink-muted">

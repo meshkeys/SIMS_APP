@@ -78,6 +78,7 @@ export const membersPage = (items: MemberAdmin[]): MemberAdminPage => ({
 export const INVITATION: InvitationView = {
   id: id(31),
   email: 'new.hire@meridian.example',
+  name: null,
   roles: ['TASK_OWNER'],
   jobTitle: null,
   departmentId: null,

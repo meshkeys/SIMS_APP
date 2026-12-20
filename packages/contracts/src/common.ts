@@ -58,6 +58,19 @@ export const personRefSchema = z.object({
 });
 export type PersonRef = z.infer<typeof personRefSchema>;
 
+/**
+ * Someone invited who has not joined yet, holding work until they do
+ * (ADR-040). `expired`: the invitation lapsed; re-invite them to keep it.
+ */
+export const inviteeRefSchema = z.object({
+  invitationId: z.uuid(),
+  /** As the inviter typed it; null when only the email was given. */
+  name: z.string().nullable(),
+  email: z.string(),
+  expired: z.boolean(),
+});
+export type InviteeRef = z.infer<typeof inviteeRefSchema>;
+
 /** A pillar, objective or other strategy element, by name. */
 export const elementRefSchema = z.object({
   id: z.uuid(),

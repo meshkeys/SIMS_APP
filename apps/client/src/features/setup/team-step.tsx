@@ -94,6 +94,7 @@ function InviteForm({
   onNotice: (notice: Notice) => void;
 }) {
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [roles, setRoles] = useState<Role[]>(SUGGESTED);
   const [tried, setTried] = useState(false);
   const queryClient = useQueryClient();
@@ -104,6 +105,7 @@ function InviteForm({
         queryClient.invalidateQueries({ queryKey: apiKey('getOnboarding') }),
       ]);
       setEmail('');
+      setName('');
       setTried(false);
       onNotice(
         sent.emailDelivered
@@ -132,7 +134,13 @@ function InviteForm({
     event.preventDefault();
     setTried(true);
     if (!email.trim() || roles.length === 0) return;
-    invite.mutate({ body: { email: email.trim(), roles } });
+    invite.mutate({
+      body: {
+        email: email.trim(),
+        name: name.trim().length >= 2 ? name.trim() : undefined,
+        roles,
+      },
+    });
   };
 
   return (
@@ -153,6 +161,21 @@ function InviteForm({
                 autoComplete="off"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            label="Name"
+            hint="Optional. Shown on work you give them before they join."
+            error={fieldErrors.name}
+          >
+            {(control) => (
+              <Input
+                {...control}
+                autoComplete="off"
+                value={name}
+                maxLength={120}
+                onChange={(e) => setName(e.target.value)}
               />
             )}
           </Field>

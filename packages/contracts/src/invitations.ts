@@ -9,6 +9,8 @@ import { Role } from './enums.js';
 
 export const createInvitationSchema = z.object({
   email: emailSchema,
+  /** Shown on work given to them before they join (they confirm it on joining). */
+  name: z.string().trim().min(2).max(120).optional(),
   roles: z
     .array(z.enum(Role))
     .min(1, 'Choose at least one role')
@@ -51,6 +53,7 @@ export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
 export const invitationViewSchema = z.object({
   id: z.uuid(),
   email: z.string(),
+  name: z.string().nullable(),
   roles: z.array(z.enum(Role)),
   jobTitle: z.string().nullable(),
   departmentId: z.uuid().nullable(),
@@ -76,6 +79,13 @@ export const invitationPreviewSchema = z.object({
   roles: z.array(z.enum(Role)),
   jobTitle: z.string().nullable(),
   invitedByName: z.string(),
+  /** The name the inviter typed, to pre-fill the sign-up form. */
+  name: z.string().nullable(),
+  /** Work waiting for them, handed over when they join (ADR-040). */
+  waitingWork: z.object({
+    tasks: z.int().min(0),
+    initiatives: z.int().min(0),
+  }),
   expiresAt: isoDateTime,
   /** true → ask for the existing password; false → ask for a name and new password. */
   accountExists: z.boolean(),

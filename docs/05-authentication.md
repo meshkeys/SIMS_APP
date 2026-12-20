@@ -145,11 +145,11 @@ People join an organisation by invitation.
 
 | Method & path | Auth | Purpose |
 |---|---|---|
-| `POST /api/v1/invitations` | System Admin or Strategy Office | Invite by email with roles (optional job title, department) |
+| `POST /api/v1/invitations` | System Admin or Strategy Office | Invite by email with roles (optional name, job title, department) |
 | `GET /api/v1/invitations` | System Admin or Strategy Office | Recent invitations, newest first, with status (`PENDING`, `ACCEPTED`, `REVOKED`, `EXPIRED`) |
 | `POST /api/v1/invitations/:id/resend` | System Admin or Strategy Office | New link, new 7-day expiry; the old link stops working |
 | `DELETE /api/v1/invitations/:id` | System Admin or Strategy Office | Revoke |
-| `POST /api/v1/invitations/lookup` | public, strict rate limit | What the accept page shows; `accountExists` tells it which form to display |
+| `POST /api/v1/invitations/lookup` | public, strict rate limit | What the accept page shows; `accountExists` tells it which form to display; `name` pre-fills the form; `waitingWork` counts the tasks and initiatives given to them |
 | `POST /api/v1/invitations/accept` | public, strict rate limit | Join and sign in (same response as sign-in) |
 
 **Rules**
@@ -157,7 +157,15 @@ People join an organisation by invitation.
 - The link contains a 256-bit one-time token; only its SHA-256 hash is stored. Tokens are
   sent in request bodies, never URLs, so they stay out of access logs. Links expire after
   7 days and work once (claimed atomically).
-- Re-inviting an address replaces its pending invitation.
+- Re-inviting an address replaces its pending invitation; work given to the earlier one
+  (tasks, initiatives to own) moves to the new one. Revoking frees that work.
+- **Work for people not joined yet** (ADR-040): a task's assignee or an initiative's owner
+  can be someone invited. They get a **work request** email ("Hassan Danjuma has given you
+  a task in …": the task, its initiative and due date, or the initiative to own) with a
+  fresh link (the invitation's token is renewed, with another 7 days; earlier links stop
+  working). **Joining is accepting:** on accept, everything waiting moves to the new
+  membership in the same transaction (audit `INVITATION_ACCEPTED` records `handedOver`;
+  `WORK_REQUESTED` records each request).
 - Only a System Admin can grant `SYSTEM_ADMIN` (`CANNOT_GRANT_ROLE`), preventing privilege
   escalation by other inviters.
 - Seat limit: active members plus pending invitations may not exceed the subscription's

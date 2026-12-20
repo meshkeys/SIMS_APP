@@ -752,3 +752,30 @@ people typed themselves are kept.
 **Consequences.** Each pillar shows and is coded on its own, and objectives are numbered
 under the right pillar. A workspace that really called its pillars by a long four-word name
 is reset to "Strategic pillar" and can rename it again.
+
+## ADR-040 — Work can be given to people invited who have not joined yet
+
+**Status:** Accepted · 2026-12-20
+
+**Context.** Heads of unit plan the work as soon as set-up ends, while many of the people
+who will do it have only just been invited. Only members could be given tasks, so the plan
+had gaps ("no owner yet") until everyone joined, and nobody told the invitee what was
+expected of them.
+
+**Decision.** A task (`assigneeInvitationId`) and an initiative (`ownerInvitationId`) can
+wait on a pending invitation instead of a member; a check constraint allows one or the
+other, never both. Pickers list people invited after members (`GET /members/invited`). When
+work is given, SIMS emails a **work request**: who gave what (the task with its initiative
+and due date, or the initiative to own) and a **Join and accept** button. The link is the
+invitation's, renewed for another 7 days (earlier links stop working, as with resend).
+**Joining is accepting**: on accept, the work moves to the new membership in the same
+transaction and the person lands on a new **My work** page (`GET /me/work`). Re-inviting
+moves waiting work to the new invitation; revoking frees it. Invitations gain an optional
+`name`, shown on the work and pre-filled when they join. Migration
+`20261224090000_work_for_invitees`.
+
+**Consequences.** Plans are complete from day one, and the invitation itself explains why
+the person is joining. There is no separate accept or decline step for each piece of work:
+someone who does not want a task says so to whoever gave it, who reassigns it. Owners-to-be
+do not count as owners for starting delivery, so an initiative starts only once its owner
+has joined. An expired invitation keeps its work, flagged, until they are invited again.

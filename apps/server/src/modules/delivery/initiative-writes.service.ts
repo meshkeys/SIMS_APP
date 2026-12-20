@@ -28,7 +28,11 @@ import {
   type TenantTransactionClient,
 } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
-import { assertActiveMembers } from '../people/person.js';
+import { WorkRequestsService } from '../invitations/work-requests.service.js';
+import {
+  assertActiveMembers,
+  assertPendingInvitations,
+} from '../people/person.js';
 import { PlansService } from '../strategy/plans.service.js';
 import { HealthRecalculationService } from './health-recalculation.service.js';
 import { InitiativesService } from './initiatives.service.js';
@@ -56,8 +60,32 @@ export class InitiativeWritesService {
     private readonly plans: PlansService,
     private readonly initiatives: InitiativesService,
     private readonly recalculation: HealthRecalculationService,
+    private readonly workRequests: WorkRequestsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
+
+  /**
+   * Emails someone invited, not joined yet, that an initiative is theirs to
+   * own once they join (ADR-040). After the write has committed.
+   */
+  private async requestOwnership(caller: AuthContext, id: string) {
+    const initiative = await this.db.client.initiative.findUnique({
+      where: { id },
+      select: {
+        code: true,
+        title: true,
+        baselineEnd: true,
+        ownerInvitationId: true,
+      },
+    });
+    if (!initiative?.ownerInvitationId) return;
+    await this.workRequests.send(caller, initiative.ownerInvitationId, {
+      kind: 'INITIATIVE',
+      code: initiative.code,
+      title: initiative.title,
+      dueDate: initiative.baselineEnd,
+    });
+  }
 
   /**
    * Proposes (or, for the Strategy Office, drafts) an initiative. A proposer
@@ -72,7 +100,10 @@ export class InitiativeWritesService {
     const isOffice =
       caller.roles.includes('STRATEGY_OFFICE') ||
       caller.roles.includes('SYSTEM_ADMIN');
-    const ownerId = input.ownerId ?? (isOffice ? null : caller.membershipId);
+    // Someone invited can be named owner-to-be; they own it on joining.
+    const ownerId =
+      input.ownerId ??
+      (isOffice || input.ownerInvitationId ? null : caller.membershipId);
     // No approval step: what a reviewer adds is reviewed as it is added;
     // anyone else's shows "to be reviewed" while the work goes ahead.
     const reviewed = isReviewer(caller);
@@ -85,6 +116,9 @@ export class InitiativeWritesService {
           ownerId,
           sponsorId: input.sponsorId,
           benefitsOwnerId: input.benefitsOwnerId,
+        });
+        await assertPendingInvitations(tx, {
+          ownerInvitationId: input.ownerInvitationId,
         });
         await assertDepartmentExists(tx, input.departmentId);
 
@@ -102,6 +136,7 @@ export class InitiativeWritesService {
             businessCase: input.businessCase ?? null,
             scope: input.scope ?? null,
             ownerId,
+            ownerInvitationId: input.ownerInvitationId,
             sponsorId: input.sponsorId,
             benefitsOwnerId: input.benefitsOwnerId,
             departmentId: input.departmentId,
@@ -149,6 +184,7 @@ export class InitiativeWritesService {
       }
       throw error;
     }
+    if (input.ownerInvitationId) await this.requestOwnership(caller, id);
     return this.initiatives.detail(caller, id);
   }
 
@@ -157,6 +193,7 @@ export class InitiativeWritesService {
     id: string,
     input: UpdateInitiativeInput,
   ): Promise<InitiativeDetail> {
+    let requested = false;
     await this.db.transaction(async (tx) => {
       const { initiative, relation } = await loadForWrite(tx, caller, id);
       const changed = Object.keys(input);
@@ -194,13 +231,22 @@ export class InitiativeWritesService {
         sponsorId: input.sponsorId,
         benefitsOwnerId: input.benefitsOwnerId,
       });
+      await assertPendingInvitations(tx, {
+        ownerInvitationId: input.ownerInvitationId,
+      });
       await assertDepartmentExists(tx, input.departmentId);
 
       const before = await tx.initiative.findUniqueOrThrow({ where: { id } });
+      requested =
+        Boolean(input.ownerInvitationId) &&
+        input.ownerInvitationId !== before.ownerInvitationId;
       await tx.initiative.update({
         where: { id },
         data: {
           ...input,
+          // A member or someone invited, never both.
+          ...(input.ownerId ? { ownerInvitationId: null } : {}),
+          ...(input.ownerInvitationId ? { ownerId: null } : {}),
           baselineStart: toDate(input.baselineStart),
           baselineEnd: toDate(input.baselineEnd),
           forecastEnd: toDate(input.forecastEnd),
@@ -223,6 +269,7 @@ export class InitiativeWritesService {
       });
       await this.recalculation.recalculateIn(tx, [id]);
     });
+    if (requested) await this.requestOwnership(caller, id);
     return this.initiatives.detail(caller, id);
   }
 

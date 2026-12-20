@@ -281,10 +281,65 @@ describe('Plan', () => {
         body: {
           title: 'Draft the product terms',
           assigneeId: ME,
+          assigneeInvitationId: null,
           dueDate: '2027-02-15',
         },
       },
     ]);
+  });
+
+  it('gives a task to someone invited who has not joined yet', async () => {
+    const withMilestone: InitiativeDetail = {
+      ...DRAFT,
+      milestones: [{ ...DIG_004.milestones[0]!, id: IDS.o21, tasks: [] }],
+    };
+    const invitationId = '0192a1b2-c3d4-7e5f-8a9b-000000000777';
+    const { user, sent } = renderPlan('/plan?tab=tasks', {
+      initiatives: [withMilestone],
+      routes: {
+        'GET /api/v1/members/invited': () =>
+          json(200, [
+            {
+              invitationId,
+              name: 'Ngozi Eze',
+              email: 'ngozi@meridian.example',
+              jobTitle: null,
+              roles: ['TASK_OWNER'],
+            },
+          ]),
+        [`POST /api/v1/milestones/${IDS.o21}/tasks`]: (init) => {
+          sent.push({ route: 'task', body: body(init) });
+          return json(201, withMilestone);
+        },
+      },
+    });
+
+    const card = within(
+      await screen.findByRole('region', { name: /Launch fee products/ }),
+    );
+    expect(
+      screen.getByText(/People you have invited who have not joined yet/),
+    ).toBeVisible();
+    await user.type(
+      card.getByRole('textbox', { name: 'New task for Launch fee products' }),
+      'Map the customer journey',
+    );
+    await user.selectOptions(
+      card.getByRole('combobox', { name: 'Owner of the new task' }),
+      await card.findByRole('option', { name: 'Ngozi Eze (invited)' }),
+    );
+    await user.click(card.getByRole('button', { name: 'Add task' }));
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({
+      route: 'task',
+      body: {
+        title: 'Map the customer journey',
+        assigneeId: null,
+        assigneeInvitationId: invitationId,
+        dueDate: null,
+      },
+    });
   });
 
   it('shows heads of unit only the initiatives they own or sponsor in tasks', async () => {

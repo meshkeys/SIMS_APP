@@ -166,6 +166,15 @@ const dashboardRoute = createRoute({
   ),
 });
 
+const myWorkRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/my-work',
+  component: lazyRouteComponent(
+    () => import('@/features/my-work/my-work-page'),
+    'MyWorkPage',
+  ),
+});
+
 const myUpdatesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/my-updates',
@@ -355,6 +364,7 @@ const routeTree = rootRoute.addChildren([
     kpiActualsRoute,
     risksRoute,
     reportsRoute,
+    myWorkRoute,
     myUpdatesRoute,
     reviewsRoute,
     adminRoute,

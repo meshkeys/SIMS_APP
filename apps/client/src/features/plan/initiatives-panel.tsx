@@ -9,6 +9,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { request } from '@/lib/api/client';
 import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
+import { inviteeNote } from '@/lib/assignee';
 import { STATUS_LABELS } from '../initiative/labels';
 import { ReviewBadge } from '../initiative/review-badge';
 import { CustomFieldsCard } from '../setup/custom-fields-card';
@@ -102,7 +103,12 @@ export function InitiativesPanel({
                         title: i.title,
                         editable: editor || (mine && draft),
                         removable: draft,
-                        note: [STATUS_LABELS[i.status], ownerNote(i.owner, me)]
+                        note: [
+                          STATUS_LABELS[i.status],
+                          i.ownerInvitee
+                            ? `Owner: ${inviteeNote(i.ownerInvitee)}`
+                            : ownerNote(i.owner, me),
+                        ]
                           .filter(Boolean)
                           .join(' · '),
                         badge: <ReviewBadge review={i.review} />,

@@ -1,5 +1,6 @@
 import {
   type InitiativeDetail,
+  type InviteeRef,
   type Member,
   STRATEGY_EDITOR_ROLES,
 } from '@sims/contracts';
@@ -16,6 +17,12 @@ import { hasAnyRole } from '@/lib/access';
 import { request } from '@/lib/api/client';
 import { ApiError, errorMessage } from '@/lib/api/errors';
 import { useApiQuery } from '@/lib/api/query';
+import {
+  inviteeName,
+  inviteeValue,
+  personValue,
+  splitPerson,
+} from '@/lib/assignee';
 import type { SaveTracker } from './save-tracker';
 import type { PlanItems } from './use-plan-items';
 
@@ -46,6 +53,8 @@ export function TasksPanel({
   const editor = hasAnyRole(session, STRATEGY_EDITOR_ROLES);
   const me = session.membership.id;
   const members = useApiQuery('listMembers', { query: { pageSize: 50 } });
+  // People invited who have not joined yet can be given tasks too (ADR-040).
+  const invitees = useApiQuery('listInvitees', { query: {} });
   const canManage = (i: InitiativeDetail) =>
     editor || i.owner?.membershipId === me || i.sponsor?.membershipId === me;
   const shown = items.initiatives.filter(
@@ -63,7 +72,10 @@ export function TasksPanel({
     );
   }
 
-  const people = members.data?.items ?? [];
+  const people: People = {
+    members: members.data?.items ?? [],
+    invitees: invitees.data ?? [],
+  };
   return (
     <div className="flex flex-col gap-6">
       <Card>
@@ -73,8 +85,9 @@ export function TasksPanel({
         />
         <CardBody className="pt-0">
           <p className="text-sm text-ink-muted">
-            Only people who have joined can be given tasks. Anyone invited
-            appears in the owner list once they accept.
+            People you have invited who have not joined yet are in the owner
+            list too: they are emailed the task, and it is theirs once they
+            join.
           </p>
         </CardBody>
       </Card>
@@ -104,7 +117,7 @@ function InitiativeTasks({
 }: {
   initiative: InitiativeDetail;
   planEndDate: string;
-  people: Member[];
+  people: People;
   tracker: SaveTracker;
 }) {
   const tasks = initiative.milestones.flatMap((m) => m.tasks);
@@ -151,12 +164,19 @@ function InitiativeTasks({
   );
 }
 
+/** Who can be given a task: members, and people invited not joined yet. */
+interface People {
+  members: Member[];
+  invitees: { invitationId: string; name: string | null; email: string }[];
+}
+
 /** Owner and due date, side by side with the task name. */
 function OwnerAndDate({
   ids,
   name,
   people,
   assigneeId,
+  currentInvitee,
   dueDate,
   onAssignee,
   onDueDate,
@@ -164,13 +184,22 @@ function OwnerAndDate({
 }: {
   ids: string;
   name: string;
-  people: Member[];
+  people: People;
+  /** A membership id, `invitation:<id>`, or "" for nobody. */
   assigneeId: string;
+  /** Someone invited who holds the task now (kept listed if expired). */
+  currentInvitee?: InviteeRef | null;
   dueDate: string;
   onAssignee: (id: string) => void;
   onDueDate: (date: string) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 }) {
+  const invitees = people.invitees;
+  const expiredInvitee =
+    currentInvitee &&
+    !invitees.some((i) => i.invitationId === currentInvitee.invitationId)
+      ? currentInvitee
+      : null;
   return (
     <>
       <label htmlFor={`${ids}-owner`} className="sr-only">
@@ -183,11 +212,25 @@ function OwnerAndDate({
         onChange={(e) => onAssignee(e.target.value)}
       >
         <option value="">No owner yet</option>
-        {people.map((p) => (
+        {people.members.map((p) => (
           <option key={p.membershipId} value={p.membershipId}>
             {p.name}
           </option>
         ))}
+        {(invitees.length > 0 || expiredInvitee) && (
+          <optgroup label="Invited, not joined yet">
+            {invitees.map((i) => (
+              <option key={i.invitationId} value={inviteeValue(i.invitationId)}>
+                {inviteeName(i)} (invited)
+              </option>
+            ))}
+            {expiredInvitee && (
+              <option value={inviteeValue(expiredInvitee.invitationId)}>
+                {inviteeName(expiredInvitee)} (invitation expired)
+              </option>
+            )}
+          </optgroup>
+        )}
       </Select>
       <label htmlFor={`${ids}-due`} className="sr-only">
         Due date of {name}
@@ -210,7 +253,7 @@ function TaskRow({
   tracker,
 }: {
   task: Task;
-  people: Member[];
+  people: People;
   tracker: SaveTracker;
 }) {
   const ids = useId();
@@ -238,11 +281,12 @@ function TaskRow({
   const update = (body: {
     title?: string;
     assigneeId?: string | null;
+    assigneeInvitationId?: string | null;
     dueDate?: string | null;
   }) => save(() => request('updateTask', { params: { id: task.id }, body }));
 
   const missing = [
-    !task.assignee && 'no owner',
+    !task.assignee && !task.invitee && 'no owner',
     !task.dueDate && 'no due date',
   ].filter(Boolean);
 
@@ -274,9 +318,16 @@ function TaskRow({
           ids={ids}
           name={task.title}
           people={people}
-          assigneeId={task.assignee?.membershipId ?? ''}
+          assigneeId={personValue(task.assignee, task.invitee) ?? ''}
+          currentInvitee={task.invitee}
           dueDate={task.dueDate ?? ''}
-          onAssignee={(id) => void update({ assigneeId: id || null })}
+          onAssignee={(value) => {
+            const person = splitPerson(value);
+            void update({
+              assigneeId: person.memberId,
+              assigneeInvitationId: person.invitationId,
+            });
+          }}
           onDueDate={(date) => void update({ dueDate: date || null })}
         />
         <Button
@@ -293,6 +344,13 @@ function TaskRow({
       {missing.length > 0 && (
         <p className="text-xs text-warning">
           {task.title}: {missing.join(' and ')} yet.
+        </p>
+      )}
+      {task.invitee && (
+        <p className="text-xs text-ink-muted">
+          {task.invitee.expired
+            ? `${inviteeName(task.invitee)}'s invitation has expired: invite them again and the task follows.`
+            : `${inviteeName(task.invitee)} has been emailed this task and gets it on joining.`}
         </p>
       )}
       {error && (
@@ -312,7 +370,7 @@ function NewTask({
 }: {
   initiative: InitiativeDetail;
   planEndDate: string;
-  people: Member[];
+  people: People;
   tracker: SaveTracker;
 }) {
   const ids = useId();
@@ -349,7 +407,8 @@ function NewTask({
             params: { id: milestoneId },
             body: {
               title: title.trim(),
-              assigneeId: assigneeId || null,
+              assigneeId: splitPerson(assigneeId).memberId,
+              assigneeInvitationId: splitPerson(assigneeId).invitationId,
               dueDate: dueDate || null,
             },
           });

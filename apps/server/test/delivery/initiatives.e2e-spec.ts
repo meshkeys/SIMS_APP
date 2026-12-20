@@ -343,6 +343,7 @@ describe('Initiatives (e2e)', () => {
           'title',
           ...NARRATIVE,
           'ownerId',
+          'ownerInvitationId',
           'sponsorId',
           'benefitsOwnerId',
           'departmentId',

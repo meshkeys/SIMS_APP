@@ -8,6 +8,7 @@ import {
 import {
   elementRefSchema,
   initiativeRefSchema,
+  inviteeRefSchema,
   personRefSchema,
   problemSchema,
 } from './common.js';
@@ -23,6 +24,7 @@ import {
   dependencyViewSchema,
   healthReasonSchema,
   initiativeDetailSchema,
+  myWorkSchema,
   milestoneViewSchema,
   recalculationSummarySchema,
   registerItemSchema,
@@ -41,7 +43,12 @@ import {
   invitationViewSchema,
   sentInvitationSchema,
 } from './invitations.js';
-import { departmentSchema, memberPageSchema, memberSchema } from './people.js';
+import {
+  departmentSchema,
+  inviteeSchema,
+  memberPageSchema,
+  memberSchema,
+} from './people.js';
 import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
@@ -112,6 +119,7 @@ export const apiComponents = z.registry<{ id: string }>();
 const named: [string, z.ZodType][] = [
   ['Problem', problemSchema],
   ['PersonRef', personRefSchema],
+  ['InviteeRef', inviteeRefSchema],
   ['ElementRef', elementRefSchema],
   ['InitiativeRef', initiativeRefSchema],
   ['SessionView', sessionViewSchema],
@@ -122,6 +130,8 @@ const named: [string, z.ZodType][] = [
   ['SentInvitation', sentInvitationSchema],
   ['Member', memberSchema],
   ['MemberPage', memberPageSchema],
+  ['Invitee', inviteeSchema],
+  ['MyWork', myWorkSchema],
   ['Department', departmentSchema],
   ['InvitationPreview', invitationPreviewSchema],
   ['FrameworkTemplateView', frameworkTemplateViewSchema],

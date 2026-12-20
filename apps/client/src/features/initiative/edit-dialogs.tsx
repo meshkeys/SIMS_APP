@@ -14,6 +14,7 @@ import {
   type FieldPath,
   FormProvider,
   useForm,
+  useWatch,
 } from 'react-hook-form';
 import type { z } from 'zod';
 import { useSession } from '@/auth/use-auth';
@@ -22,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { PeoplePicker } from '@/components/ui/people-picker';
+import { inviteeValue, splitPerson } from '@/lib/assignee';
 import { errorMessage } from '@/lib/api/errors';
 import { useApiMutation, useApiQuery } from '@/lib/api/query';
 import { ObjectivesEditor } from '../initiatives/objectives-editor';
@@ -57,6 +59,7 @@ export function EditDetailsDialog({
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors, dirtyFields },
   } = useForm<DetailsInput, unknown, UpdateInitiativeInput>({
     resolver: zodResolver(updateInitiativeSchema),
@@ -66,6 +69,7 @@ export function EditDetailsDialog({
       businessCase: initiative.businessCase,
       scope: initiative.scope,
       ownerId: initiative.owner?.membershipId ?? null,
+      ownerInvitationId: initiative.ownerInvitee?.invitationId ?? null,
       sponsorId: initiative.sponsor?.membershipId ?? null,
       benefitsOwnerId: initiative.benefitsOwner?.membershipId ?? null,
       departmentId: initiative.department?.id ?? null,
@@ -78,6 +82,8 @@ export function EditDetailsDialog({
       spentToDate: initiative.budget.spent,
     },
   });
+
+  const ownerInvitationId = useWatch({ control, name: 'ownerInvitationId' });
 
   const save = useApiMutation('updateInitiative', {
     onSuccess: async (detail) => {
@@ -189,10 +195,25 @@ export function EditDetailsDialog({
               render={({ field, fieldState }) => (
                 <PeoplePicker
                   label="Owner"
-                  value={field.value ?? null}
+                  includeInvited
+                  hint="Someone invited but not joined yet is emailed and owns it once they join."
+                  value={
+                    field.value ??
+                    (ownerInvitationId ? inviteeValue(ownerInvitationId) : null)
+                  }
                   initialPerson={initiative.owner}
-                  onChange={field.onChange}
-                  error={fieldState.error?.message}
+                  initialInvitee={initiative.ownerInvitee}
+                  onChange={(value) => {
+                    const person = splitPerson(value);
+                    field.onChange(person.memberId);
+                    setValue('ownerInvitationId', person.invitationId, {
+                      shouldDirty: true,
+                    });
+                  }}
+                  error={
+                    fieldState.error?.message ??
+                    errors.ownerInvitationId?.message
+                  }
                 />
               )}
             />

@@ -2,6 +2,23 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-20 — Work for people invited, not joined yet; My work (slice 37)
+- **Give a task or an initiative to someone invited** who has not joined yet: owner and
+  assignee pickers list them after members ("Invited, not joined yet"), on the Plan page's
+  Tasks tab, the initiative's tasks, **Add initiative** and **Edit details**.
+- **Work request email:** "Hassan Danjuma has given you a task in Meridian…: the task, its
+  initiative and due date (or the initiative to own), with **Join and accept**. The link is
+  renewed for another 7 days.
+- **Joining is accepting:** the accept page pre-fills their name and says what is waiting;
+  on joining, the work becomes theirs and they land on the new **My work** page.
+- **My work** (sidebar): the initiatives you own and your open tasks, with a status picker.
+- Re-inviting carries the work to the new invitation; revoking frees it. Invite forms take
+  an optional **Name**. Owners-to-be show as "Name · invited, not joined yet".
+- **API:** `GET /members/invited`, `GET /me/work`; `assigneeInvitationId` on task writes,
+  `ownerInvitationId` on initiative writes; `invitee` / `ownerInvitee` in views; `name` on
+  invitations; `name` and `waitingWork` on the invitation lookup. Migration
+  `20261224090000_work_for_invitees` (ADR-040).
+
 ## 2026-12-20 — Pillars stand alone (fix)
 - **Set-up step 3 showed pillars as if under the first one** (codes O1, BGAD1, BGAD2): the
   pillar level had been named after a pillar ("Business Growth and Development") in an

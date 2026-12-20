@@ -10,6 +10,8 @@ access, manages departments and organisation settings, and reads the audit log.
 | Method & path | Who | Purpose |
 |---|---|---|
 | `GET /api/v1/members` | any member | People directory, by name, a page at a time |
+| `GET /api/v1/members/invited` | any member | People invited who have not joined yet, for owner and assignee pickers (19.2.1) |
+| `GET /api/v1/me/work` | any member | **My work**: open tasks assigned to me and initiatives I own (19.2.2) |
 | `GET /api/v1/departments` | any member | Every department, by name |
 | `GET /api/v1/admin/members` | Strategy Office, Admin | Members with roles, status and responsibilities |
 | `PATCH /api/v1/admin/members/:id` | Strategy Office, Admin | Roles, job title, department, manager |
@@ -31,6 +33,21 @@ name. Each entry has the membership id (what pickers send, e.g. as `ownerId`), n
 | `role` | Only people holding this role, e.g. `EXECUTIVE_SPONSOR` | — |
 | `departmentId` | Only people in this department | — |
 | `page`, `pageSize` | Paging; `pageSize` at most 50 | 1, 20 |
+
+### 19.2.1 People invited, not joined yet
+
+Pending, unexpired invitations, matched on name, email or job title (`q`), at most 20,
+by name: `invitationId`, `name` (as the inviter typed it, or null), `email`, `jobTitle`,
+`roles`. Pickers offer them after members; work given to them waits on the invitation and
+they are emailed about it (chapter 13.10, ADR-040).
+
+### 19.2.2 My work
+
+`tasks` — open tasks (not done) assigned to the caller on initiatives that are not closed
+or cancelled, soonest due first: id, title, status, due date, milestone, and the
+initiative (id, code, title). `initiatives` — those the caller owns that are not closed or
+cancelled: id, code, title, status, due date (forecast, else baseline end). New members
+land on this page when work was given to them while invited.
 
 ## 19.3 Departments
 

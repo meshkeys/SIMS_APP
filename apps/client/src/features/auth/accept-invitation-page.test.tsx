@@ -20,6 +20,8 @@ const PREVIEW: InvitationPreview = {
   roles: ['INITIATIVE_OWNER', 'TASK_OWNER'],
   jobTitle: 'Head, Payments',
   invitedByName: 'Amara Bello',
+  name: null,
+  waitingWork: { tasks: 0, initiatives: 0 },
   expiresAt: '2026-10-26T09:00:00.000Z',
   accountExists: false,
 };
@@ -79,6 +81,36 @@ describe('accepting an invitation', () => {
       name: 'Kemi Adebayo',
       password: 'payments-are-my-thing',
     });
+  });
+
+  it('says what work is waiting, pre-fills the name and opens My work', async () => {
+    const { user } = open({
+      'POST /api/v1/invitations/lookup': () =>
+        json(200, {
+          ...PREVIEW,
+          name: 'Kemi Adebayo',
+          waitingWork: { tasks: 2, initiatives: 1 },
+        }),
+      'POST /api/v1/invitations/accept': () => json(200, SESSION),
+      'GET /api/v1/me/work': () => json(200, { tasks: [], initiatives: [] }),
+    });
+
+    expect(
+      await screen.findByText(
+        /Work is waiting for you: 1 initiative to own and 2 tasks/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('textbox', { name: /Your name/ })).toHaveValue(
+      'Kemi Adebayo',
+    );
+    await user.type(
+      screen.getByLabelText(/Choose a password/),
+      'payments-are-my-thing',
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Create account and join' }),
+    );
+    await waitFor(() => expect(window.location.pathname).toBe('/my-work'));
   });
 
   it('asks someone who already uses SIMS for their password only', async () => {

@@ -1,6 +1,7 @@
-import type { PersonRef, Role } from '@sims/contracts';
+import type { InviteeRef, PersonRef, Role } from '@sims/contracts';
 import { useState } from 'react';
 import { useApiQuery } from '@/lib/api/query';
+import { inviteeName, inviteeValue } from '@/lib/assignee';
 import { useDebounced } from '@/lib/use-debounced';
 import { SearchPicker } from './search-picker';
 
@@ -17,12 +18,17 @@ export function PeoplePicker({
   error,
   required,
   initialPerson,
+  initialInvitee,
+  includeInvited = false,
   placeholder = 'Search by name or job title',
 }: {
   label: string;
-  /** The chosen membership id, or null. */
+  /**
+   * The chosen membership id, or null. With `includeInvited`, someone
+   * invited is `invitation:<id>` (see `splitPerson` in lib/assignee).
+   */
   value: string | null;
-  onChange: (membershipId: string | null) => void;
+  onChange: (value: string | null) => void;
   /** Only offer people holding this role (e.g. sponsors). */
   onlyRole?: Role;
   hint?: string;
@@ -30,6 +36,13 @@ export function PeoplePicker({
   required?: boolean;
   /** Who is assigned now, so an edit form shows them before any search. */
   initialPerson?: PersonRef | null;
+  /** Someone invited who holds it now, shown before any search. */
+  initialInvitee?: InviteeRef | null;
+  /**
+   * Also offer people invited who have not joined yet: the work waits for
+   * them and they are emailed about it (ADR-040).
+   */
+  includeInvited?: boolean;
   placeholder?: string;
 }) {
   const [text, setText] = useState('');
@@ -39,20 +52,39 @@ export function PeoplePicker({
     { query: { q: q || undefined, role: onlyRole, pageSize: 8 } },
     { placeholderData: (previous) => previous },
   );
+  const invitees = useApiQuery(
+    'listInvitees',
+    { query: { q: q || undefined } },
+    {
+      enabled: includeInvited && !onlyRole,
+      placeholderData: (previous) => previous,
+    },
+  );
+  const invited =
+    includeInvited && !onlyRole
+      ? (invitees.data ?? []).map((i) => ({
+          id: inviteeValue(i.invitationId),
+          label: inviteeName(i),
+          detail: `Invited, not joined yet · ${i.name ? i.email : (i.jobTitle ?? 'will be emailed')}`,
+        }))
+      : [];
   return (
     <SearchPicker
       label={label}
       value={value}
       onChange={onChange}
       onSearch={setText}
-      searching={members.isFetching}
-      items={(members.data?.items ?? []).map((m) => ({
-        id: m.membershipId,
-        label: m.name,
-        detail:
-          [m.jobTitle, m.department?.name].filter(Boolean).join(' · ') ||
-          m.email,
-      }))}
+      searching={members.isFetching || invitees.isFetching}
+      items={[
+        ...(members.data?.items ?? []).map((m) => ({
+          id: m.membershipId,
+          label: m.name,
+          detail:
+            [m.jobTitle, m.department?.name].filter(Boolean).join(' · ') ||
+            m.email,
+        })),
+        ...invited,
+      ]}
       initial={
         initialPerson
           ? {
@@ -60,7 +92,13 @@ export function PeoplePicker({
               label: initialPerson.name,
               detail: initialPerson.jobTitle,
             }
-          : null
+          : initialInvitee
+            ? {
+                id: inviteeValue(initialInvitee.invitationId),
+                label: inviteeName(initialInvitee),
+                detail: 'Invited, not joined yet',
+              }
+            : null
       }
       placeholder={placeholder}
       empty="No one matches"

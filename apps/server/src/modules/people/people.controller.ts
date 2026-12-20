@@ -1,10 +1,15 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import {
   type Department,
+  type Invitee,
+  type InviteeQuery,
+  inviteeQuerySchema,
   type MemberPage,
   type MemberQuery,
   memberQuerySchema,
+  type MyWork,
 } from '@sims/contracts';
+import { type AuthContext, CurrentAuth } from '../auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { PeopleService } from './people.service.js';
 
@@ -18,6 +23,18 @@ export class PeopleController {
     @Query(new ZodValidationPipe(memberQuerySchema)) query: MemberQuery,
   ): Promise<MemberPage> {
     return this.people.members(query);
+  }
+
+  @Get('members/invited')
+  invitees(
+    @Query(new ZodValidationPipe(inviteeQuerySchema)) query: InviteeQuery,
+  ): Promise<Invitee[]> {
+    return this.people.invitees(query);
+  }
+
+  @Get('me/work')
+  myWork(@CurrentAuth() caller: AuthContext): Promise<MyWork> {
+    return this.people.myWork(caller);
   }
 
   @Get('departments')

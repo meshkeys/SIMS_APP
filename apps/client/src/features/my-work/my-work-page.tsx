@@ -1,0 +1,173 @@
+import { type MyWork, TaskStatus } from '@sims/contracts';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { Alert } from '@/components/ui/alert';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Select } from '@/components/ui/form';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
+import { errorMessage } from '@/lib/api/errors';
+import { useApiMutation, useApiQuery } from '@/lib/api/query';
+import { formatDate } from '@/lib/format';
+import { STATUS_LABELS } from '../initiative/labels';
+
+const TASK_WORDS: Record<TaskStatus, string> = {
+  TODO: 'To do',
+  IN_PROGRESS: 'In progress',
+  DONE: 'Done',
+  BLOCKED: 'Blocked',
+};
+
+/**
+ * "My work": the tasks given to the caller and the initiatives they own.
+ * New members land here when work was given to them while invited (ADR-040).
+ */
+export function MyWorkPage() {
+  const work = useApiQuery('getMyWork', {});
+
+  if (work.isPending) {
+    return (
+      <div className="flex flex-col gap-6">
+        <output className="sr-only">Loading your work…</output>
+        <Skeleton className="h-8 w-60" />
+        <Skeleton className="h-48" />
+      </div>
+    );
+  }
+  if (work.isError) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title="My work" />
+        <Card>
+          <ErrorState error={work.error} onRetry={() => void work.refetch()} />
+        </Card>
+      </div>
+    );
+  }
+
+  const { tasks, initiatives } = work.data;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="My work"
+        description="What has been given to you: the tasks you are responsible for and the initiatives you own."
+      />
+      {tasks.length === 0 && initiatives.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="Nothing has been given to you yet"
+            description="When someone gives you a task or makes you the owner of an initiative, it appears here."
+          />
+        </Card>
+      ) : (
+        <>
+          {initiatives.length > 0 && <Initiatives items={initiatives} />}
+          {tasks.length > 0 && <Tasks items={tasks} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Initiatives({ items }: { items: MyWork['initiatives'] }) {
+  return (
+    <Card aria-labelledby="my-initiatives">
+      <CardHeader
+        titleId="my-initiatives"
+        title="Initiatives you own"
+        description="You plan them, start delivery and report on them."
+      />
+      <CardBody className="pt-0">
+        <ul className="divide-y divide-border">
+          {items.map((initiative) => (
+            <li
+              key={initiative.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-3"
+            >
+              <Link
+                to="/initiatives/$id"
+                params={{ id: initiative.id }}
+                className="font-medium text-ink hover:underline"
+              >
+                <span className="mr-2 font-mono text-xs text-ink-muted">
+                  {initiative.code}
+                </span>
+                {initiative.title}
+              </Link>
+              <span className="text-xs text-ink-muted">
+                {STATUS_LABELS[initiative.status]}
+                {initiative.dueDate &&
+                  ` · due ${formatDate(initiative.dueDate)}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+function Tasks({ items }: { items: MyWork['tasks'] }) {
+  const queryClient = useQueryClient();
+  // The assignee may change a task's status (chapter 13.8).
+  const update = useApiMutation('updateTask', {
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  return (
+    <Card aria-labelledby="my-tasks">
+      <CardHeader
+        titleId="my-tasks"
+        title="Your tasks"
+        description="Soonest due first. Mark each one as you go; done tasks drop off this list."
+      />
+      <CardBody className="pt-0">
+        {update.error && (
+          <Alert tone="danger" className="mb-3">
+            {errorMessage(update.error)}
+          </Alert>
+        )}
+        <ul className="divide-y divide-border">
+          {items.map((task) => (
+            <li
+              key={task.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <div className="min-w-0">
+                <p className="font-medium text-ink">{task.title}</p>
+                <p className="text-xs text-ink-muted">
+                  <Link
+                    to="/initiatives/$id"
+                    params={{ id: task.initiative.id }}
+                    className="hover:underline"
+                  >
+                    {task.initiative.code} · {task.initiative.title}
+                  </Link>
+                  {` · ${task.milestone}`}
+                  {task.dueDate && ` · due ${formatDate(task.dueDate)}`}
+                </p>
+              </div>
+              <Select
+                aria-label={`Status of ${task.title}`}
+                value={task.status}
+                disabled={update.isPending}
+                className="h-8 w-auto"
+                onChange={(event) =>
+                  update.mutate({
+                    params: { id: task.id },
+                    body: { status: event.target.value as TaskStatus },
+                  })
+                }
+              >
+                {Object.values(TaskStatus).map((status) => (
+                  <option key={status} value={status}>
+                    {TASK_WORDS[status]}
+                  </option>
+                ))}
+              </Select>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}

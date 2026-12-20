@@ -20,6 +20,7 @@ import {
   createMilestoneSchema,
   createTaskSchema,
   initiativeDetailSchema,
+  myWorkSchema,
   objectivesSchema,
   overrideSchema,
   recalculationSummarySchema,
@@ -58,6 +59,8 @@ import {
 } from './invitations.js';
 import {
   departmentSchema,
+  inviteeQuerySchema,
+  inviteeSchema,
   memberPageSchema,
   memberQuerySchema,
 } from './people.js';
@@ -428,6 +431,29 @@ export const API_ROUTES = {
     query: memberQuerySchema,
     status: 200,
     response: memberPageSchema,
+  }),
+  listInvitees: route({
+    method: 'get',
+    path: '/members/invited',
+    tag: TAGS.people,
+    summary: 'People invited who have not joined yet',
+    description:
+      'For owner and assignee pickers: work given to them waits for them and they are emailed about it (ADR-040). Pending, unexpired invitations only, by name or email; at most 20.',
+    access: 'member',
+    query: inviteeQuerySchema,
+    status: 200,
+    response: z.array(inviteeSchema),
+  }),
+  getMyWork: route({
+    method: 'get',
+    path: '/me/work',
+    tag: TAGS.people,
+    summary: 'What has been given to me',
+    description:
+      'Open tasks assigned to the caller and the initiatives they own. New members land here after accepting an invitation.',
+    access: 'member',
+    status: 200,
+    response: myWorkSchema,
   }),
   listDepartments: route({
     method: 'get',

@@ -105,7 +105,9 @@ member and the database would accept it.
 Rule: every write that sets a membership id validates it first with
 `assertActiveMembers(tx, { ownerId, sponsorId })`, which reads through row-level security
 (other tenants' members are invisible) and requires the member to be active. Tested:
-an owner id from another organisation is rejected with `400`.
+an owner id from another organisation is rejected with `400`. Work given to someone
+invited (`assigneeInvitationId`, `ownerInvitationId`, ADR-040) is checked the same way by
+`assertPendingInvitations`: the invitation must be visible, pending and unexpired.
 
 ## 4.9 Secrets
 

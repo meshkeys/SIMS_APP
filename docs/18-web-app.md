@@ -121,7 +121,9 @@ All three share one layout: the brand panel on wide screens and a single form co
   password (12+ characters); someone who already uses SIMS gives their existing password,
   and the workspace is added to their account. Signed in as someone else, a note says
   accepting switches account. A missing, invalid, used, expired or closed link gets its own
-  explanation and a link to sign in. Success signs them into the organisation.
+  explanation and a link to sign in. Success signs them into the organisation. The name the
+  inviter typed is pre-filled; when work is waiting ("Work is waiting for you: 1 initiative
+  to own and 2 tasks"), joining accepts it and opens **My work**.
 
 ### Command Centre (`/`)
 
@@ -202,8 +204,11 @@ saving as you go.
   **To be reviewed** (amber) or **Reviewed** (green) marker; there is no approval step. Custom
   fields for initiatives are folded at the end, for the Strategy Office.
 - **Tasks:** one card per initiative: every initiative for the Strategy Office, and the ones
-  they own or sponsor for everyone else. Each task has a name, an **owner** (people who have
-  joined) and a **due date**; a task missing either is flagged. The first task of an
+  they own or sponsor for everyone else. Each task has a name, an **owner** and a **due
+  date**; a task missing either is flagged. The owner list has members, then **Invited, not
+  joined yet**: such a person is emailed the task, the row notes it ("has been emailed this
+  task and gets it on joining", or that the invitation expired), and it is theirs on
+  joining. The first task of an
   initiative starts its first milestone, "Delivery", due on that task's date (or at the end
   of the plan).
 
@@ -342,8 +347,9 @@ exist.
 - **Milestones:** **Add milestone**, **Edit** and **Remove** while the plan is open; after
   activation only the title and forecast date can change here (the rest needs a change
   request).
-- **Tasks** (Milestones & tasks tab): add with assignee and due date, change status in
-  place (To do · In progress · Done · Blocked), remove.
+- **Tasks** (Milestones & tasks tab): add with assignee (members, or someone invited, who
+  is emailed) and due date, change status in place (To do · In progress · Done · Blocked),
+  remove. An invited assignee shows as "Name · invited, not joined yet".
 
 - **Dependencies:** **Add dependency** (the initiative it waits on — chosen with the
   initiative picker, which never offers the initiative itself or one already linked — what
@@ -363,6 +369,20 @@ search-and-choose control (Downshift combobox); `PeoplePicker` and `InitiativePi
 thin wrappers that run the search.
 
 **Documents**, **Updates** and **Escalate** arrive with their backend slices.
+
+### My work (`/my-work`)
+
+From `GET /me/work`, first under **My work** in the sidebar: **Initiatives you own** (code,
+title, status, due date, each linking to its page) and **Your tasks** (soonest due first,
+with the initiative and milestone, and a status picker; done tasks drop off). People who
+joined to take on work land here. Nothing yet → "Nothing has been given to you yet".
+
+People pickers (`PeoplePicker` with `includeInvited`; owner on **Add initiative** and
+**Edit details**, task assignee) list members first, then people invited who have not
+joined yet ("Invited, not joined yet"). The picker value for them is
+`invitation:<id>`; `lib/assignee.ts` turns it into the two API fields. Owners-to-be show as
+"Name · invited, not joined yet" on the initiative page, the register and the Plan page.
+The invite forms (set-up's team step, Administration) take an optional **Name** for this.
 
 ### Monthly progress update (`/my-updates`)
 

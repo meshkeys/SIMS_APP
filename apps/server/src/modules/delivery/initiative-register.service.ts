@@ -6,7 +6,12 @@ import { Prisma } from '../../generated/prisma/client.js';
 import type { Health, InitiativeStatus } from '../../generated/prisma/enums.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
-import { personSelect, toPersonRef } from '../people/person.js';
+import {
+  inviteeSelect,
+  personSelect,
+  toInviteeRef,
+  toPersonRef,
+} from '../people/person.js';
 import { PlansService } from '../strategy/plans.service.js';
 import { seesAllInitiatives } from './visibility.js';
 import {
@@ -165,6 +170,7 @@ export class InitiativeRegisterService {
       where: { id: { in: ids } },
       include: {
         owner: personSelect,
+        ownerInvitation: inviteeSelect,
         sponsor: personSelect,
         reviewedBy: personSelect,
         department: { select: { id: true, name: true } },
@@ -210,6 +216,7 @@ export class InitiativeRegisterService {
         isSensitive: row.isSensitive,
         pillar: home ? (pillars.get(home.id) ?? null) : null,
         owner: toPersonRef(row.owner),
+        ownerInvitee: toInviteeRef(row.ownerInvitation, now),
         sponsor: toPersonRef(row.sponsor),
         department: row.department,
         dueDate: toIsoDate(row.baselineEnd),

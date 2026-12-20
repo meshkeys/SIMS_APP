@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type { Department, MemberPage, MemberQuery } from '@sims/contracts';
+import type {
+  Department,
+  Invitee,
+  InviteeQuery,
+  MemberPage,
+  MemberQuery,
+  MyWork,
+} from '@sims/contracts';
+import type { AuthContext } from '../auth/index.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
 
@@ -59,6 +67,109 @@ export class PeopleService {
   }
 
   /** Every department, by name, with how many active members it has. */
+  /**
+   * People invited who have not joined yet, for owner and assignee pickers
+   * (ADR-040). Pending, unexpired invitations only; at most 20.
+   */
+  async invitees(query: InviteeQuery): Promise<Invitee[]> {
+    const rows = await this.db.client.invitation.findMany({
+      where: {
+        acceptedAt: null,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+        ...(query.q
+          ? {
+              OR: [
+                { name: { contains: query.q, mode: 'insensitive' } },
+                { email: { contains: query.q, mode: 'insensitive' } },
+                { jobTitle: { contains: query.q, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        jobTitle: true,
+        roles: true,
+      },
+      orderBy: [{ name: 'asc' }, { email: 'asc' }],
+      take: 20,
+    });
+    return rows.map((row) => ({
+      invitationId: row.id,
+      name: row.name,
+      email: row.email,
+      jobTitle: row.jobTitle,
+      roles: row.roles,
+    }));
+  }
+
+  /** Open tasks assigned to the caller and the initiatives they own. */
+  async myWork(caller: AuthContext): Promise<MyWork> {
+    const [tasks, initiatives] = await Promise.all([
+      this.db.client.task.findMany({
+        where: {
+          assigneeId: caller.membershipId,
+          status: { not: 'DONE' },
+          milestone: {
+            initiative: { status: { notIn: ['CLOSED', 'CANCELLED'] } },
+          },
+        },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          dueDate: true,
+          milestone: {
+            select: {
+              title: true,
+              initiative: { select: { id: true, code: true, title: true } },
+            },
+          },
+        },
+        orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        take: 200,
+      }),
+      this.db.client.initiative.findMany({
+        where: {
+          ownerId: caller.membershipId,
+          status: { notIn: ['CLOSED', 'CANCELLED'] },
+        },
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          status: true,
+          baselineEnd: true,
+          forecastEnd: true,
+        },
+        orderBy: { code: 'asc' },
+        take: 200,
+      }),
+    ]);
+    const day = (date: Date | null) =>
+      date ? date.toISOString().slice(0, 10) : null;
+    return {
+      tasks: tasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        status: task.status,
+        dueDate: day(task.dueDate),
+        milestone: task.milestone.title,
+        initiative: task.milestone.initiative,
+      })),
+      initiatives: initiatives.map((initiative) => ({
+        id: initiative.id,
+        code: initiative.code,
+        title: initiative.title,
+        status: initiative.status,
+        dueDate: day(initiative.forecastEnd ?? initiative.baselineEnd),
+      })),
+    };
+  }
+
   async departments(): Promise<Department[]> {
     const rows = await this.db.client.department.findMany({
       select: {

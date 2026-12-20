@@ -22,6 +22,7 @@ const item = (
     name: `Owner ${n}`,
     jobTitle: 'Head, Technology',
   },
+  ownerInvitee: null,
   sponsor: {
     membershipId: id(700),
     name: 'Sponsor',

@@ -7,6 +7,7 @@ import {
   isoDate,
   isoDateTime,
   pageMeta,
+  inviteeRefSchema,
   personRefSchema,
 } from './common.js';
 import {
@@ -92,6 +93,8 @@ export const registerItemSchema = z.object({
   /** The top-level element of its home objective (e.g. its pillar). */
   pillar: elementRefSchema.nullable(),
   owner: personRefSchema.nullable(),
+  /** Owner-to-be, invited and not joined yet (ADR-040). */
+  ownerInvitee: inviteeRefSchema.nullable(),
   sponsor: personRefSchema.nullable(),
   department: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   dueDate: isoDate.nullable(),
@@ -187,6 +190,8 @@ export const milestoneViewSchema = z.object({
       title: z.string(),
       status: z.enum(TaskStatus),
       assignee: personRefSchema.nullable(),
+      /** Given to someone invited who has not joined yet (ADR-040). */
+      invitee: inviteeRefSchema.nullable(),
       dueDate: isoDate.nullable(),
       completedAt: isoDateTime.nullable(),
     }),
@@ -218,6 +223,7 @@ export const INITIATIVE_FIELDS = [
   'businessCase',
   'scope',
   'ownerId',
+  'ownerInvitationId',
   'sponsorId',
   'benefitsOwnerId',
   'departmentId',
@@ -258,6 +264,8 @@ export const initiativeDetailSchema = z.object({
   ),
   pillar: elementRefSchema.nullable(),
   owner: personRefSchema.nullable(),
+  /** Owner-to-be, invited and not joined yet (ADR-040). */
+  ownerInvitee: inviteeRefSchema.nullable(),
   sponsor: personRefSchema.nullable(),
   benefitsOwner: personRefSchema.nullable(),
   department: z.object({ id: z.uuid(), name: z.string() }).nullable(),
@@ -413,6 +421,8 @@ export const createInitiativeSchema = z
     scope: clearableText(4000).optional(),
     objectives: objectiveLinks,
     ownerId: z.uuid().nullable().default(null),
+    /** Someone invited, not joined yet: they are emailed and own it on joining. */
+    ownerInvitationId: z.uuid().nullable().default(null),
     sponsorId: z.uuid().nullable().default(null),
     benefitsOwnerId: z.uuid().nullable().default(null),
     departmentId: z.uuid().nullable().default(null),
@@ -428,6 +438,10 @@ export const createInitiativeSchema = z
   .refine((i) => datesInOrder(i.baselineStart, i.baselineEnd), {
     message: 'The end date must be on or after the start date',
     path: ['baselineEnd'],
+  })
+  .refine((i) => !(i.ownerId && i.ownerInvitationId), {
+    message: 'Choose a member or someone invited, not both',
+    path: ['ownerInvitationId'],
   });
 export type CreateInitiativeInput = z.output<typeof createInitiativeSchema>;
 
@@ -438,6 +452,7 @@ export const updateInitiativeSchema = z
     businessCase: clearableText(8000),
     scope: clearableText(4000),
     ownerId: z.uuid().nullable(),
+    ownerInvitationId: z.uuid().nullable(),
     sponsorId: z.uuid().nullable(),
     benefitsOwnerId: z.uuid().nullable(),
     departmentId: z.uuid().nullable(),
@@ -450,7 +465,11 @@ export const updateInitiativeSchema = z
     spentToDate: money.nullable(),
   })
   .partial()
-  .refine((i) => Object.keys(i).length > 0, 'Nothing to update');
+  .refine((i) => Object.keys(i).length > 0, 'Nothing to update')
+  .refine((i) => !(i.ownerId && i.ownerInvitationId), {
+    message: 'Choose a member or someone invited, not both',
+    path: ['ownerInvitationId'],
+  });
 export type UpdateInitiativeInput = z.output<typeof updateInitiativeSchema>;
 
 export const objectivesSchema = z.object({ objectives: objectiveLinks });
@@ -506,22 +525,34 @@ export const updateMilestoneSchema = z
   .refine((m) => Object.keys(m).length > 0, 'Nothing to update');
 export type UpdateMilestoneInput = z.output<typeof updateMilestoneSchema>;
 
-export const createTaskSchema = z.object({
-  title: z.string().trim().min(2).max(200),
-  assigneeId: z.uuid().nullable().default(null),
-  dueDate: isoDate.nullable().default(null),
-});
+export const createTaskSchema = z
+  .object({
+    title: z.string().trim().min(2).max(200),
+    assigneeId: z.uuid().nullable().default(null),
+    /** Someone invited, not joined yet: they are emailed and get it on joining. */
+    assigneeInvitationId: z.uuid().nullable().default(null),
+    dueDate: isoDate.nullable().default(null),
+  })
+  .refine((t) => !(t.assigneeId && t.assigneeInvitationId), {
+    message: 'Choose a member or someone invited, not both',
+    path: ['assigneeInvitationId'],
+  });
 export type CreateTaskInput = z.output<typeof createTaskSchema>;
 
 export const updateTaskSchema = z
   .object({
     title: z.string().trim().min(2).max(200),
     assigneeId: z.uuid().nullable(),
+    assigneeInvitationId: z.uuid().nullable(),
     dueDate: isoDate.nullable(),
     status: z.enum(TaskStatus),
   })
   .partial()
-  .refine((t) => Object.keys(t).length > 0, 'Nothing to update');
+  .refine((t) => Object.keys(t).length > 0, 'Nothing to update')
+  .refine((t) => !(t.assigneeId && t.assigneeInvitationId), {
+    message: 'Choose a member or someone invited, not both',
+    path: ['assigneeInvitationId'],
+  });
 export type UpdateTaskInput = z.output<typeof updateTaskSchema>;
 
 export const createDependencySchema = z.object({
@@ -544,3 +575,36 @@ export const updateDependencySchema = z
   .partial()
   .refine((d) => Object.keys(d).length > 0, 'Nothing to update');
 export type UpdateDependencyInput = z.output<typeof updateDependencySchema>;
+
+// ---------------------------------------------------------------------------
+// My work: what has been given to the caller
+// ---------------------------------------------------------------------------
+
+export const myWorkSchema = z.object({
+  /** Open tasks assigned to the caller, soonest due first. */
+  tasks: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      status: z.enum(TaskStatus),
+      dueDate: isoDate.nullable(),
+      milestone: z.string(),
+      initiative: z.object({
+        id: z.uuid(),
+        code: z.string(),
+        title: z.string(),
+      }),
+    }),
+  ),
+  /** Initiatives the caller owns that are not closed or cancelled. */
+  initiatives: z.array(
+    z.object({
+      id: z.uuid(),
+      code: z.string(),
+      title: z.string(),
+      status: z.enum(InitiativeStatus),
+      dueDate: isoDate.nullable(),
+    }),
+  ),
+});
+export type MyWork = z.infer<typeof myWorkSchema>;

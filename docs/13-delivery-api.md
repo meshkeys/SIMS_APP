@@ -21,7 +21,7 @@ detail**, proposing and changing initiatives, health recalculation and status ov
 | `POST /api/v1/initiatives/:id/review` | Strategy Office, Admin, MD/CEO | Mark it reviewed (13.7.1) |
 | `POST /api/v1/initiatives/:id/milestones` | see 13.8 | Add a milestone |
 | `PATCH` / `DELETE /api/v1/milestones/:id` | see 13.8 | Change or remove a milestone |
-| `POST /api/v1/milestones/:id/tasks` | Office, sponsor, owner | Add a task |
+| `POST /api/v1/milestones/:id/tasks` | Office, sponsor, owner | Add a task (to a member, or to someone invited: 13.10) |
 | `PATCH` / `DELETE /api/v1/tasks/:id` | Office, sponsor, owner; assignee (status only) | Change or remove a task |
 | `POST /api/v1/initiatives/:id/dependencies` | Office, sponsor, owner | Record what it waits on |
 | `PATCH` / `DELETE /api/v1/dependencies/:id` | Office, sponsor, owner | Change or remove a dependency |
@@ -214,3 +214,20 @@ Review replaces approval. Every initiative carries `reviewedAt` and `reviewedBy`
   at Amber (chapter 7.4).
 - A dependency with an open escalation cannot be removed (`DEPENDENCY_ESCALATED`).
 
+## 13.10 Work for people not joined yet
+
+A task's assignee and an initiative's owner can be someone **invited who has not joined
+yet** (ADR-040):
+
+- Writes take `assigneeInvitationId` (tasks) or `ownerInvitationId` (initiatives) instead
+  of the member id; giving both answers `400`. Choosing a member clears the invitee and
+  the other way round. The invitation must be pending and unexpired (`400` otherwise).
+- `ownerInvitationId` follows the owner's rules (Strategy Office on edit; anyone adding an
+  initiative may name one, and is then not made owner themselves).
+- Views carry `invitee` on each task and `ownerInvitee` on the detail and register items
+  (`invitationId`, `name`, `email`, `expired`); `assignee` / `owner` stay null until they
+  join. An owner-to-be does not count as an owner for starting delivery.
+- After the write commits, the invitee is emailed a **work request** with a fresh link; a
+  failed email is logged and never undoes the write.
+- Joining hands the work over; re-inviting moves it to the new invitation; revoking frees
+  it (chapter 5.6).

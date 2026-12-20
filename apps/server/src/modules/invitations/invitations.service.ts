@@ -55,6 +55,7 @@ const INVITATION_TTL_DAYS = 7;
 const invitationSelect = {
   id: true,
   email: true,
+  name: true,
   roles: true,
   jobTitle: true,
   departmentId: true,
@@ -68,6 +69,7 @@ const invitationSelect = {
 type InvitationRow = {
   id: string;
   email: string;
+  name: string | null;
   roles: Role[];
   jobTitle: string | null;
   departmentId: string | null;
@@ -97,6 +99,7 @@ const statusOf = (
 const toView = (row: InvitationRow): InvitationView => ({
   id: row.id,
   email: row.email,
+  name: row.name,
   roles: row.roles,
   jobTitle: row.jobTitle,
   departmentId: row.departmentId,
@@ -161,6 +164,13 @@ export class InvitationsService {
       if (input.departmentId)
         await this.assertDepartmentExists(tx, input.departmentId);
 
+      // Work waiting on an earlier invitation follows the newest (ADR-040).
+      const earlier = (
+        await tx.invitation.findMany({
+          where: { email: input.email, acceptedAt: null, revokedAt: null },
+          select: { id: true },
+        })
+      ).map((invitation) => invitation.id);
       await tx.invitation.updateMany({
         where: { email: input.email, acceptedAt: null, revokedAt: null },
         data: { revokedAt: new Date() },
@@ -190,6 +200,7 @@ export class InvitationsService {
           id: uuidv7(),
           organisationId: caller.organisationId,
           email: input.email,
+          name: input.name ?? null,
           roles: input.roles,
           jobTitle: input.jobTitle,
           departmentId: input.departmentId,
@@ -199,6 +210,9 @@ export class InvitationsService {
         },
         select: invitationSelect,
       });
+      if (earlier.length) {
+        await moveWaitingWork(tx, earlier, created.id);
+      }
       await this.audit(tx, caller, 'INVITATION_SENT', created.id, {
         email: input.email,
         roles: input.roles,
@@ -272,6 +286,8 @@ export class InvitationsService {
           message: 'This invitation was already accepted or revoked.',
         });
       }
+      // Work given to them is free again, for someone else to take on.
+      await moveWaitingWork(tx, [invitationId], null);
       await this.audit(tx, caller, 'INVITATION_REVOKED', invitationId);
     });
   }
@@ -283,12 +299,33 @@ export class InvitationsService {
   async preview(token: string): Promise<InvitationPreview> {
     const invitation = await this.openInvitation(token);
     const user = await this.users.findUserByEmail(invitation.email);
+    const extra = await TenantContext.run(
+      { organisationId: invitation.organisationId },
+      () =>
+        this.db.transaction(async (tx) => ({
+          name:
+            (
+              await tx.invitation.findUnique({
+                where: { id: invitation.invitationId },
+                select: { name: true },
+              })
+            )?.name ?? null,
+          tasks: await tx.task.count({
+            where: { assigneeInvitationId: invitation.invitationId },
+          }),
+          initiatives: await tx.initiative.count({
+            where: { ownerInvitationId: invitation.invitationId },
+          }),
+        })),
+    );
     return {
       organisationName: invitation.organisationName,
       email: invitation.email,
       roles: invitation.roles,
       jobTitle: invitation.jobTitle,
       invitedByName: invitation.invitedByName,
+      name: extra.name,
+      waitingWork: { tasks: extra.tasks, initiatives: extra.initiatives },
       expiresAt: invitation.expiresAt.toISOString(),
       accountExists: Boolean(user),
     };
@@ -367,6 +404,13 @@ export class InvitationsService {
           userId,
           now,
         );
+        // Joining is accepting the work given to them while invited.
+        const handedOver = await moveWaitingWork(
+          tx,
+          [invitation.invitationId],
+          membershipId,
+          'member',
+        );
         await tx.auditEvent.create({
           data: {
             id: uuidv7(),
@@ -375,7 +419,11 @@ export class InvitationsService {
             action: 'INVITATION_ACCEPTED',
             entityType: 'Invitation',
             entityId: invitation.invitationId,
-            after: { roles: invitation.roles, newAccount: Boolean(newAccount) },
+            after: {
+              roles: invitation.roles,
+              newAccount: Boolean(newAccount),
+              handedOver,
+            },
             ipAddress: meta.ipAddress,
           },
         });
@@ -584,4 +632,31 @@ function invitationUsed() {
     code: 'INVITATION_USED',
     message: 'This invitation has already been used or withdrawn.',
   });
+}
+
+/**
+ * Moves the tasks and initiatives waiting on `from` invitations: to another
+ * invitation (re-invited), to the member who joined, or back to nobody
+ * (revoked). Returns how many moved.
+ */
+async function moveWaitingWork(
+  tx: TenantTransactionClient,
+  from: string[],
+  to: string | null,
+  toKind: 'invitation' | 'member' = 'invitation',
+): Promise<{ tasks: number; initiatives: number }> {
+  const asMember = toKind === 'member' && to !== null;
+  const tasks = await tx.task.updateMany({
+    where: { assigneeInvitationId: { in: from } },
+    data: asMember
+      ? { assigneeInvitationId: null, assigneeId: to }
+      : { assigneeInvitationId: to },
+  });
+  const initiatives = await tx.initiative.updateMany({
+    where: { ownerInvitationId: { in: from } },
+    data: asMember
+      ? { ownerInvitationId: null, ownerId: to }
+      : { ownerInvitationId: to },
+  });
+  return { tasks: tasks.count, initiatives: initiatives.count };
 }

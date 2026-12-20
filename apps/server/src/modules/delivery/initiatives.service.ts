@@ -31,7 +31,12 @@ import type {
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
-import { personSelect, toPersonRef } from '../people/person.js';
+import {
+  inviteeSelect,
+  personSelect,
+  toInviteeRef,
+  toPersonRef,
+} from '../people/person.js';
 import { describeActivity } from './activity.js';
 import { HealthRecalculationService } from './health-recalculation.service.js';
 import {
@@ -74,6 +79,7 @@ export class InitiativesService {
       include: {
         plan: { select: { id: true, name: true } },
         owner: personSelect,
+        ownerInvitation: inviteeSelect,
         sponsor: personSelect,
         benefitsOwner: personSelect,
         overrideBy: personSelect,
@@ -94,7 +100,10 @@ export class InitiativesService {
           include: {
             tasks: {
               orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
-              include: { assignee: personSelect },
+              include: {
+                assignee: personSelect,
+                assigneeInvitation: inviteeSelect,
+              },
             },
           },
         },
@@ -264,6 +273,7 @@ export class InitiativesService {
       })),
       pillar,
       owner: toPersonRef(initiative.owner),
+      ownerInvitee: toInviteeRef(initiative.ownerInvitation),
       sponsor: toPersonRef(initiative.sponsor),
       benefitsOwner: toPersonRef(initiative.benefitsOwner),
       department: initiative.department,
@@ -337,6 +347,7 @@ export class InitiativesService {
             title: task.title,
             status: task.status,
             assignee: toPersonRef(task.assignee),
+            invitee: toInviteeRef(task.assigneeInvitation),
             dueDate: toIsoDate(task.dueDate),
             completedAt: task.completedAt?.toISOString() ?? null,
           })),

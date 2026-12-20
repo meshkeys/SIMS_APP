@@ -24,6 +24,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
   {
     heading: 'My work',
     items: [
+      { to: '/my-work', label: 'My work' },
       { to: '/my-updates', label: 'My updates' },
       {
         to: '/reviews',

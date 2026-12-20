@@ -35,6 +35,25 @@ export const memberPageSchema = z.object({
 });
 export type MemberPage = z.infer<typeof memberPageSchema>;
 
+/**
+ * Someone invited who has not joined yet, as a picker offers them: work can
+ * be given to them and waits until they join (ADR-040).
+ */
+export const inviteeSchema = z.object({
+  invitationId: z.uuid(),
+  name: z.string().nullable(),
+  email: z.string(),
+  jobTitle: z.string().nullable(),
+  roles: z.array(z.enum(Role)),
+});
+export type Invitee = z.infer<typeof inviteeSchema>;
+
+export const inviteeQuerySchema = z.object({
+  /** Matches name, email or job title. */
+  q: z.string().trim().min(1).max(100).optional(),
+});
+export type InviteeQuery = z.output<typeof inviteeQuerySchema>;
+
 // ---------------------------------------------------------------------------
 // Departments
 // ---------------------------------------------------------------------------

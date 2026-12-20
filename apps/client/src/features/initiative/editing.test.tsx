@@ -281,6 +281,7 @@ describe('Editing an initiative', () => {
         body: {
           title: 'Load testing',
           assigneeId: null,
+          assigneeInvitationId: null,
           dueDate: '2026-10-30',
         },
       }),

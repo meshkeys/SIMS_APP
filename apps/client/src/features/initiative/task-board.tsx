@@ -7,7 +7,7 @@ import {
 } from '@sims/contracts';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Select } from '@/components/ui/form';
 import { PeoplePicker } from '@/components/ui/people-picker';
+import { inviteeNote, inviteeValue, splitPerson } from '@/lib/assignee';
 import { EmptyState } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
 import { useApiMutation } from '@/lib/api/query';
@@ -151,7 +152,11 @@ function TaskRow({
             {task.title}
           </span>
           <span className="block text-xs text-ink-muted">
-            {task.assignee?.jobTitle ?? task.assignee?.name ?? 'Unassigned'}
+            {task.assignee
+              ? (task.assignee.jobTitle ?? task.assignee.name)
+              : task.invitee
+                ? inviteeNote(task.invitee)
+                : 'Unassigned'}
             {task.dueDate && ` · due ${formatDate(task.dueDate)}`}
           </span>
         </span>
@@ -214,11 +219,18 @@ function AddTaskForm({
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<z.input<typeof createTaskSchema>, unknown, CreateTaskInput>({
     resolver: zodResolver(createTaskSchema),
-    defaultValues: { title: '', assigneeId: null, dueDate: null },
+    defaultValues: {
+      title: '',
+      assigneeId: null,
+      assigneeInvitationId: null,
+      dueDate: null,
+    },
   });
+  const invitationId = useWatch({ control, name: 'assigneeInvitationId' });
   const add = useApiMutation('addTask', {
     onSuccess: async (detail) => {
       await apply(detail);
@@ -247,8 +259,17 @@ function AddTaskForm({
           render={({ field }) => (
             <PeoplePicker
               label="Assignee"
-              value={field.value ?? null}
-              onChange={field.onChange}
+              includeInvited
+              hint="Someone invited but not joined yet is emailed the task and gets it when they join."
+              value={
+                field.value ??
+                (invitationId ? inviteeValue(invitationId) : null)
+              }
+              onChange={(value) => {
+                const person = splitPerson(value);
+                field.onChange(person.memberId);
+                setValue('assigneeInvitationId', person.invitationId);
+              }}
             />
           )}
         />

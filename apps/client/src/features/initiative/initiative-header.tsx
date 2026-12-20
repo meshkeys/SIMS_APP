@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/cn';
 import { useApiMutation } from '@/lib/api/query';
 import { errorMessage } from '@/lib/api/errors';
+import { inviteeNote } from '@/lib/assignee';
 import { moveLabel, STATUS_LABELS } from './labels';
 import { ReviewBadge } from './review-badge';
 import { useApplyDetail } from './use-apply-detail';
@@ -198,8 +199,11 @@ export function FactsStrip({
   const facts = [
     {
       label: 'Initiative owner',
-      value: person(initiative.owner),
-      title: initiative.owner?.name,
+      value:
+        !initiative.owner && initiative.ownerInvitee
+          ? inviteeNote(initiative.ownerInvitee)
+          : person(initiative.owner),
+      title: initiative.owner?.name ?? initiative.ownerInvitee?.email,
     },
     {
       label: 'Executive sponsor',

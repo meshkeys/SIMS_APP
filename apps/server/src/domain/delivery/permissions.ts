@@ -30,7 +30,7 @@ export function relationTo(
  *   through an approved change request (maker-checker).
  */
 export const FIELD_GROUPS = {
-  accountability: ['ownerId', 'sponsorId', 'isSensitive'],
+  accountability: ['ownerId', 'ownerInvitationId', 'sponsorId', 'isSensitive'],
   shape: ['title', 'priority', 'departmentId', 'benefitsOwnerId'],
   narrative: [
     'description',

@@ -18,7 +18,11 @@ import {
   type TenantTransactionClient,
 } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
-import { assertActiveMembers } from '../people/person.js';
+import { WorkRequestsService } from '../invitations/work-requests.service.js';
+import {
+  assertActiveMembers,
+  assertPendingInvitations,
+} from '../people/person.js';
 import { HealthRecalculationService } from './health-recalculation.service.js';
 import { InitiativesService } from './initiatives.service.js';
 import {
@@ -63,8 +67,34 @@ export class WorkItemsService {
     private readonly db: TenantPrismaService,
     private readonly initiatives: InitiativesService,
     private readonly recalculation: HealthRecalculationService,
+    private readonly workRequests: WorkRequestsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
+
+  /**
+   * Emails someone invited, not joined yet, about a task given to them
+   * (ADR-040). After the write has committed; a failed email is logged.
+   */
+  private async requestTask(caller: AuthContext, taskId: string) {
+    const task = await this.db.client.task.findUnique({
+      where: { id: taskId },
+      select: {
+        title: true,
+        dueDate: true,
+        assigneeInvitationId: true,
+        milestone: {
+          select: { initiative: { select: { code: true, title: true } } },
+        },
+      },
+    });
+    if (!task?.assigneeInvitationId) return;
+    await this.workRequests.send(caller, task.assigneeInvitationId, {
+      kind: 'TASK',
+      title: task.title,
+      initiative: task.milestone.initiative,
+      dueDate: task.dueDate,
+    });
+  }
 
   // ---------------------------------------------------------------- milestones
 
@@ -243,6 +273,7 @@ export class WorkItemsService {
     milestoneId: string,
     input: CreateTaskInput,
   ): Promise<InitiativeDetail> {
+    let newTaskId = '';
     const initiativeId = await this.db.transaction(async (tx) => {
       const milestone = await tx.milestone.findUnique({
         where: { id: milestoneId },
@@ -251,7 +282,11 @@ export class WorkItemsService {
       if (!milestone) throw notFound('MILESTONE');
       await loadForWrite(tx, caller, milestone.initiativeId);
       await assertActiveMembers(tx, { assigneeId: input.assigneeId });
+      await assertPendingInvitations(tx, {
+        assigneeInvitationId: input.assigneeInvitationId,
+      });
       const id = uuidv7();
+      newTaskId = id;
       await tx.task.create({
         data: {
           id,
@@ -259,6 +294,7 @@ export class WorkItemsService {
           milestoneId,
           title: input.title,
           assigneeId: input.assigneeId,
+          assigneeInvitationId: input.assigneeInvitationId,
           dueDate: toDate(input.dueDate),
         },
       });
@@ -270,6 +306,7 @@ export class WorkItemsService {
       });
       return milestone.initiativeId;
     });
+    if (input.assigneeInvitationId) await this.requestTask(caller, newTaskId);
     return this.initiatives.detail(caller, initiativeId);
   }
 
@@ -282,6 +319,7 @@ export class WorkItemsService {
     taskId: string,
     input: UpdateTaskInput,
   ): Promise<InitiativeDetail> {
+    let requested = false;
     const initiativeId = await this.db.transaction(async (tx) => {
       const task = await tx.task.findUnique({
         where: { id: taskId },
@@ -299,12 +337,21 @@ export class WorkItemsService {
       if (relation === 'NONE' && !(isAssignee && statusOnly))
         throw notYourInitiative();
       await assertActiveMembers(tx, { assigneeId: input.assigneeId });
+      await assertPendingInvitations(tx, {
+        assigneeInvitationId: input.assigneeInvitationId,
+      });
+      // A member or someone invited, never both: choosing one clears the other.
+      requested =
+        Boolean(input.assigneeInvitationId) &&
+        input.assigneeInvitationId !== task.assigneeInvitationId;
 
       const now = this.clock.now();
       await tx.task.update({
         where: { id: taskId },
         data: {
           ...input,
+          ...(input.assigneeId ? { assigneeInvitationId: null } : {}),
+          ...(input.assigneeInvitationId ? { assigneeId: null } : {}),
           dueDate: toDate(input.dueDate),
           ...(input.status
             ? {
@@ -331,6 +378,7 @@ export class WorkItemsService {
       });
       return initiative.id;
     });
+    if (requested) await this.requestTask(caller, taskId);
     return this.initiatives.detail(caller, initiativeId);
   }
 
