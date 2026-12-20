@@ -126,3 +126,23 @@ If someone else manages the database, leave `DATABASE_ADMIN_URL` unset and give
 | Emails not arriving, `535 Authentication failed` | Wrong Brevo login or key (24.2) |
 | Emails rejected for the sender | `MAIL_FROM` is not a verified Brevo sender |
 | PDF pack fails, the app restarts | Out of memory: a bigger plan (24.5) |
+| `P3009 … migrate found failed migrations` | A migration failed on an earlier deploy. A fixed one listed in `FIXED_AFTER_FAILING` (`scripts/deploy/start.mjs`) is retried on the next start by itself; any other needs `npx prisma migrate resolve --rolled-back <name>` before redeploying |
+
+**Writing migrations that change data.** Render's database owner is not a superuser, and
+row-level security is *forced* on tenant tables, so it binds the owner too: an `UPDATE` in
+a migration sees no rows and silently changes nothing. Wrap data changes in a `DO` block
+that lifts it for that statement only:
+
+```sql
+DO $$
+BEGIN
+  ALTER TABLE "Initiative" NO FORCE ROW LEVEL SECURITY;
+  UPDATE "Initiative" SET … ;
+  ALTER TABLE "Initiative" FORCE ROW LEVEL SECURITY;
+END
+$$;
+```
+
+Prisma does not run a migration in one transaction, so write each statement to be safe to
+run again (`IF EXISTS`, `IF NOT EXISTS`). Locally the owner is a superuser and the
+problem does not show; test such a migration against a database owned by an ordinary role.

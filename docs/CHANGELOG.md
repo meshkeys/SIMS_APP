@@ -19,6 +19,12 @@ All notable changes, newest first. Dates are when the slice was completed.
   contributors and pipeline; `POST /initiatives` always creates a draft. Migration
   `20261222090000_initiative_review` adds `reviewedAt` / `reviewedById`, marks started
   initiatives reviewed and turns proposals into drafts (ADR-038).
+- **Fix for the failed Render deploy (`P3009`, `20261221090000_four_setup_steps`):** on
+  Render the database owner is not a superuser, so forced row-level security hid every row
+  from the migration's `UPDATE`; finished workspaces kept step 7 and the new 0–4 check
+  failed. Data changes in that migration and in `20261222090000_initiative_review` now run
+  in a `DO` block that lifts forced row-level security for that statement only; the start
+  script marks the recorded failure rolled back so it runs again by itself (chapter 24.9).
 
 ## 2026-12-20 — Set-up stops at the pillars; the Plan page (slice 35)
 - **Set-up is four steps:** Organisation → Vision → Strategic pillars → **Your team**.

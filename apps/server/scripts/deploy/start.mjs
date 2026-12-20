@@ -93,8 +93,11 @@ async function prepareDatabase(adminUrl, password) {
     // A database migrated before the role existed: grant on what is there,
     // then put back the hardening the migrations apply.
     const migrated =
-      (await client.query("SELECT to_regclass('public._prisma_migrations') AS t"))
-        .rows[0].t !== null;
+      (
+        await client.query(
+          "SELECT to_regclass('public._prisma_migrations') AS t",
+        )
+      ).rows[0].t !== null;
     if (!exists && migrated) {
       log('database already has tables: granting on them');
       await client.query(`
@@ -105,6 +108,39 @@ async function prepareDatabase(adminUrl, password) {
         GRANT EXECUTE ON FUNCTION sims_auth_memberships(uuid) TO ${APP_ROLE};
         GRANT EXECUTE ON FUNCTION sims_invitation_by_token_hash(text) TO ${APP_ROLE};
       `);
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Migrations that once failed on a database whose owner is not a superuser,
+ * and have since been fixed. Prisma refuses to go on while a failed one is
+ * recorded (P3009), so a recorded failure of one of these is marked rolled
+ * back (as `prisma migrate resolve --rolled-back` would) and it runs again.
+ * Prisma does not wrap a migration in a transaction, so each one listed here
+ * is written to run again safely over whatever its failed run left behind.
+ */
+const FIXED_AFTER_FAILING = ['20261221090000_four_setup_steps'];
+
+async function retryFixedMigrations(adminUrl) {
+  const client = new pg.Client({ connectionString: adminUrl });
+  await client.connect();
+  try {
+    const table = (
+      await client.query("SELECT to_regclass('public._prisma_migrations') AS t")
+    ).rows[0].t;
+    if (table === null) return;
+    const { rows } = await client.query(
+      `UPDATE "_prisma_migrations" SET "rolled_back_at" = now()
+       WHERE "migration_name" = ANY($1)
+         AND "finished_at" IS NULL AND "rolled_back_at" IS NULL
+       RETURNING "migration_name"`,
+      [FIXED_AFTER_FAILING],
+    );
+    for (const row of rows) {
+      log(`retrying ${row.migration_name}, which failed before it was fixed`);
     }
   } finally {
     await client.end();
@@ -140,6 +176,7 @@ if (adminUrl) {
     await prepareDatabase(adminUrl, password);
     env.DATABASE_URL ??= appUrl(adminUrl, password);
   }
+  await retryFixedMigrations(adminUrl);
   migrate();
 } else {
   log('no DATABASE_ADMIN_URL: skipping database preparation and migrations');
