@@ -53,7 +53,10 @@ export function CycleTracker({
           {cycle.stages.map((stage) => (
             <li
               key={stage.key}
-              className="flex items-start gap-3"
+              className={cn(
+                'flex items-start gap-3 rounded-lg p-2',
+                stage.state === 'CURRENT' && 'bg-gold/10 ring-1 ring-gold/40',
+              )}
               aria-current={stage.state === 'CURRENT' ? 'step' : undefined}
             >
               <StageIcon state={stage.state} />
@@ -89,13 +92,13 @@ function StageIcon({ state }: { state: 'DONE' | 'CURRENT' | 'UPCOMING' }) {
       className={cn(
         'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2',
         state === 'DONE' && 'border-primary bg-primary text-white',
-        state === 'CURRENT' && 'border-primary',
+        state === 'CURRENT' && 'border-impact bg-surface',
         state === 'UPCOMING' && 'border-border-strong',
       )}
     >
       {state === 'DONE' && <Check className="size-3" strokeWidth={3} />}
       {state === 'CURRENT' && (
-        <span className="size-2 rounded-full bg-primary" />
+        <span className="size-2 rounded-full bg-impact" />
       )}
     </span>
   );

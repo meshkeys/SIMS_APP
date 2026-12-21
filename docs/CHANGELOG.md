@@ -2,6 +2,14 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-21 — Design refresh, part 2: Command Centre (slice 41)
+- A **navy header** with the plan, snapshot date, a greeting, the **View** picker and a
+  **portfolio health** bar: on track, at risk and delayed in one line, each with its count
+  and share.
+- **Headline tiles** with larger figures, an icon in the status colour and a gentle lift on
+  hover; all on one row on wide screens.
+- The **current reporting stage** is highlighted in gold.
+
 ## 2026-12-21 — Design refresh, part 1 (slice 40)
 - **Navy and gold** palette across the app: cool light canvas, white cards with softer depth
   and rounder corners, a deep navy sidebar with a gold marker on the current page and a gold

@@ -135,3 +135,22 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1_048_576) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / 1_048_576).toFixed(1)} MB`;
 }
+
+/** "Good morning" in the organisation's time zone. */
+export function greeting(now: Date, timeZone: string): string {
+  let hour = now.getUTCHours();
+  try {
+    hour = Number(
+      new Intl.DateTimeFormat('en-GB', {
+        hour: 'numeric',
+        hourCycle: 'h23',
+        timeZone,
+      }).format(now),
+    );
+  } catch {
+    // An unknown zone falls back to UTC.
+  }
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}

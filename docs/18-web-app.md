@@ -138,8 +138,9 @@ One call to `GET /dashboard` (chapter 16) feeds every panel:
 
 | Panel | Shows | Goes to |
 |---|---|---|
-| Cycle tracker | Each stage done / in progress / upcoming, its deadline and count ("29 of 32 in") | — |
-| Headline tiles | Active, on track (% of portfolio), at risk, delayed, unknown (only when any), updates outstanding | Register filtered by health; My updates |
+| Header (navy) | Plan and snapshot date, "Good morning, Amara" (organisation time zone), the title, **View** picker, and **Portfolio health**: one bar split into on track, at risk, delayed and unknown (only when any), each also written with its count and share | — |
+| Cycle tracker | Each stage done / in progress / upcoming, its deadline and count ("29 of 32 in"); the current stage is highlighted in gold | — |
+| Headline tiles | Active, on track (% of portfolio), at risk, delayed, unknown (only when any), updates outstanding; each with an icon in its status tint, on one row on wide screens | Register filtered by health; My updates |
 | Pillar performance | Execution (navy) and strategic impact (ochre) per pillar; "not measured yet" when there is no figure | Click a pillar to narrow the dashboard to it |
 | Delivery vs value | The four quadrants with counts; expandable list of initiatives per quadrant | Benefits view |
 | Initiative monitoring | Worst five initiatives: health, verified progress with the planned mark | Register |

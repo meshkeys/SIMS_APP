@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { useApiQuery } from '@/lib/api/query';
 import { formatInstantDay } from '@/lib/format';
+import { CommandHero } from './command-hero';
 import { CycleTracker } from './cycle-tracker';
 import { DecisionsPanel } from './decisions-panel';
 import { HeadlineTiles } from './headline-tiles';
@@ -51,8 +52,11 @@ export function DashboardPage() {
       className="flex flex-col gap-6"
       aria-busy={dashboard.isFetching || undefined}
     >
-      <PageHeader
-        eyebrow={
+      <CommandHero
+        name={session.user.name}
+        timeZone={timeZone}
+        tiles={data.tiles}
+        context={
           <span className="flex flex-wrap items-center gap-2">
             {data.plan.name} · Snapshot as at{' '}
             {formatInstantDay(data.asAt, timeZone)}
@@ -95,12 +99,12 @@ function ScopeSelect({ current }: { current: string | undefined }) {
   const label = map.data?.levels[0]?.label ?? 'Pillar';
 
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-muted">
+    <label className="flex items-center gap-2 text-sm text-sidebar-muted">
       View
       <Select
         value={current ?? ''}
         disabled={!map.data}
-        className="w-auto min-w-48"
+        className="w-auto min-w-48 border-white/15 bg-white/10 text-white [&>option]:text-ink"
         onChange={(event) =>
           void navigate({
             to: '/',
