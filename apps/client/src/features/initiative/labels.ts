@@ -37,6 +37,7 @@ export function moveLabel(
 export const INITIATIVE_TABS = {
   overview: 'Overview',
   milestones: 'Milestones & tasks',
+  benefits: 'Benefits',
   risks: 'Risks & issues',
   dependencies: 'Dependencies',
   changes: 'Change requests',

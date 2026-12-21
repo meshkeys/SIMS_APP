@@ -10,7 +10,7 @@ import { ErrorState, Skeleton } from '@/components/ui/states';
 import { refreshSession } from '@/lib/api/client';
 import { apiKey, useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
-import { Brand } from '../auth/auth-layout';
+import { Brand } from '@/components/brand/logo';
 import { EmailReminder } from '../auth/email-reminder';
 import { OrganisationStep } from './organisation-step';
 import { PillarsStep } from './pillars-step';

@@ -33,8 +33,9 @@ src/
 
 ## 18.3 Design system
 
-Tokens follow the wireframes: a warm off-white canvas, white cards, a near-black sidebar,
-**navy** for actions and execution, **ochre** for strategic impact, and soft status tints
+Navy and gold (ADR-045): a cool light-grey canvas, white cards with a soft two-layer
+shadow and 12px corners, a **deep navy** sidebar whose current page has a gold marker,
+**navy** for actions and execution, **gold** for strategic impact, and soft status tints
 (green on track, amber at risk, red delayed, grey unknown). Every text/background pair meets
 WCAG AA contrast (checked when the palette was defined). Status is never shown by colour
 alone — badges always carry their word ("At risk"). Health labels come from one table
@@ -89,6 +90,12 @@ timestamps in the **organisation's** time zone, so everyone sees the same deadli
 ### Signed-out pages (`/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify-email`, `/accept-invitation`)
 
 All three share one layout: the brand panel on wide screens and a single form column.
+The brand panel is deep navy with the SIMS mark, an illustration (three pillars rising,
+initiatives joined by a gold line of verified value climbing to the target, two read-out
+cards), "Completion is not success." and three promises. The illustration is an inline SVG
+(`components/brand/strategy-illustration.tsx`) and the mark is `components/brand/logo.tsx`
+(also the favicon); a licensed photograph can replace the illustration later without other
+changes.
 
 - **Sign in** links to sign-up ("Set up a workspace for your organisation") and to
   **Forgot your password?**, carrying the email already typed. After a reset it shows "Your
@@ -365,7 +372,16 @@ From `GET /initiatives/:id` (chapter 13.3). The open tab is in the URL (`?tab=ri
   those allowed; the milestones table (weight, baseline, forecast/actual, verified,
   contribution, evidence; total row); the **planned vs actual** chart; risks and issues;
   dependencies (blocked by / enables, linked); activity and audit trail.
-- **Tabs:** Milestones & tasks · Risks & issues · Dependencies · Change requests.
+- **Tabs:** Milestones & tasks · Benefits · Risks & issues · Dependencies · Change requests.
+- **Benefits** (`?tab=benefits`, chapter 20.5): money totals (expected, forecast, realised
+  and verified, waiting for verification), then a card per benefit with its figures, a
+  realised-of-expected bar, the quarter table (expected, forecast, realised) and the
+  figures per reporting period (*Verified by …* or *Waiting for verification*, with
+  **Verify October 2026** for the Strategy Office). **Add benefit**, **Edit** (or
+  **Re-forecast** once expected amounts are locked, with a note saying so), **Record
+  realised value** (period, amount with a "= ₦12.5m" preview, evidence) and **Remove**
+  appear only for those allowed. The quarter table in the dialog starts at the benefit's
+  first quarter or the current period. Changes also refresh Performance & benefits.
 - **Actions:** lifecycle moves in a confirmation dialog that says what will happen;
   stopping or pausing delivery needs a reason; refusals (e.g. not ready to activate) are
   explained in the dialog. Health override with reason and optional expiry (default: the

@@ -1345,6 +1345,8 @@ model Benefit {
   name           String
   type           BenefitType
   unit           String
+  /// How it is measured and where the figure comes from.
+  description    String?
   expectedValue  Decimal     @db.Decimal(20, 2) /// total over the benefit's life
   expectedBy     DateTime?   @db.Date
   /// Rolled up from actuals.
@@ -1388,9 +1390,11 @@ model BenefitActual {
   periodId       String    @db.Uuid
   realisedValue  Decimal   @db.Decimal(20, 2)
   evidence       String?
+  recordedById   String?   @db.Uuid
   verifiedById   String?   @db.Uuid
   verifiedAt     DateTime?
   createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
 
   organisation Organisation    @relation(fields: [organisationId], references: [id], onDelete: Cascade)
   benefit      Benefit         @relation(fields: [benefitId, organisationId], references: [id, organisationId], onDelete: Cascade)

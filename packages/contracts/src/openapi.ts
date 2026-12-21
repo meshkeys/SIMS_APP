@@ -54,6 +54,7 @@ import {
   planImportResultSchema,
 } from './plan-import.js';
 import { oversightSchema } from './oversight.js';
+import { benefitViewSchema, initiativeBenefitsSchema } from './benefits.js';
 import {
   emailPreferencesSchema,
   reminderRunResultSchema,
@@ -146,6 +147,8 @@ const named: [string, z.ZodType][] = [
   ['PlanImportResult', planImportResultSchema],
   ['Oversight', oversightSchema],
   ['ReminderSettings', reminderSettingsSchema],
+  ['InitiativeBenefits', initiativeBenefitsSchema],
+  ['Benefit', benefitViewSchema],
   ['ReminderRunResult', reminderRunResultSchema],
   ['EmailPreferences', emailPreferencesSchema],
   ['Department', departmentSchema],

@@ -867,3 +867,41 @@ reminders go out when the app next wakes rather than on the hour; an always-on p
 them on time. The `Notification` rows also prepare an in-app notifications list, which is
 not built yet.
 
+## ADR-044 — Benefits entered on the initiative, by quarter, verified before they count
+
+**Status:** Accepted · 2026-12-21
+
+**Context.** Performance and benefits showed expected against realised value, but only the
+demo data filled it: nobody could enter a benefit. The sidebar is already full, and a
+benefit belongs to one initiative.
+
+**Decision.** Benefits are entered on a **Benefits tab of the initiative page**, not a new
+page. The expected profile is held by calendar quarter, the buckets of the Performance
+chart. Like the baseline, expected amounts are set freely before delivery and locked once
+the initiative is active: owners then re-forecast quarters, and only the Strategy Office
+changes what was expected. Realised value is recorded per reporting period by the owner,
+sponsor or benefits owner and counts only once the Strategy Office verifies it, the same
+maker-checker as KPI actuals; the Office's own figures count at once. Locked periods are
+part of the record.
+
+**Consequences.** Performance and benefits now reflects real entries, and a re-forecast
+cannot quietly rewrite what was promised. Owners of active initiatives need the Strategy
+Office to add a benefit they forgot. Benefits review requests and reminders for waiting
+verifications are left for later.
+
+## ADR-045 — Navy and gold brand, illustrated sign-in
+
+**Status:** Accepted · 2026-12-21
+
+**Context.** The interface looked plain for an executive audience. A stock photograph was
+considered for the sign-in page, but only licensed images may be used.
+
+**Decision.** Navy for action and execution and gold for strategic impact become the brand,
+on cool neutrals; the sidebar is deep navy. The SIMS mark is three rising gold pillars. The
+sign-in page uses a custom SVG illustration in the palette instead of a photograph; a
+licensed photograph can replace it in one component. Every text and background pair still
+meets WCAG AA.
+
+**Consequences.** The whole app changes at once through the shared tokens and components;
+individual screens are refined in later slices. No third-party image rights are involved.
+

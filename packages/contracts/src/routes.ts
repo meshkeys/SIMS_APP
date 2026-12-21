@@ -35,6 +35,13 @@ import {
 } from './delivery.js';
 import type { Role } from './enums.js';
 import {
+  createBenefitSchema,
+  initiativeBenefitsSchema,
+  recordBenefitActualSchema,
+  updateBenefitSchema,
+  verifyBenefitActualSchema,
+} from './benefits.js';
+import {
   changeRequestQuerySchema,
   changeRequestViewSchema,
   createChangeRequestSchema,
@@ -722,6 +729,78 @@ export const API_ROUTES = {
     body: verifyKpiActualsSchema,
     status: 200,
     response: kpiActualsSheetSchema,
+  }),
+
+  // ---------------------------------------------------------- benefits
+  getInitiativeBenefits: route({
+    method: 'get',
+    path: '/initiatives/{id}/benefits',
+    tag: TAGS.performance,
+    summary: "An initiative's benefits",
+    description:
+      'Each benefit with its expected profile by quarter, re-forecasts, realised value per reporting period (verified or waiting) and what the caller may do.',
+    access: 'member',
+    status: 200,
+    response: initiativeBenefitsSchema,
+  }),
+  createBenefit: route({
+    method: 'post',
+    path: '/initiatives/{id}/benefits',
+    tag: TAGS.performance,
+    summary: 'Add a benefit to an initiative',
+    description:
+      'The Strategy Office and the initiative owner, sponsor or benefits owner. Financial benefits use the organisation currency.',
+    access: 'member',
+    body: createBenefitSchema,
+    status: 201,
+    response: initiativeBenefitsSchema,
+  }),
+  updateBenefit: route({
+    method: 'patch',
+    path: '/benefits/{id}',
+    tag: TAGS.performance,
+    summary: 'Change a benefit or re-forecast it',
+    description:
+      'Once delivery has started, expected amounts are locked (409 BENEFIT_EXPECTED_LOCKED) except for the Strategy Office; re-forecasts stay open.',
+    access: 'member',
+    body: updateBenefitSchema,
+    status: 200,
+    response: initiativeBenefitsSchema,
+  }),
+  deleteBenefit: route({
+    method: 'delete',
+    path: '/benefits/{id}',
+    tag: TAGS.performance,
+    summary: 'Remove a benefit',
+    description:
+      'Only before any realised value is recorded, except for the Strategy Office.',
+    access: 'member',
+    status: 200,
+    response: initiativeBenefitsSchema,
+  }),
+  recordBenefitActual: route({
+    method: 'put',
+    path: '/benefits/{id}/actuals',
+    tag: TAGS.performance,
+    summary: 'Record realised value for a reporting period',
+    description:
+      'Owner, sponsor and benefits owner record it (waiting for verification); the Strategy Office records it verified. Locked periods cannot change.',
+    access: 'member',
+    body: recordBenefitActualSchema,
+    status: 200,
+    response: initiativeBenefitsSchema,
+  }),
+  verifyBenefitActual: route({
+    method: 'post',
+    path: '/benefits/{id}/actuals/verify',
+    tag: TAGS.performance,
+    summary: 'Verify recorded realised value',
+    description:
+      'Only verified value counts on the initiative and in Performance and benefits.',
+    access: STRATEGY_EDITOR_ROLES,
+    body: verifyBenefitActualSchema,
+    status: 200,
+    response: initiativeBenefitsSchema,
   }),
 
   // ------------------------------------------------------- initiatives

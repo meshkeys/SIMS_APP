@@ -1,4 +1,4 @@
-# 20. Performance and KPI actuals API
+# 20. Performance, KPI actuals and benefits API
 
 The strategic impact lens: *completion is not success*. These endpoints record what each KPI
 actually measured every reporting period, judge whether it is on trajectory, and show whether
@@ -13,6 +13,12 @@ realisation").
 | `PUT /api/v1/periods/:periodId/kpi-actuals` | KPI owners (their own), Strategy Office (any) | Record readings |
 | `POST /api/v1/periods/:periodId/kpi-actuals/verify` | Strategy Office, System Admin | Verify readings owners recorded |
 | `GET /api/v1/performance?year=` | any member | Benefits by quarter, trajectory counts, scorecard, low-value work |
+| `GET /api/v1/initiatives/:id/benefits` | anyone who may see the initiative | Its benefits: profile by quarter, re-forecasts, realised per period, what the caller may do (20.5) |
+| `POST /api/v1/initiatives/:id/benefits` | Strategy Office; owner, sponsor, benefits owner before delivery | Add a benefit |
+| `PATCH /api/v1/benefits/:id` | the same, and re-forecasts during delivery | Change a benefit, or re-forecast it |
+| `DELETE /api/v1/benefits/:id` | the same, before anything counts; Strategy Office always | Remove a benefit |
+| `PUT /api/v1/benefits/:id/actuals` | Strategy Office; owner, sponsor, benefits owner | Record realised value for an open reporting period |
+| `POST /api/v1/benefits/:id/actuals/verify` | Strategy Office, System Admin | Verify a recorded figure |
 
 ## 20.2 Recording KPI actuals
 
@@ -81,11 +87,35 @@ initiatives follow the viewer's visibility: sensitive initiatives count only for
 may see them. Active initiatives in `lowValue` use the same rule as the dashboard's
 delivery-vs-value matrix (`ON_PLAN_VALUE_LOW`), so the two screens agree.
 
-## 20.5 Not yet
+## 20.5 Benefits per initiative
 
-- **Managing benefits** — adding benefits to an initiative, their expected profile and
-  re-forecasts, recording and verifying realised value, and "Request benefits review" —
-  is slice 9b. The demo data provides benefits until then.
+What an initiative should deliver, and what it has delivered (ADR-044). Every write
+answers with the whole sheet (`InitiativeBenefits`), so the page updates at once.
+
+- **A benefit** is money (in the organisation's currency) or another measure with its own
+  unit ("NPS points"), with a name and how it is measured. Its **expected profile** is held
+  by calendar quarter (`profile: [{ periodEnd: "2026-09-30", expected, forecast }]`), the
+  same buckets as the Performance chart; any other date answers 400 on
+  `profile.n.periodEnd`. The total and "expected by" are worked out from the profile.
+- **Locked once delivery starts.** While the initiative is a draft or ready to start, its
+  owner, sponsor and benefits owner add, change and remove benefits. From *Active* on,
+  expected amounts stay as agreed (`409 BENEFIT_EXPECTED_LOCKED`): they **re-forecast**
+  quarters instead, and only the Strategy Office changes expected amounts, adds or removes
+  benefits. Removing one that has figures needs the Office (`409 BENEFIT_IN_USE`).
+- **Realised value** is recorded per reporting period that has started and is not locked
+  (`409 PERIOD_LOCKED`). Figures from the owner, sponsor or benefits owner wait for the
+  Strategy Office to verify them; once verified only the Office changes them
+  (`409 BENEFIT_ACTUAL_VERIFIED`). The Office's own figures count at once.
+- **Only verified value counts**: in the benefit's realised to date, the initiative's
+  totals and Performance and benefits (20.4). Waiting figures show separately.
+- Cancelled initiatives are read-only except for the Office. Audit events:
+  `BENEFIT_ADDED`, `BENEFIT_CHANGED` (with `reforecast`), `BENEFIT_REMOVED`,
+  `BENEFIT_REALISED_RECORDED`, `BENEFIT_REALISED_VERIFIED`.
+
+## 20.6 Not yet
+
+- **Benefits review requests** (asking an owner to review a benefit after closure) are not
+  built; reminders (chapter 25) do not yet cover benefits waiting for verification.
 - **Initiative impact** (`impactScore`, `impactSummary`) is still assessed rather than
   calculated from linked KPIs and benefits.
 - **Financial years** are calendar years; organisations with another year end come with

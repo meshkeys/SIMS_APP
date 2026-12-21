@@ -26,7 +26,7 @@ with its tests and documentation.
 | 8b | Governance: escalations API (ladder with counts, raise, move up/down, resolve, withdraw, automatic moves with history); portfolio dependencies | Done |
 | 8c | Rulesets API: impact preview on today's portfolio, proposals with MD/CEO approval through Decisions required, versions, recalculation on approval | Done |
 | 9a | KPI actuals (record, verify), trajectory from the rules, performance overview (benefits by quarter, scorecard, delivered-but-low-value) | Done |
-| 9b | Benefits entry: add benefits to an initiative, expected profile and re-forecast, record and verify realised value, benefits review requests (Performance & benefits shows them; today they come from demo data). In the initiative page, no new menu item | Planned |
+| 9b | Benefits entry: a Benefits tab on each initiative (no new menu item); expected profile by quarter, locked once delivery starts, re-forecasts, realised value per period verified by the Strategy Office, feeding Performance & benefits. Benefits review requests later | Done |
 | 10 | Read models: Command Centre dashboard, pillar rollups, delivery-vs-value matrix | Done |
 | 11 | Scheduled jobs and reminder emails: a timer on the queue, daily escalation sweep, due-soon emails, weekly email per person (Oversight totals for the Strategy Office and MD), one nudge to invitees with work waiting, settings, personal opt-out; sidebar fits without a scroll bar | Done |
 | 12a | Documents API: storage (local disk or any S3), evidence upload/download/remove with type and content checks, evidence per period, reviewed on verification | Done |
@@ -68,7 +68,8 @@ with its tests and documentation.
 | 37 | Give tasks and initiatives to invited people before they join: pickers list them, a work-request email, joining hands the work over; **My work** page | Done |
 | 38 | Bulk set-up from a spreadsheet: template, upload, preview with row errors, confirm | Done |
 | 39 | Oversight view for the Strategy Office, MD and Board: what is missing, overdue or off track | Done |
-| 9b | Benefits entry in the initiative page | Next |
+| 9b | Benefits entry in the initiative page | Done |
+| 40 | Design refresh, part 1: navy and gold palette, SIMS mark and favicon, illustrated sign-in page, sidebar with gold current-page marker, softer cards. Further screens to follow | Done |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

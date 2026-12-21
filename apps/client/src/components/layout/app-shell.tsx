@@ -5,7 +5,7 @@ import { Dialog, DropdownMenu, VisuallyHidden } from 'radix-ui';
 import { useState } from 'react';
 import { useAuth, useSession } from '@/auth/use-auth';
 import { Button } from '@/components/ui/button';
-import { Brand } from '@/features/auth/auth-layout';
+import { Brand } from '@/components/brand/logo';
 import { EmailReminder } from '@/features/auth/email-reminder';
 import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
@@ -27,7 +27,7 @@ export function AppShell() {
         Skip to content
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-sidebar lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-white/5 bg-sidebar lg:flex">
         <Sidebar />
       </aside>
 
@@ -114,11 +114,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       to={item.to}
                       activeOptions={{ exact: item.to === '/' }}
                       onClick={onNavigate}
-                      className="flex items-center justify-between rounded-md px-3 py-1.5 text-sm text-sidebar-text transition-colors hover:bg-sidebar-hover focus-visible:outline-sidebar-text aria-[current=page]:bg-sidebar-active aria-[current=page]:font-medium aria-[current=page]:text-white"
+                      className="relative flex items-center justify-between rounded-md px-3 py-1.5 text-sm text-sidebar-text transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-transparent hover:bg-sidebar-hover hover:text-white focus-visible:outline-sidebar-text aria-[current=page]:bg-sidebar-active aria-[current=page]:font-medium aria-[current=page]:text-white aria-[current=page]:before:bg-gold"
                     >
                       {item.label}
                       {item.to === '/my-updates' && due > 0 && (
-                        <span className="rounded-full bg-canvas px-2 py-0.5 text-[0.6875rem] font-semibold text-sidebar">
+                        <span className="rounded-full bg-gold px-2 py-0.5 text-[0.6875rem] font-semibold text-sidebar">
                           {due} due
                         </span>
                       )}
@@ -158,7 +158,7 @@ function UserMenu() {
         >
           <span
             aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-active text-xs font-semibold text-sidebar-text"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-semibold text-gold ring-1 ring-gold/30"
           >
             {initials(session.user.name)}
           </span>

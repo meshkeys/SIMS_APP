@@ -17,6 +17,7 @@ import {
 } from './edit-dialogs';
 import { ChangeRequestDialog } from './change-request-dialog';
 import { ChangeRequests } from './change-requests';
+import { BenefitsTab } from './benefits';
 import { AddDependencyDialog, DependenciesCard } from './dependencies';
 import { TaskBoard } from './task-board';
 import { FactsStrip, InitiativeHeader } from './initiative-header';
@@ -199,6 +200,10 @@ function Detail({ initiative }: { initiative: InitiativeDetail }) {
             </div>
           )}
           <TaskBoard initiative={initiative} />
+        </Tabs.Content>
+
+        <Tabs.Content value="benefits" className="mt-5 outline-none">
+          <BenefitsTab initiativeId={initiative.id} />
         </Tabs.Content>
 
         <Tabs.Content value="risks" className="mt-5 outline-none">

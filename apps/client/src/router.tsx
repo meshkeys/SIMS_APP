@@ -277,7 +277,14 @@ const initiativeRoute = createRoute({
   // The open tab is in the URL (e.g. ?tab=risks), so it can be linked to.
   validateSearch: z.object({
     tab: z
-      .enum(['overview', 'milestones', 'risks', 'dependencies', 'changes'])
+      .enum([
+        'overview',
+        'milestones',
+        'benefits',
+        'risks',
+        'dependencies',
+        'changes',
+      ])
       .optional()
       .catch(undefined),
   }),

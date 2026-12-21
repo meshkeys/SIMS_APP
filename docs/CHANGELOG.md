@@ -2,6 +2,30 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-21 — Design refresh, part 1 (slice 40)
+- **Navy and gold** palette across the app: cool light canvas, white cards with softer depth
+  and rounder corners, a deep navy sidebar with a gold marker on the current page and a gold
+  "due" badge.
+- **SIMS mark:** three gold pillars rising on a navy tile, in the sidebar, the sign-in page
+  and the browser tab.
+- **Sign-in page:** an illustrated brand panel (pillars, initiatives and a gold line of
+  verified value reaching the target) with "Completion is not success." and three promises.
+
+## 2026-12-21 — Benefits on each initiative (slice 9b)
+- **Benefits tab** on every initiative page (no new menu item): money totals, a card per
+  benefit with expected, forecast and verified realised value, a quarter table and the
+  figures per reporting period.
+- **Add benefit:** money (organisation currency) or another measure with its unit, how it is
+  measured, and the expected amount per quarter.
+- **Locked once delivery starts:** owners then **re-forecast** quarters; the Strategy Office
+  changes expected amounts or adds benefits.
+- **Record realised value** per open reporting period with evidence; the Strategy Office
+  **verifies** it. Only verified value counts, here and on **Performance & benefits**, which
+  now reflects what people enter instead of demo data only.
+- **API:** `GET`/`POST /initiatives/:id/benefits`, `PATCH`/`DELETE /benefits/:id`,
+  `PUT /benefits/:id/actuals`, `POST /benefits/:id/actuals/verify`. Migration
+  `20261227090000_benefits_entry` (ADR-044).
+
 ## 2026-12-21 — Reminder emails on a timer; tidier sidebar (slice 11)
 - **Weekly email** to each person with something to act on: their overdue work, what is due
   in the next 7 days, what is off track and gaps to fill, each linking to the page. The
