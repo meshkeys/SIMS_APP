@@ -1,0 +1,195 @@
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { Oversight, OversightQuery } from '@sims/contracts';
+import { CLOCK, type Clock } from '../../common/clock/clock.js';
+import { toIsoDate } from '../../common/data/numbers.js';
+import { canSeeInitiative } from '../../domain/access/initiative-visibility.js';
+import { effectiveHealth } from '../../domain/delivery/health.js';
+import {
+  oversee,
+  type OversightSnapshot,
+  type SnapshotPerson,
+} from '../../domain/oversight/oversight.js';
+import { TenantPrismaService } from '../../infrastructure/database/index.js';
+import type { AuthContext } from '../auth/index.js';
+import { PlansService } from '../strategy/plans.service.js';
+
+const memberSelect = { id: true, user: { select: { name: true } } } as const;
+const member = (
+  m: { id: string; user: { name: string } } | null,
+): SnapshotPerson | null =>
+  m ? { id: m.id, name: m.user.name, invited: false } : null;
+
+/**
+ * Oversight for the Strategy Office, MD/CEO and Board (ADR-042): loads the
+ * current plan in a handful of queries and runs the checks over it.
+ */
+@Injectable()
+export class OversightService {
+  constructor(
+    private readonly db: TenantPrismaService,
+    private readonly plans: PlansService,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  async get(viewer: AuthContext, query: OversightQuery): Promise<Oversight> {
+    const now = this.clock.now();
+    const planId = await this.plans.currentPlanId();
+    const { plan, elements, initiatives } = await this.db.transaction(
+      async (tx) => ({
+        plan: await tx.strategicPlan.findUniqueOrThrow({
+          where: { id: planId },
+          select: { id: true, name: true },
+        }),
+        elements: await tx.strategyElement.findMany({
+          where: { planId },
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            parentId: true,
+            health: true,
+            level: { select: { depth: true } },
+            owner: { select: memberSelect },
+          },
+          orderBy: [{ sortOrder: 'asc' }, { code: 'asc' }],
+        }),
+        initiatives: await tx.initiative.findMany({
+          where: { planId },
+          select: {
+            id: true,
+            code: true,
+            title: true,
+            status: true,
+            isSensitive: true,
+            ownerId: true,
+            sponsorId: true,
+            benefitsOwnerId: true,
+            reviewedAt: true,
+            calculatedHealth: true,
+            healthOverride: true,
+            overrideExpiresAt: true,
+            baselineEnd: true,
+            forecastEnd: true,
+            owner: { select: memberSelect },
+            ownerInvitation: {
+              select: { id: true, name: true, email: true, expiresAt: true },
+            },
+            sponsor: { select: memberSelect },
+            objectiveLinks: { select: { elementId: true, isPrimary: true } },
+            milestones: {
+              select: {
+                id: true,
+                title: true,
+                status: true,
+                baselineDate: true,
+                forecastDate: true,
+                tasks: {
+                  select: {
+                    id: true,
+                    title: true,
+                    status: true,
+                    dueDate: true,
+                    assignee: { select: memberSelect },
+                    assigneeInvitation: {
+                      select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        expiresAt: true,
+                      },
+                    },
+                  },
+                  orderBy: { createdAt: 'asc' },
+                },
+              },
+              orderBy: [{ sortOrder: 'asc' }, { baselineDate: 'asc' }],
+            },
+          },
+          orderBy: { code: 'asc' },
+        }),
+      }),
+    );
+
+    const pillars = elements
+      .filter((e) => e.level.depth === 1)
+      .map(({ id, code, title }) => ({ id, code, title }));
+    const scope = query.pillarId
+      ? pillars.find((p) => p.id === query.pillarId)
+      : null;
+    if (query.pillarId && !scope) {
+      throw new NotFoundException({
+        code: 'ELEMENT_NOT_FOUND',
+        message: 'There is no such pillar in the current plan.',
+      });
+    }
+
+    const invitee = (
+      i: {
+        id: string;
+        name: string | null;
+        email: string;
+        expiresAt: Date;
+      } | null,
+    ): SnapshotPerson | null =>
+      i
+        ? {
+            id: i.id,
+            name: i.name ?? i.email,
+            invited: true,
+            expired: i.expiresAt.getTime() <= now.getTime(),
+          }
+        : null;
+
+    const snapshot: OversightSnapshot = {
+      today: toIsoDate(now),
+      elements: elements.map((e) => ({
+        id: e.id,
+        code: e.code,
+        title: e.title,
+        parentId: e.parentId,
+        depth: e.level.depth,
+        owner: member(e.owner),
+        health: e.health,
+      })),
+      initiatives: initiatives.map((i) => ({
+        id: i.id,
+        code: i.code,
+        title: i.title,
+        status: i.status,
+        visible: canSeeInitiative(viewer, i),
+        reviewed: i.reviewedAt !== null,
+        health: effectiveHealth(i, now).health,
+        primaryElementId:
+          (i.objectiveLinks.find((l) => l.isPrimary) ?? i.objectiveLinks[0])
+            ?.elementId ?? null,
+        elementIds: i.objectiveLinks.map((l) => l.elementId),
+        owner: member(i.owner) ?? invitee(i.ownerInvitation),
+        sponsor: member(i.sponsor),
+        end: toIsoDate(i.forecastEnd ?? i.baselineEnd),
+        milestones: i.milestones.map((m) => ({
+          id: m.id,
+          title: m.title,
+          due: toIsoDate(m.forecastDate ?? m.baselineDate),
+          open: m.status === 'NOT_STARTED' || m.status === 'IN_PROGRESS',
+        })),
+        tasks: i.milestones.flatMap((m) =>
+          m.tasks.map((t) => ({
+            id: t.id,
+            title: t.title,
+            done: t.status === 'DONE',
+            dueDate: toIsoDate(t.dueDate),
+            assignee: member(t.assignee) ?? invitee(t.assigneeInvitation),
+          })),
+        ),
+      })),
+    };
+
+    return {
+      plan,
+      asAt: now.toISOString(),
+      pillars,
+      scope: scope ?? null,
+      ...oversee(snapshot, scope?.id),
+    };
+  }
+}

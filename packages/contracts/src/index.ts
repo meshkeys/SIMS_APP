@@ -28,5 +28,6 @@ export * from './dashboard.js';
 export * from './performance.js';
 export * from './update-checklist.js';
 export * from './plan-import.js';
+export * from './oversight.js';
 export * from './routes.js';
 export * from './openapi.js';

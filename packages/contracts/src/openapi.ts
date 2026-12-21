@@ -53,6 +53,7 @@ import {
   planImportPreviewSchema,
   planImportResultSchema,
 } from './plan-import.js';
+import { oversightSchema } from './oversight.js';
 import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
@@ -138,6 +139,7 @@ const named: [string, z.ZodType][] = [
   ['MyWork', myWorkSchema],
   ['PlanImportPreview', planImportPreviewSchema],
   ['PlanImportResult', planImportResultSchema],
+  ['Oversight', oversightSchema],
   ['Department', departmentSchema],
   ['InvitationPreview', invitationPreviewSchema],
   ['FrameworkTemplateView', frameworkTemplateViewSchema],

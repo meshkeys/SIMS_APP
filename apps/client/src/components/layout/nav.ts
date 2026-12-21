@@ -1,4 +1,8 @@
-import { REPORT_READER_ROLES, type Role } from '@sims/contracts';
+import {
+  OVERSIGHT_ROLES,
+  REPORT_READER_ROLES,
+  type Role,
+} from '@sims/contracts';
 
 /** The sidebar, grouped as in the wireframes. */
 export interface NavItem {
@@ -13,6 +17,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
     heading: 'Command',
     items: [
       { to: '/', label: 'Dashboard' },
+      { to: '/oversight', label: 'Oversight', roles: OVERSIGHT_ROLES },
       { to: '/strategy', label: 'Strategy map' },
       { to: '/plan', label: 'Plan' },
       { to: '/initiatives', label: 'Initiatives' },

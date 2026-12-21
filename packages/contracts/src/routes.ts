@@ -145,11 +145,13 @@ import {
 import {
   INVITER_ROLES,
   OBJECTIVE_AUTHOR_ROLES,
+  OVERSIGHT_ROLES,
   PROPOSER_ROLES,
   REVIEWER_ROLES,
   STRATEGY_EDITOR_ROLES,
   REPORT_READER_ROLES,
 } from './roles.js';
+import { oversightQuerySchema, oversightSchema } from './oversight.js';
 import {
   planImportPreviewSchema,
   planImportResultSchema,
@@ -1679,6 +1681,18 @@ export const API_ROUTES = {
   }),
 
   // --------------------------------------------------------- dashboard
+  getOversight: route({
+    method: 'get',
+    path: '/oversight',
+    tag: TAGS.dashboard,
+    summary: 'What is missing, overdue or off track in the current plan',
+    description:
+      'Fixed checks over the plan, each with a total and up to 50 items worst first, who should act on each, and the people with the most to act on. `pillarId` narrows it to one pillar (ADR-042).',
+    access: OVERSIGHT_ROLES,
+    query: oversightQuerySchema,
+    status: 200,
+    response: oversightSchema,
+  }),
   getDashboard: route({
     method: 'get',
     path: '/dashboard',

@@ -809,3 +809,32 @@ between preview and confirm (the client sends it twice), so there is nothing to 
 and the confirm always checks the plan as it is then. The import only adds: it never
 renames, moves or deletes, so changes to existing items are made in the app. Unknown
 people must be invited first, which keeps invitations (and their roles) a deliberate step.
+
+## ADR-042 — Oversight: fixed checks for those who oversee the plan
+
+**Status:** Accepted · 2026-12-20
+
+**Context.** Since set-up stops at the pillars (ADR-037), heads of unit plan the
+objectives, initiatives and tasks themselves. The Strategy Office, the MD/CEO and the Board
+do not plan; they need to see where the plan has gaps, where dates have passed and what is
+going wrong, and whom to chase. The dashboard shows performance, not gaps, and the
+register shows one initiative per row with no view of tasks, owners or missing pieces.
+
+**Decision.** One read-only endpoint and page, `GET /oversight`, for `OVERSIGHT_ROLES`
+(Strategy Office, System Admin, CEO, Board). It runs a fixed list of sixteen checks over a
+single snapshot of the current plan, grouped as **Missing**, **Overdue** and **Off
+track**, in a pure domain function. Each finding names **who should act**: the task's
+owner, else the initiative's owner or owner-to-be, else its sponsor, else the objective's
+owner; things that are the Strategy Office's own (pillars, ownerless objectives) name
+nobody. A ranked **Who to follow up with** list totals findings per person. Lists are
+capped at 50 per check with exact totals; narrowing to a pillar is a query parameter.
+Sensitive initiatives are never listed to those who may not see them, but still count as
+"an objective has initiatives", so the Board is not told about false gaps.
+
+**Consequences.** The checks are fixed, not configurable rules: easy to read, and new ones
+are a small code change. The page only shows; it does not send reminders. Nudges by email
+belong with scheduled jobs and notifications (roadmap 11), which can reuse the same checks
+and the same "who should act". Everything is computed on request from one snapshot, which
+is fast enough for plans of hundreds of initiatives; a much larger organisation would cache
+it per period.
+

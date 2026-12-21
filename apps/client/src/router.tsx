@@ -228,6 +228,17 @@ const planRoute = createRoute({
   ),
 });
 
+/** What is missing, overdue or off track; the pillar is in the URL. */
+const oversightRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/oversight',
+  validateSearch: z.object({ pillar: z.uuid().optional().catch(undefined) }),
+  component: lazyRouteComponent(
+    () => import('@/features/oversight/oversight-page'),
+    'OversightPage',
+  ),
+});
+
 /** Bulk set-up from a spreadsheet, for the Strategy Office (ADR-041). */
 const bulkSetupRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -365,6 +376,7 @@ const routeTree = rootRoute.addChildren([
   setupRoute,
   appRoute.addChildren([
     dashboardRoute,
+    oversightRoute,
     strategyRoute,
     planRoute,
     bulkSetupRoute,

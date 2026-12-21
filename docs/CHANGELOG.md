@@ -2,6 +2,19 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-20 — Oversight: missing, overdue, off track (slice 39)
+- **New Oversight page** (sidebar, after Dashboard) for the Strategy Office, administrators,
+  the MD/CEO and the Board: what needs following up across the plan, for the whole plan or
+  one pillar.
+- **Missing:** pillars with no objectives, objectives with no owner or no initiatives,
+  initiatives with no owner, no end date or nothing planned, tasks with no owner or due date,
+  work waiting for someone invited to join, initiatives to be reviewed.
+- **Overdue:** tasks, milestones and initiatives past their dates, longest overdue first.
+- **Off track:** initiatives delayed or at risk, pillars and objectives red or amber.
+- Every row links to the item and says who should act; **Who to follow up with** lists the
+  people with the most to act on.
+- **API:** `GET /oversight` (`pillarId` optional), roles `OVERSIGHT_ROLES` (ADR-042).
+
 ## 2026-12-20 — Bulk set-up from a spreadsheet (slice 38)
 - **Plan → Bulk set-up from a spreadsheet** (Strategy Office and administrators): download
   an Excel template (How to fill, Pillars, Objectives, Initiatives, Tasks; current pillars

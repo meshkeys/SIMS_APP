@@ -60,6 +60,17 @@ export const REPORT_READER_ROLES = [
   'INTERNAL_AUDIT',
 ] as const satisfies readonly Role[];
 
+/**
+ * Roles that oversee the plan: what is missing, overdue or off track
+ * (ADR-042). They watch and follow up; heads of unit do the planning.
+ */
+export const OVERSIGHT_ROLES = [
+  'STRATEGY_OFFICE',
+  'SYSTEM_ADMIN',
+  'CEO',
+  'BOARD',
+] as const satisfies readonly Role[];
+
 /** Roles that may propose new initiatives. */
 export const PROPOSER_ROLES = [
   'STRATEGY_OFFICE',

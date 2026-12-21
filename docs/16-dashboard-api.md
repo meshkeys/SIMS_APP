@@ -72,3 +72,38 @@ revealing them.
 **When they update:** after every health recalculation (milestone verification, updates,
 risks, period lock, `POST /initiatives/recalculate`), and whenever an initiative changes
 status. The recalculation summary reports `elementsChanged`.
+
+## 16.4 Oversight: missing, overdue, off track
+
+| Method & path | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/oversight` | Strategy Office, Admin, MD/CEO, Board | Every check over the current plan |
+| `GET /api/v1/oversight?pillarId=…` | same | Only what is under one pillar (`404 ELEMENT_NOT_FOUND` otherwise) |
+
+Heads of unit plan the work; the Strategy Office, MD/CEO and Board watch and follow up
+(ADR-042). The answer runs sixteen fixed checks, in three groups:
+
+| Group | Checks |
+|---|---|
+| `MISSING` | Pillars with no objectives · objectives with no owner · objectives with no initiatives (linked to them or below) · initiatives with no owner · with no end date · with nothing planned (no milestones or tasks) · tasks with no owner · with no due date · work waiting for someone invited to join (expired invitations first) · initiatives to be reviewed |
+| `OVERDUE` | Open tasks past their due date · open milestones past their forecast (else baseline) date · initiatives not closed past their forecast (else baseline) end, except on hold |
+| `OFF_TRACK` | Initiatives in delivery that are delayed (red) · at risk (amber), by effective health · pillars and objectives red or amber |
+
+Initiative checks cover open initiatives only (not closed or cancelled). Each check returns
+its `total` and up to 50 `items`, worst first (longest overdue, expired invitations,
+red before amber). An item says what it is (`PILLAR`, `OBJECTIVE`, `INITIATIVE`,
+`MILESTONE`, `TASK`), where it opens (`elementId` on the strategy map, else
+`initiativeId`), its code, title, its initiative for milestones and tasks, its pillar, a
+short `detail` ("12 days overdue", "Task · invitation expired", "Delayed") and the due date
+when overdue.
+
+**Who should act** (`responsible`): a task's owner; otherwise, and for milestones, the
+initiative's owner (or owner-to-be), else its sponsor, else the owner of the objective it
+delivers; an objective's owner; `null` for what is the Strategy Office's (pillars,
+objectives with no owner). `counts` totals each group, and `people` lists the ten people
+with the most to act on, most overdue first, with their counts per group.
+
+Sensitive initiatives the viewer may not see are never listed, but still count when
+deciding whether an objective has initiatives. The checks are a pure function
+(`domain/oversight/oversight.ts`) over one snapshot of the plan.
+

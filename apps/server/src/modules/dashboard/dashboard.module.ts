@@ -5,11 +5,13 @@ import { ReportingModule } from '../reporting/reporting.module.js';
 import { StrategyModule } from '../strategy/strategy.module.js';
 import { DashboardController } from './dashboard.controller.js';
 import { DashboardService } from './dashboard.service.js';
+import { OversightController } from './oversight.controller.js';
+import { OversightService } from './oversight.service.js';
 
-/** Read model for the Strategy Execution Command Centre. */
+/** Read models for the Command Centre and the oversight view. */
 @Module({
   imports: [StrategyModule, DeliveryModule, ReportingModule, GovernanceModule],
-  controllers: [DashboardController],
-  providers: [DashboardService],
+  controllers: [DashboardController, OversightController],
+  providers: [DashboardService, OversightService],
 })
 export class DashboardModule {}

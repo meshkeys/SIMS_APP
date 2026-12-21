@@ -186,6 +186,26 @@ can be opened, so a reload or sign-in returns to the same step.
 Governance rules are not part of set-up: the defaults apply from sign-up, and the Strategy
 Office changes them in Administration, with MD/CEO approval.
 
+### Oversight (`/oversight`)
+
+For the Strategy Office, administrators, the MD/CEO and the Board, in the sidebar after the
+dashboard (ADR-042). The header has the plan name and **Show: The whole plan / one pillar**
+(kept in the URL, `?pillar=`).
+
+- **Three totals:** Missing (gaps in the plan to fill), Overdue (dates that have passed),
+  Off track (delayed or at risk); each jumps to its section.
+- **Who to follow up with:** the ten people with the most to act on, with their counts per
+  group; overdue counts stand out. People invited, not joined yet, say "(invited)".
+- **Missing, Overdue, Off track:** one card per check that found something ("Tasks overdue
+  · 3"), saying what it means and what to do. Each row links to the initiative (for its
+  milestones and tasks too) or, for pillars and objectives, to the strategy map; under it,
+  its initiative and pillar; on the right, who should act ("Strategy Office" when it is
+  theirs) and a badge (amber overdue or at risk, red delayed or invitation expired). Five
+  rows first, then **Show all**. Checks with nothing found are listed in one line: "Nothing
+  else: …" or "All clear: …".
+
+Anyone else reaching the address is told the page is for the Strategy Office, MD and Board.
+
 ### Plan (`/plan`)
 
 Where the plan is filled in under the Board's pillars, in the sidebar after the strategy map.
