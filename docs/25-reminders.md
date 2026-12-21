@@ -1,0 +1,82 @@
+# 25. Reminder emails and scheduled jobs
+
+SIMS emails people about their own work on a timer, so the Strategy Office does not chase
+by hand (ADR-043). The same timer moves escalations up the ladder every day (ADR-027).
+
+## 25.1 Endpoints
+
+| Method & path | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/reminders/settings` | Strategy Office, Admin | On or off, the weekly email's day and hour, due-soon days, when they last went out |
+| `PATCH /api/v1/reminders/settings` | Strategy Office, Admin | Change any of `enabled`, `day` (1 = Monday … 7), `hour` (0–23), `dueSoonDays` (0–14, 0 = off) |
+| `POST /api/v1/reminders/run` | Strategy Office, Admin | `{ "run": "DAILY" \| "WEEKLY" }`: send this period's now; answers `{ sent, skipped }` |
+| `PUT /api/v1/me/email-preferences` | any member | `{ "emailReminders": false }` turns their own reminder emails off |
+
+`GET /me/work` carries `emailReminders`. Settings changes are audited
+(`REMINDERS_CHANGED`). Defaults: on, Monday, 08:00, three days ahead, in the
+organisation's time zone.
+
+## 25.2 The timer
+
+A system job, `reminders.tick`, runs every 15 minutes on the BullMQ queue (Redis), and once
+whenever the app starts. It reads, through the narrow `sims_reminder_organisations()`
+function, each active organisation with reminders on: its time zone, day, hour and the
+local dates the runs last went out. A pure rule (`domain/reminders/schedule.ts`) says
+what is due:
+
+- **Daily**, once per local day, from the set hour.
+- **Weekly**, once per week, from the set day and hour. A week missed while the app was
+  asleep goes out when it wakes, any later day of that week; it is never sent the week
+  after.
+
+Each run is **claimed** by a conditional update of the organisation's
+`remindersDailyOn` / `remindersWeeklyOn` (only if it is still earlier), so two servers or
+two ticks never both send it. The claimed run is then queued as `reminders.daily` or
+`reminders.weekly` for that organisation and runs inside its tenant context, so row-level
+security applies as in a request.
+
+## 25.3 What goes out
+
+**Daily**
+
+1. **Escalation sweep:** automatic moves up the ladder that are due (chapter 15).
+2. **Due soon** (when `dueSoonDays` > 0): one email per person listing their open tasks,
+   and the open milestones of initiatives they own, falling due after today and within the
+   window. Each item and due date is reminded once.
+3. **Waiting for someone to join:** people invited three or more days ago, who have not
+   joined and still have work waiting, get one reminder (subject "Reminder: …") listing it,
+   with a new 7-day link. Sent in the name of whoever invited them; `remindedAt` stops a
+   second one.
+
+**Weekly** — one email per person who has something to act on, built from the Oversight
+checks (chapter 16.4) for which they are the one to act:
+
+| Section | What |
+|---|---|
+| Overdue | Their overdue tasks, milestones and initiatives |
+| Due in the next 7 days | Their open tasks and their initiatives' milestones |
+| Off track | Their initiatives delayed or at risk, objectives off track |
+| To fill in | Gaps: no owner, no end date, nothing planned, tasks with no owner or date |
+
+The Strategy Office and the MD/CEO always get it, with **Across the plan** on top: the
+three totals and the five people to follow up with, linking to Oversight. Each section
+shows eight lines and counts the rest; every line links to the initiative or the strategy
+map. Sensitive initiatives are left out for people who may not see them.
+
+## 25.4 Once only, and who gets them
+
+- Every email is recorded as a `Notification` with a `dedupeKey` (`weekly:2026-12-21`,
+  `due:task:<id>:2026-12-23`), unique per person, before it is sent. Sending by hand (25.1)
+  and the timer therefore never send the same reminder twice.
+- Only active members who have not turned reminders off get them. Invitation emails,
+  password resets and work requests are not reminders and always go out.
+- A failed email is logged and not retried: the next reminder covers it.
+- **Off** (`enabled: false`) stops every reminder email and the timer's escalation sweep;
+  escalations still move whenever someone opens the escalation centre or the dashboard.
+
+## 25.5 Running it
+
+The worker runs in the API process unless `JOBS_WORKER=false`; Redis is required
+(`REDIS_URL`). Tests use the inline driver, which has no timer: they call the service
+directly. On hosts that put the app to sleep when idle (Render's free plan), the timer
+stops while asleep and catches up when the app wakes (24.5).

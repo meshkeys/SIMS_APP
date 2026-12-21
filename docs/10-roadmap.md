@@ -26,9 +26,9 @@ with its tests and documentation.
 | 8b | Governance: escalations API (ladder with counts, raise, move up/down, resolve, withdraw, automatic moves with history); portfolio dependencies | Done |
 | 8c | Rulesets API: impact preview on today's portfolio, proposals with MD/CEO approval through Decisions required, versions, recalculation on approval | Done |
 | 9a | KPI actuals (record, verify), trajectory from the rules, performance overview (benefits by quarter, scorecard, delivered-but-low-value) | Done |
-| 9b | Benefits management: benefits per initiative, expected profile and re-forecast, realised value and verification, benefits review requests | Planned |
+| 9b | Benefits entry: add benefits to an initiative, expected profile and re-forecast, record and verify realised value, benefits review requests (Performance & benefits shows them; today they come from demo data). In the initiative page, no new menu item | Planned |
 | 10 | Read models: Command Centre dashboard, pillar rollups, delivery-vs-value matrix | Done |
-| 11 | Scheduled jobs on the queue (escalation sweep, reminders, removed-file clean-up), notifications, email as jobs | Planned |
+| 11 | Scheduled jobs and reminder emails: a timer on the queue, daily escalation sweep, due-soon emails, weekly email per person (Oversight totals for the Strategy Office and MD), one nudge to invitees with work waiting, settings, personal opt-out; sidebar fits without a scroll bar | Done |
 | 12a | Documents API: storage (local disk or any S3), evidence upload/download/remove with type and content checks, evidence per period, reviewed on verification | Done |
 | 12b | Report pack API: templates and sections, snapshots (frozen at lock), audience rules, preview content, pack requests and versions, issued packs | Done |
 | 12c | Pack rendering as background jobs: PDF (headless Chrome), PowerPoint, Excel appendix; job queue (BullMQ on Redis); downloads and regeneration | Done |
@@ -68,8 +68,8 @@ with its tests and documentation.
 | 37 | Give tasks and initiatives to invited people before they join: pickers list them, a work-request email, joining hands the work over; **My work** page | Done |
 | 38 | Bulk set-up from a spreadsheet: template, upload, preview with row errors, confirm | Done |
 | 39 | Oversight view for the Strategy Office, MD and Board: what is missing, overdue or off track | Done |
-| 9b | Benefits management and benefits review | Next |
-| 11 | Scheduled jobs and notifications | Planned |
+| 9b | Benefits entry in the initiative page | Next |
+| 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups
 

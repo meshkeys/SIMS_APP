@@ -108,7 +108,7 @@ export class PeopleService {
 
   /** Open tasks assigned to the caller and the initiatives they own. */
   async myWork(caller: AuthContext): Promise<MyWork> {
-    const [tasks, initiatives] = await Promise.all([
+    const [tasks, initiatives, me] = await Promise.all([
       this.db.client.task.findMany({
         where: {
           assigneeId: caller.membershipId,
@@ -148,6 +148,10 @@ export class PeopleService {
         orderBy: { code: 'asc' },
         take: 200,
       }),
+      this.db.client.membership.findUniqueOrThrow({
+        where: { id: caller.membershipId },
+        select: { emailReminders: true },
+      }),
     ]);
     const day = (date: Date | null) =>
       date ? date.toISOString().slice(0, 10) : null;
@@ -167,6 +171,7 @@ export class PeopleService {
         status: initiative.status,
         dueDate: day(initiative.forecastEnd ?? initiative.baselineEnd),
       })),
+      emailReminders: me.emailReminders,
     };
   }
 

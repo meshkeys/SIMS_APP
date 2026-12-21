@@ -91,13 +91,16 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-      <div className="px-5 py-5">
+      <div className="px-5 pt-5 pb-3">
         <Brand />
       </div>
-      <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-4">
+      <nav
+        aria-label="Main"
+        className="scrollbar-none min-h-0 flex-1 overflow-y-auto px-3 pb-3"
+      >
         {NAV.map((group) => (
-          <div key={group.heading} className="mt-4 first:mt-1">
-            <h2 className="px-3 pb-2 text-[0.6875rem] font-medium tracking-wider text-sidebar-muted uppercase">
+          <div key={group.heading} className="mt-3 first:mt-0">
+            <h2 className="px-3 pb-1.5 text-[0.6875rem] font-medium tracking-wider text-sidebar-muted uppercase">
               {group.heading}
             </h2>
             <ul className="flex flex-col gap-0.5">
@@ -111,7 +114,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       to={item.to}
                       activeOptions={{ exact: item.to === '/' }}
                       onClick={onNavigate}
-                      className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-sidebar-text transition-colors hover:bg-sidebar-hover focus-visible:outline-sidebar-text aria-[current=page]:bg-sidebar-active aria-[current=page]:font-medium aria-[current=page]:text-white"
+                      className="flex items-center justify-between rounded-md px-3 py-1.5 text-sm text-sidebar-text transition-colors hover:bg-sidebar-hover focus-visible:outline-sidebar-text aria-[current=page]:bg-sidebar-active aria-[current=page]:font-medium aria-[current=page]:text-white"
                     >
                       {item.label}
                       {item.to === '/my-updates' && due > 0 && (

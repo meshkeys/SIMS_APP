@@ -13,5 +13,6 @@ import { OversightService } from './oversight.service.js';
   imports: [StrategyModule, DeliveryModule, ReportingModule, GovernanceModule],
   controllers: [DashboardController, OversightController],
   providers: [DashboardService, OversightService],
+  exports: [OversightService],
 })
 export class DashboardModule {}

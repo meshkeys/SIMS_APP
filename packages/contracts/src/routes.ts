@@ -153,6 +153,13 @@ import {
 } from './roles.js';
 import { oversightQuerySchema, oversightSchema } from './oversight.js';
 import {
+  emailPreferencesSchema,
+  reminderRunResultSchema,
+  reminderSettingsSchema,
+  runRemindersSchema,
+  updateReminderSettingsSchema,
+} from './reminders.js';
+import {
   planImportPreviewSchema,
   planImportResultSchema,
 } from './plan-import.js';
@@ -1681,6 +1688,48 @@ export const API_ROUTES = {
   }),
 
   // --------------------------------------------------------- dashboard
+  getReminderSettings: route({
+    method: 'get',
+    path: '/reminders/settings',
+    tag: TAGS.admin,
+    summary:
+      'The organisation’s reminder emails: on or off, day, hour, due soon',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 200,
+    response: reminderSettingsSchema,
+  }),
+  updateReminderSettings: route({
+    method: 'patch',
+    path: '/reminders/settings',
+    tag: TAGS.admin,
+    summary: 'Change the reminder emails',
+    access: STRATEGY_EDITOR_ROLES,
+    body: updateReminderSettingsSchema,
+    status: 200,
+    response: reminderSettingsSchema,
+  }),
+  runReminders: route({
+    method: 'post',
+    path: '/reminders/run',
+    tag: TAGS.admin,
+    summary: 'Send this period’s reminders now instead of waiting for the hour',
+    description:
+      'DAILY sends due-soon emails and nudges people invited with work waiting; WEEKLY sends everyone’s weekly email. Nobody gets the same reminder twice, so the scheduled run then skips them (ADR-043).',
+    access: STRATEGY_EDITOR_ROLES,
+    body: runRemindersSchema,
+    status: 200,
+    response: reminderRunResultSchema,
+  }),
+  updateEmailPreferences: route({
+    method: 'put',
+    path: '/me/email-preferences',
+    tag: TAGS.people,
+    summary: 'Turn my reminder emails on or off',
+    access: 'member',
+    body: emailPreferencesSchema,
+    status: 200,
+    response: emailPreferencesSchema,
+  }),
   getOversight: route({
     method: 'get',
     path: '/oversight',

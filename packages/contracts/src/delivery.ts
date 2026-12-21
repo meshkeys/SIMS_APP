@@ -606,5 +606,7 @@ export const myWorkSchema = z.object({
       dueDate: isoDate.nullable(),
     }),
   ),
+  /** Whether the caller gets reminder emails (ADR-043). */
+  emailReminders: z.boolean(),
 });
 export type MyWork = z.infer<typeof myWorkSchema>;

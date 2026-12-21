@@ -349,6 +349,7 @@ const adminRoute = createRoute({
     section: z
       .enum([
         'organisation',
+        'reminders',
         'rules',
         'escalation',
         'cycle',

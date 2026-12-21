@@ -142,7 +142,8 @@ One call to `GET /dashboard` (chapter 16) feeds every panel:
 
 Below the watchlist a legend explains the bars (verified weighted completion; the tick is
 planned completion today). The sidebar shows the reporting cycle on every screen ("Day 6 of
-8 · Sponsor review", with a progress bar).
+8 · Sponsor review", with a progress bar). Its links are spaced to fit a laptop screen;
+on a shorter window the list scrolls without showing a scroll bar.
 
 **View** narrows everything to one pillar; it is kept in the URL (`/?elementId=…`), so a
 scoped dashboard can be bookmarked or shared. Loading shows a skeleton of the layout;
@@ -417,6 +418,10 @@ title, status, due date, each linking to its page) and **Your tasks** (soonest d
 with the initiative and milestone, and a status picker; done tasks drop off). People who
 joined to take on work land here. Nothing yet → "Nothing has been given to you yet".
 
+At the foot, **Email reminders** (`#email`, linked from every reminder email): **Email me
+reminders** turns their own weekly and due-soon emails on or off at once
+(`PUT /me/email-preferences`).
+
 People pickers (`PeoplePicker` with `includeInvited`; owner on **Add initiative** and
 **Edit details**, task assignee) list members first, then people invited who have not
 joined yet ("Invited, not joined yet"). The picker value for them is
@@ -577,7 +582,7 @@ packs only (Board members: the Board's packs).
 
 "Administration" in the sidebar, for the Strategy Office, administrators, the MD/CEO and
 internal audit. The open section is in the URL
-(`?section=organisation|rules|escalation|cycle|versions|people|departments|audit`). Each
+(`?section=organisation|reminders|rules|escalation|cycle|versions|people|departments|audit`). Each
 person sees only the sections their roles allow; a section they cannot open falls back to
 the rules (or their first section). For the Strategy Office and administrators, the menu
 starts with a **Strategy set-up** link (pillars, objectives, KPIs, vision), which reopens
@@ -586,8 +591,16 @@ the set-up wizard's strategy steps:
 | Section | Who sees it |
 |---|---|
 | Organisation, the four rules sections | Strategy Office, administrators, MD/CEO |
+| Reminder emails | Strategy Office, administrators |
 | Users & roles, Departments | Strategy Office, administrators (who may invite) |
 | Audit log | Administrators, Strategy Office, internal audit |
+
+**Reminder emails** (chapter 25): **Send reminder emails** on or off; **Weekly email on**
+(day), **At** (hour, in the organisation's time zone; daily reminders go out at the same
+hour) and **Due soon** (Off, 1–14 days ahead), with what each sends; **Save reminder
+settings** sends only what changed. **Send now** says when daily and weekly reminders last
+went out and offers **Send this week's emails now** and **Send today's reminders now**,
+answering "Sent 12 emails." or "Nothing new to send…".
 
 **Rules.** Above the rules sections, a badge shows the rules in force ("Ruleset v4 ·
 approved 12 Jan 2026").

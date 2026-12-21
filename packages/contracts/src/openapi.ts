@@ -55,6 +55,11 @@ import {
 } from './plan-import.js';
 import { oversightSchema } from './oversight.js';
 import {
+  emailPreferencesSchema,
+  reminderRunResultSchema,
+  reminderSettingsSchema,
+} from './reminders.js';
+import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
   kpiDetailSchema,
@@ -140,6 +145,9 @@ const named: [string, z.ZodType][] = [
   ['PlanImportPreview', planImportPreviewSchema],
   ['PlanImportResult', planImportResultSchema],
   ['Oversight', oversightSchema],
+  ['ReminderSettings', reminderSettingsSchema],
+  ['ReminderRunResult', reminderRunResultSchema],
+  ['EmailPreferences', emailPreferencesSchema],
   ['Department', departmentSchema],
   ['InvitationPreview', invitationPreviewSchema],
   ['FrameworkTemplateView', frameworkTemplateViewSchema],

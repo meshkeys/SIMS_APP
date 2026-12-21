@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
-import { useApiMutation, useApiQuery } from '@/lib/api/query';
+import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { formatDate } from '@/lib/format';
 import { STATUS_LABELS } from '../initiative/labels';
 
@@ -65,7 +65,48 @@ export function MyWorkPage() {
           {tasks.length > 0 && <Tasks items={tasks} />}
         </>
       )}
+      <EmailReminders on={work.data.emailReminders} />
     </div>
+  );
+}
+
+/** Their own choice: reminder emails on or off (ADR-043). */
+function EmailReminders({ on }: { on: boolean }) {
+  const queryClient = useQueryClient();
+  const save = useApiMutation('updateEmailPreferences', {
+    onSuccess: (prefs) =>
+      queryClient.setQueryData<MyWork>(apiKey('getMyWork', {}), (old) =>
+        old ? { ...old, ...prefs } : old,
+      ),
+  });
+  const checked = save.isPending
+    ? (save.variables?.body.emailReminders ?? on)
+    : on;
+  return (
+    <Card id="email" aria-labelledby="email-title">
+      <CardHeader
+        titleId="email-title"
+        title="Email reminders"
+        description="A weekly email of what needs your attention, and a note when something of yours is due soon. Each reminder comes once."
+      />
+      <CardBody className="flex flex-col gap-3 pt-3">
+        <label className="flex items-center gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={checked}
+            disabled={save.isPending}
+            onChange={(e) =>
+              save.mutate({ body: { emailReminders: e.target.checked } })
+            }
+          />
+          Email me reminders
+        </label>
+        {save.isError && (
+          <Alert tone="danger">{errorMessage(save.error)}</Alert>
+        )}
+      </CardBody>
+    </Card>
   );
 }
 

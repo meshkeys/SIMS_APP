@@ -3,6 +3,7 @@ import {
   INVITER_ROLES,
   ONBOARDING_ROLES,
   type Role,
+  STRATEGY_EDITOR_ROLES,
 } from '@sims/contracts';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowUpRight } from 'lucide-react';
@@ -15,6 +16,7 @@ import { AuditLog } from './audit-log';
 import { DepartmentsAdmin } from './departments-admin';
 import { OrganisationSettingsSection } from './organisation-settings';
 import { PeopleAdmin } from './people-admin';
+import { ReminderSettingsSection } from './reminder-settings';
 import { type RulesSection, RulesWorkspace } from './rules-workspace';
 
 const route = getRouteApi('/app/admin');
@@ -32,6 +34,12 @@ const SECTIONS = [
     label: 'Organisation',
     note: 'Name, currency, time zone, terms',
     roles: RULES_READERS,
+  },
+  {
+    key: 'reminders',
+    label: 'Reminder emails',
+    note: 'Weekly email, due soon, nudges',
+    roles: STRATEGY_EDITOR_ROLES,
   },
   {
     key: 'rules',
@@ -162,6 +170,7 @@ export function AdminPage() {
             <RulesWorkspace section={current.key} />
           )}
           {current?.key === 'organisation' && <OrganisationSettingsSection />}
+          {current?.key === 'reminders' && <ReminderSettingsSection />}
           {current?.key === 'people' && <PeopleAdmin />}
           {current?.key === 'departments' && <DepartmentsAdmin />}
           {current?.key === 'audit' && <AuditLog />}

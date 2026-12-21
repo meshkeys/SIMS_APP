@@ -29,6 +29,7 @@ const WORK: MyWork = {
       dueDate: '2027-09-30',
     },
   ],
+  emailReminders: true,
 };
 
 function renderMyWork(work: MyWork = WORK) {
@@ -42,6 +43,11 @@ function renderMyWork(work: MyWork = WORK) {
       [`PATCH /api/v1/tasks/${id(1)}`]: (init) => {
         sent.push(JSON.parse(String(init.body)));
         return json(200, {});
+      },
+      'PUT /api/v1/me/email-preferences': (init) => {
+        const body = JSON.parse(String(init.body));
+        sent.push(body);
+        return json(200, body);
       },
     },
   });
@@ -80,9 +86,24 @@ describe('My work', () => {
   });
 
   it('says when nothing has been given to them yet', async () => {
-    renderMyWork({ tasks: [], initiatives: [] });
+    renderMyWork({ tasks: [], initiatives: [], emailReminders: true });
     expect(
       await screen.findByText('Nothing has been given to you yet'),
     ).toBeVisible();
+  });
+
+  it('lets them turn reminder emails off', async () => {
+    const { user, sent } = renderMyWork();
+    const box = await screen.findByRole('checkbox', {
+      name: 'Email me reminders',
+    });
+    expect(box).toBeChecked();
+    await user.click(box);
+    await waitFor(() => expect(sent).toEqual([{ emailReminders: false }]));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', { name: 'Email me reminders' }),
+      ).not.toBeChecked(),
+    );
   });
 });

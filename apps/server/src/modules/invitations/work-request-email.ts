@@ -41,6 +41,8 @@ export interface WorkRequestEmailInput {
   expiresAt: Date;
   /** IANA zone used to show dates, e.g. "Africa/Lagos". */
   timezone: string;
+  /** A reminder of work given earlier and still waiting (ADR-043). */
+  reminder?: boolean;
 }
 
 /**
@@ -65,9 +67,10 @@ export function workRequestEmail(
         ? 'a task'
         : 'an initiative';
   const subject =
-    work.kind === 'SEVERAL'
+    (input.reminder ? 'Reminder: ' : '') +
+    (work.kind === 'SEVERAL'
       ? `${input.requesterName} has given you ${what} in ${input.organisationName}`
-      : `${input.requesterName} has given you ${what} in ${input.organisationName}: ${work.title}`;
+      : `${input.requesterName} has given you ${what} in ${input.organisationName}: ${work.title}`);
   const due = (value: Date | null) =>
     value ? ` (due ${date(value, 'UTC')})` : '';
   const facts: [string, string][] =

@@ -33,6 +33,11 @@ export class BullMqJobQueue implements JobQueue {
   private readonly queue: Queue;
   private worker: Worker | null = null;
   private readonly clients: Redis[] = [];
+  private readonly timers: {
+    name: JobName;
+    everyMs: number;
+    data: unknown;
+  }[] = [];
 
   constructor(
     private readonly redisUrl: string,
@@ -43,6 +48,10 @@ export class BullMqJobQueue implements JobQueue {
 
   handle<N extends JobName>(name: N, handler: JobHandler<N>): void {
     this.handlers.register(name, handler);
+  }
+
+  every<N extends JobName>(name: N, everyMs: number, data: JobPayloads[N]) {
+    this.timers.push({ name, everyMs, data });
   }
 
   async enqueue<N extends JobName>(
@@ -60,6 +69,37 @@ export class BullMqJobQueue implements JobQueue {
 
   start(): void {
     if (!this.runWorker || this.worker) return;
+    // One scheduler per timer, shared by every instance: Redis keeps a
+    // single schedule however many servers run. Each start also runs it once,
+    // so an app that slept catches up as soon as it wakes.
+    for (const timer of this.timers) {
+      const envelope: JobEnvelope = {
+        tenant: null,
+        data: timer.data as JobEnvelope['data'],
+      };
+      void this.queue
+        .upsertJobScheduler(
+          timer.name,
+          { every: timer.everyMs },
+          {
+            name: timer.name,
+            data: envelope,
+            opts: {
+              removeOnComplete: { count: 100 },
+              removeOnFail: { age: 7 * 86_400 },
+            },
+          },
+        )
+        .catch((error: Error) =>
+          this.logger.error(`Timer ${timer.name}: ${error.message}`),
+        );
+      // And once now, whatever the schedule says.
+      void this.queue
+        .add(timer.name, envelope, { removeOnComplete: { count: 100 } })
+        .catch((error: Error) =>
+          this.logger.error(`Timer ${timer.name}: ${error.message}`),
+        );
+    }
     this.worker = new Worker(
       QUEUE,
       (job) => this.handlers.run(job.name, job.data as JobEnvelope),

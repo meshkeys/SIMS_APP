@@ -21,6 +21,9 @@ export class InlineJobQueue implements JobQueue {
     this.handlers.register(name, handler);
   }
 
+  /** No timers inline: tests run the work directly. */
+  every(): void {}
+
   async enqueue<N extends JobName>(
     name: N,
     data: JobPayloads[N],

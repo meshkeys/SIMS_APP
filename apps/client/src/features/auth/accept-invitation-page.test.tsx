@@ -92,7 +92,8 @@ describe('accepting an invitation', () => {
           waitingWork: { tasks: 2, initiatives: 1 },
         }),
       'POST /api/v1/invitations/accept': () => json(200, SESSION),
-      'GET /api/v1/me/work': () => json(200, { tasks: [], initiatives: [] }),
+      'GET /api/v1/me/work': () =>
+        json(200, { tasks: [], initiatives: [], emailReminders: true }),
     });
 
     expect(

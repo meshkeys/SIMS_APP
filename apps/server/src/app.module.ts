@@ -28,6 +28,7 @@ import { GovernanceModule } from './modules/governance/governance.module.js';
 import { KpisModule } from './modules/kpis/kpis.module.js';
 import { PerformanceModule } from './modules/performance/performance.module.js';
 import { ReportingModule } from './modules/reporting/reporting.module.js';
+import { RemindersModule } from './modules/reminders/reminders.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { StrategyModule } from './modules/strategy/strategy.module.js';
 
@@ -56,6 +57,7 @@ import { StrategyModule } from './modules/strategy/strategy.module.js';
     PerformanceModule,
     DocumentsModule,
     ReportsModule,
+    RemindersModule,
     AdminModule,
     OnboardingModule,
     PeopleModule,

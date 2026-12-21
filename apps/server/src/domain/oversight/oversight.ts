@@ -11,6 +11,7 @@ import {
   OVERSIGHT_ITEM_LIMIT,
   type Oversight,
   type OversightCheckKey,
+  type OversightGroup,
   type OversightItem,
   type OversightPerson,
 } from '@sims/contracts';
@@ -95,11 +96,30 @@ interface Finding {
   weight: number;
 }
 
+/** One thing found, with the id of the person who should act. */
+export interface OversightFinding {
+  key: OversightCheckKey;
+  group: OversightGroup;
+  item: OversightItem;
+  /** Membership or invitation id; null when it is the Strategy Office's. */
+  responsibleId: string | null;
+  /** Higher comes first within a check. */
+  weight: number;
+}
+
 /** Runs every check; `pillarId` keeps only what is under that pillar. */
 export function oversee(
   snapshot: OversightSnapshot,
   pillarId?: string,
 ): Pick<Oversight, 'counts' | 'checks' | 'people'> {
+  return summarise(findOversight(snapshot, pillarId));
+}
+
+/** Every finding, check by check, worst first within each. */
+export function findOversight(
+  snapshot: OversightSnapshot,
+  pillarId?: string,
+): OversightFinding[] {
   const byId = new Map(snapshot.elements.map((e) => [e.id, e]));
   const pillarOf = (elementId: string | null) => {
     let node = elementId ? byId.get(elementId) : undefined;
@@ -303,17 +323,34 @@ export function oversee(
     }
   }
 
-  // ------------------------------------------------------------- results
+  return (Object.keys(OVERSIGHT_CHECKS) as OversightCheckKey[]).flatMap((key) =>
+    findings[key]
+      .map((f, index) => ({ ...f, index }))
+      .sort((a, b) => b.weight - a.weight || a.index - b.index)
+      .map(({ item, weight }) => ({
+        key,
+        group: OVERSIGHT_CHECKS[key],
+        item,
+        weight,
+        responsibleId: item.responsible
+          ? (idOf.get(item.responsible) ?? null)
+          : null,
+      })),
+  );
+}
+
+/** Totals, capped lists per check, and the people with the most to act on. */
+export function summarise(
+  findings: OversightFinding[],
+): Pick<Oversight, 'counts' | 'checks' | 'people'> {
   const checks = (Object.keys(OVERSIGHT_CHECKS) as OversightCheckKey[]).map(
     (key) => {
-      const sorted = findings[key]
-        .map((f, index) => ({ ...f, index }))
-        .sort((a, b) => b.weight - a.weight || a.index - b.index);
+      const mine = findings.filter((f) => f.key === key);
       return {
         key,
         group: OVERSIGHT_CHECKS[key],
-        total: sorted.length,
-        items: sorted.slice(0, OVERSIGHT_ITEM_LIMIT).map((f) => f.item),
+        total: mine.length,
+        items: mine.slice(0, OVERSIGHT_ITEM_LIMIT).map((f) => f.item),
       };
     },
   );
@@ -322,22 +359,20 @@ export function oversee(
     string,
     OversightPerson & { missing: number; overdue: number; offTrack: number }
   >();
-  for (const check of checks) {
-    counts[check.group] += check.total;
-    for (const { item } of findings[check.key]) {
-      if (!item.responsible) continue;
-      const key = idOf.get(item.responsible) ?? item.responsible.name;
-      const entry = people.get(key) ?? {
-        ...item.responsible,
-        missing: 0,
-        overdue: 0,
-        offTrack: 0,
-      };
-      if (check.group === 'MISSING') entry.missing++;
-      else if (check.group === 'OVERDUE') entry.overdue++;
-      else entry.offTrack++;
-      people.set(key, entry);
-    }
+  for (const check of checks) counts[check.group] += check.total;
+  for (const { item, group, responsibleId } of findings) {
+    if (!item.responsible) continue;
+    const key = responsibleId ?? item.responsible.name;
+    const entry = people.get(key) ?? {
+      ...item.responsible,
+      missing: 0,
+      overdue: 0,
+      offTrack: 0,
+    };
+    if (group === 'MISSING') entry.missing++;
+    else if (group === 'OVERDUE') entry.overdue++;
+    else entry.offTrack++;
+    people.set(key, entry);
   }
   const load = (p: { missing: number; overdue: number; offTrack: number }) =>
     p.missing + p.overdue + p.offTrack;

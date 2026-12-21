@@ -44,6 +44,7 @@ export class WorkRequestsService {
     caller: AuthContext,
     invitationId: string,
     work: RequestedWork,
+    options: { reminder?: boolean } = {},
   ): Promise<boolean> {
     const token = generateSecureToken();
     try {
@@ -77,6 +78,7 @@ export class WorkRequestsService {
               email: invitation.email,
               kind: work.kind,
               title: requestedWorkTitle(work),
+              ...(options.reminder ? { reminder: true } : {}),
             },
           },
         });
@@ -92,6 +94,7 @@ export class WorkRequestsService {
           acceptUrl: `${this.appUrl}/accept-invitation?token=${encodeURIComponent(token)}`,
           expiresAt: details.invitation.expiresAt,
           timezone: details.invitation.organisation.timezone,
+          reminder: options.reminder,
         }),
       });
       return true;

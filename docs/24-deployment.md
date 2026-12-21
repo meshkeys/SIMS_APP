@@ -82,7 +82,7 @@ The blueprint starts on free plans so you can try SIMS at no cost. They have lim
 | Limit on free | Effect | Fix |
 |---|---|---|
 | Database deleted after 30 days | All data is lost | Database plan *Basic* or higher, before day 30 |
-| App sleeps after 15 idle minutes | The first visit afterwards takes about a minute | Web service plan *Starter* or higher |
+| App sleeps after 15 idle minutes | The first visit afterwards takes about a minute; reminder emails (chapter 25) wait until someone opens SIMS, then go out | Web service plan *Starter* or higher |
 | No disk | Uploaded evidence and generated packs vanish on every deploy | Attach the disk (commented out in `render.yaml`, paid plans), or use S3 (24.6) |
 | 512 MB memory | The app idles near 240 MB, and large PDF packs may run out | *Starter* (512 MB) is the same; *Standard* (2 GB) if packs fail |
 | SMTP ports 587 and 465 blocked | — | Already handled: Brevo's port 2525 |

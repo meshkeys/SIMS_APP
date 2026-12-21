@@ -124,7 +124,7 @@ and when unresolved items move up.
 - **Automatic moves** are applied before the escalation centre, an escalation or the
   dashboard is read, and on `POST /escalations/sweep`. Each step is recorded on the day it
   fell due, with no actor, reason `AUTO_TIMEOUT`, and the ruleset version. It is safe to run
-  repeatedly or concurrently. (Scheduled runs and notifications come with slice 11.)
+  repeatedly or concurrently. The daily reminder run also applies them (chapter 25).
 - Audit events: `ESCALATION_RAISED`, `ESCALATED`, `DE_ESCALATED`, `ESCALATION_RESOLVED`,
   `ESCALATION_WITHDRAWN`.
 

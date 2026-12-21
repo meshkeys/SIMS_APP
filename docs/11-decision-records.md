@@ -838,3 +838,32 @@ and the same "who should act". Everything is computed on request from one snapsh
 is fast enough for plans of hundreds of initiatives; a much larger organisation would cache
 it per period.
 
+## ADR-043 — Reminder emails on a timer, claimed once, sent once
+
+**Status:** Accepted · 2026-12-21
+
+**Context.** Heads of unit plan and deliver; the Strategy Office and MD oversee (ADR-042).
+Oversight shows who should act, but someone still had to chase each person. Escalations
+moved only when a screen was read (ADR-027). The job queue (ADR-030) had no timer, and the
+free hosting plan puts the app to sleep when idle.
+
+**Decision.** A system job runs every 15 minutes and at every start. Through one narrow
+SECURITY DEFINER function it reads which organisations have reminders on, and a pure rule
+decides, in each organisation's time zone, whether its **daily** run (from the set hour)
+or **weekly** run (from the set day and hour, caught up later that week) is due. A run is
+claimed by a conditional update of the organisation's last-run date, then queued for that
+organisation under its tenant context. Daily: the escalation sweep, due-soon emails, and
+one reminder to invitees with work waiting. Weekly: one email per person built from the
+Oversight checks where they are the one to act, plus the plan at a glance for the Strategy
+Office and MD/CEO. Every email is first recorded as a notification with a per-person
+`dedupeKey`, so neither the timer nor "send now" sends one twice. People can turn
+reminders off for themselves; the Strategy Office sets day, hour and the due-soon window,
+or turns them off for everyone.
+
+**Consequences.** Follow-up happens without anyone chasing, and the email says exactly what
+to do and where. Reminders reuse the Oversight checks, so the email and the page always
+agree. Failed emails are not retried (the next reminder covers it). On a sleeping host,
+reminders go out when the app next wakes rather than on the hour; an always-on plan sends
+them on time. The `Notification` rows also prepare an in-app notifications list, which is
+not built yet.
+

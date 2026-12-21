@@ -2,6 +2,27 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-21 — Reminder emails on a timer; tidier sidebar (slice 11)
+- **Weekly email** to each person with something to act on: their overdue work, what is due
+  in the next 7 days, what is off track and gaps to fill, each linking to the page. The
+  Strategy Office and MD/CEO also get **Across the plan**: Missing · Overdue · Off track and
+  the five people to follow up with.
+- **Due soon:** a daily email about tasks and milestones coming due (3 days ahead by
+  default); each item is reminded once.
+- **Invitees with work waiting** are reminded once after three days, with a new link.
+- **Escalations** now move up the ladder every day on the timer, not only when a screen is
+  opened.
+- **Administration → Reminder emails** (Strategy Office, administrators): on or off, day,
+  hour, due-soon days; **Send this week's emails now** / **Send today's reminders now**.
+  Nobody gets the same reminder twice.
+- **My work → Email me reminders:** anyone can turn their own reminders off.
+- **Sidebar:** tighter spacing so every link fits on a laptop screen; on shorter windows it
+  scrolls without a visible scroll bar.
+- **API:** `GET`/`PATCH /reminders/settings`, `POST /reminders/run`,
+  `PUT /me/email-preferences`; `emailReminders` on `GET /me/work`. Migration
+  `20261226090000_reminders` (ADR-043). On Render's free plan, reminders wait while the app
+  sleeps and go out when it wakes.
+
 ## 2026-12-20 — Oversight: missing, overdue, off track (slice 39)
 - **New Oversight page** (sidebar, after Dashboard) for the Strategy Office, administrators,
   the MD/CEO and the Board: what needs following up across the plan, for the whole plan or

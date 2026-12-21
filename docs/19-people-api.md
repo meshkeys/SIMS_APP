@@ -11,7 +11,8 @@ access, manages departments and organisation settings, and reads the audit log.
 |---|---|---|
 | `GET /api/v1/members` | any member | People directory, by name, a page at a time |
 | `GET /api/v1/members/invited` | any member | People invited who have not joined yet, for owner and assignee pickers (19.2.1) |
-| `GET /api/v1/me/work` | any member | **My work**: open tasks assigned to me and initiatives I own (19.2.2) |
+| `GET /api/v1/me/work` | any member | **My work**: open tasks assigned to me and initiatives I own and whether I get reminder emails (19.2.2) |
+| `PUT /api/v1/me/email-preferences` | any member | Turn my reminder emails on or off (chapter 25) |
 | `GET /api/v1/departments` | any member | Every department, by name |
 | `GET /api/v1/admin/members` | Strategy Office, Admin | Members with roles, status and responsibilities |
 | `PATCH /api/v1/admin/members/:id` | Strategy Office, Admin | Roles, job title, department, manager |

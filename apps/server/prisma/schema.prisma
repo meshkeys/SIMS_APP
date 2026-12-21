@@ -316,6 +316,17 @@ model Organisation {
   /// Last completed onboarding step (0–5), so "Save and finish later" resumes.
   onboardingStep       Int                @default(0)
 
+  /// Reminder emails (ADR-043): on or off, the weekly email's day (1 = Monday)
+  /// and hour in the organisation's time zone, and how many days ahead
+  /// "due soon" looks (0 = no due-soon emails).
+  remindersEnabled  Boolean   @default(true)
+  reminderDay       Int       @default(1)
+  reminderHour      Int       @default(8)
+  dueSoonDays       Int       @default(3)
+  /// Local dates the daily and weekly runs last went out: each runs once.
+  remindersDailyOn  DateTime? @db.Date
+  remindersWeeklyOn DateTime? @db.Date
+
   /// Display names for the fixed record types, e.g.
   /// { "kpi": "Outcome indicator", "initiative": "Project", "milestone": "Activity" }
   terminology Json @default("{\"kpi\":\"KPI\",\"initiative\":\"Initiative\",\"milestone\":\"Milestone\",\"task\":\"Task\"}")
@@ -440,6 +451,8 @@ model Membership {
   status         MembershipStatus @default(INVITED)
   invitedAt      DateTime         @default(now())
   joinedAt       DateTime?
+  /// Reminder emails (weekly email, due soon); their own choice.
+  emailReminders Boolean          @default(true)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -494,6 +507,8 @@ model Invitation {
   expiresAt      DateTime
   acceptedAt     DateTime?
   revokedAt      DateTime?
+  /// When they were last reminded of work waiting for them (ADR-043).
+  remindedAt     DateTime?
   createdAt      DateTime  @default(now())
 
   organisation       Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
@@ -1472,12 +1487,16 @@ model Notification {
   title          String
   body           String?
   link           String?
+  /// e.g. "weekly:2026-12-21": one notification per key and person, so a
+  /// reminder is never sent twice (ADR-043).
+  dedupeKey      String?
   readAt         DateTime?
   createdAt      DateTime  @default(now())
 
   organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
   membership   Membership   @relation(fields: [membershipId, organisationId], references: [id, organisationId], onDelete: Cascade)
 
+  @@unique([membershipId, dedupeKey])
   @@index([organisationId, membershipId, readAt, createdAt])
 }
 

@@ -33,6 +33,31 @@ export class OversightService {
 
   async get(viewer: AuthContext, query: OversightQuery): Promise<Oversight> {
     const now = this.clock.now();
+    const { plan, pillars, snapshot } = await this.snapshot(now, viewer);
+    const scope = query.pillarId
+      ? pillars.find((p) => p.id === query.pillarId)
+      : null;
+    if (query.pillarId && !scope) {
+      throw new NotFoundException({
+        code: 'ELEMENT_NOT_FOUND',
+        message: 'There is no such pillar in the current plan.',
+      });
+    }
+    return {
+      plan,
+      asAt: now.toISOString(),
+      pillars,
+      scope: scope ?? null,
+      ...oversee(snapshot, scope?.id),
+    };
+  }
+
+  /**
+   * The current plan as the checks read it. With a viewer, sensitive work
+   * they may not see is marked invisible; without one (reminders), all of it
+   * is visible and `access` lets the caller decide per recipient.
+   */
+  async snapshot(now: Date, viewer: AuthContext | null) {
     const planId = await this.plans.currentPlanId();
     const { plan, elements, initiatives } = await this.db.transaction(
       async (tx) => ({
@@ -113,15 +138,6 @@ export class OversightService {
     const pillars = elements
       .filter((e) => e.level.depth === 1)
       .map(({ id, code, title }) => ({ id, code, title }));
-    const scope = query.pillarId
-      ? pillars.find((p) => p.id === query.pillarId)
-      : null;
-    if (query.pillarId && !scope) {
-      throw new NotFoundException({
-        code: 'ELEMENT_NOT_FOUND',
-        message: 'There is no such pillar in the current plan.',
-      });
-    }
 
     const invitee = (
       i: {
@@ -156,7 +172,7 @@ export class OversightService {
         code: i.code,
         title: i.title,
         status: i.status,
-        visible: canSeeInitiative(viewer, i),
+        visible: viewer ? canSeeInitiative(viewer, i) : true,
         reviewed: i.reviewedAt !== null,
         health: effectiveHealth(i, now).health,
         primaryElementId:
@@ -184,12 +200,17 @@ export class OversightService {
       })),
     };
 
-    return {
-      plan,
-      asAt: now.toISOString(),
-      pillars,
-      scope: scope ?? null,
-      ...oversee(snapshot, scope?.id),
-    };
+    const access = new Map(
+      initiatives.map((i) => [
+        i.id,
+        {
+          isSensitive: i.isSensitive,
+          ownerId: i.ownerId,
+          sponsorId: i.sponsorId,
+          benefitsOwnerId: i.benefitsOwnerId,
+        },
+      ]),
+    );
+    return { plan, pillars, snapshot, access };
   }
 }

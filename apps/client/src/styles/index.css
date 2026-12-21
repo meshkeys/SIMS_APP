@@ -86,3 +86,11 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Scrolls (wheel, touch, keyboard) without showing a scroll bar: the sidebar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
