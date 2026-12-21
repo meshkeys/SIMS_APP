@@ -252,7 +252,7 @@ function Tabs({
             className={cn(
               '-mb-px border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors',
               selected
-                ? 'border-ink font-semibold text-ink'
+                ? 'border-impact font-semibold text-ink'
                 : 'border-transparent text-ink-muted hover:text-ink',
             )}
           >
@@ -366,8 +366,9 @@ function HealthChips({
   const chip = (selected: boolean) =>
     cn(
       'rounded-full border px-3 py-1.5 text-sm transition-colors',
+      'inline-flex items-center gap-2',
       selected
-        ? 'border-ink bg-ink font-medium text-white'
+        ? 'border-primary bg-primary font-medium text-white'
         : 'border-border-strong bg-surface text-ink hover:border-ink-subtle',
     );
   return (
@@ -391,12 +392,23 @@ function HealthChips({
           className={chip(current === health)}
           onClick={() => onSelect(current === health ? undefined : health)}
         >
+          <span
+            aria-hidden="true"
+            className={cn('size-2 rounded-full', HEALTH_DOTS[health])}
+          />
           {HEALTH_DISPLAY[health].label} · {page.healthCounts[health]}
         </button>
       ))}
     </fieldset>
   );
 }
+
+const HEALTH_DOTS: Record<Health, string> = {
+  GREEN: 'bg-success-dot',
+  AMBER: 'bg-warning-dot',
+  RED: 'bg-danger-dot',
+  UNKNOWN: 'bg-neutral-dot',
+};
 
 function ResultsBar({
   page,
@@ -439,7 +451,8 @@ function ResultsBar({
 }
 
 function RegisterTable({ items }: { items: RegisterItem[] }) {
-  const th = 'px-3 py-2.5 text-left text-xs font-medium text-ink-muted';
+  const th =
+    'px-3 py-3 text-left text-[0.6875rem] font-semibold tracking-wider text-ink-muted uppercase';
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[60rem] text-sm">
@@ -490,9 +503,11 @@ function Row({ item }: { item: RegisterItem }) {
   const td = 'px-3 py-3 align-top';
   const variance = item.variancePp;
   return (
-    <tr className="hover:bg-surface-muted/60">
-      <td className={cn(td, 'pl-5 font-mono text-xs text-ink-muted')}>
-        {item.code}
+    <tr className="transition-colors hover:bg-primary-soft/40">
+      <td className={cn(td, 'pl-5')}>
+        <span className="inline-block rounded-md bg-primary-soft px-1.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap text-primary">
+          {item.code}
+        </span>
       </td>
       <th scope="row" className={cn(td, 'max-w-56 text-left font-normal')}>
         <Link

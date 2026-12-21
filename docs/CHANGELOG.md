@@ -2,6 +2,13 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-21 — Design refresh, part 3: initiatives (slice 42)
+- **Initiative register:** health filters with coloured dots (navy when chosen), codes as
+  chips, small-capital column headings, a soft navy row highlight on hover.
+- **Initiative page:** the code as a navy chip beside the title; owner, sponsor and
+  benefits owner with their initials; clearer fact labels.
+- **Tabs** everywhere (register, initiative, Plan, Reviews) are underlined in gold.
+
 ## 2026-12-21 — Design refresh, part 2: Command Centre (slice 41)
 - A **navy header** with the plan, snapshot date, a greeting, the **View** picker and a
   **portfolio health** bar: on track, at risk and delayed in one line, each with its count

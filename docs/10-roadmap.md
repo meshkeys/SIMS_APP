@@ -71,6 +71,7 @@ with its tests and documentation.
 | 9b | Benefits entry in the initiative page | Done |
 | 40 | Design refresh, part 1: navy and gold palette, SIMS mark and favicon, illustrated sign-in page, sidebar with gold current-page marker, softer cards. Further screens to follow | Done |
 | 41 | Design refresh, part 2: Command Centre with a navy header, greeting and portfolio health bar, tiles with status icons, gold current cycle stage | Done |
+| 42 | Design refresh, part 3: initiative register (health chips with dots, code chips, table headings) and initiative page (code chip, people with initials, fact labels); gold underline on every tab bar | Done |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

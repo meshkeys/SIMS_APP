@@ -128,7 +128,7 @@ export function ReviewsPage() {
               className={cn(
                 '-mb-px border-b-2 px-3 py-2.5 text-sm whitespace-nowrap',
                 key === stage
-                  ? 'border-ink font-semibold text-ink'
+                  ? 'border-impact font-semibold text-ink'
                   : 'border-transparent text-ink-muted hover:text-ink',
               )}
             >

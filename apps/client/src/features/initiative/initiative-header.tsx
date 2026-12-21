@@ -1,5 +1,6 @@
 import type { InitiativeDetail, InitiativeStatus } from '@sims/contracts';
 import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Badge } from '@/components/ui/badge';
@@ -59,7 +60,13 @@ export function InitiativeHeader({
 
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink md:text-[1.75rem]">
+          <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight text-ink md:text-[1.75rem]">
+            <span
+              aria-hidden="true"
+              className="rounded-md bg-primary px-2 py-0.5 font-mono text-sm font-medium tracking-normal text-white"
+            >
+              {initiative.code}
+            </span>
             {initiative.title}
           </h1>
           <ul className="mt-2 flex flex-wrap gap-2" aria-label="Summary">
@@ -194,11 +201,19 @@ export function FactsStrip({
 }) {
   const person = (p: InitiativeDetail['owner']) =>
     p ? (p.jobTitle ?? p.name) : 'Not assigned';
+  const avatar = (p: InitiativeDetail['owner']) =>
+    p ? <Initials name={p.name} /> : null;
   const { start, end } = initiative.baseline;
   const budget = initiative.budget;
-  const facts = [
+  const facts: {
+    label: string;
+    value: string;
+    title?: string;
+    avatar?: ReactNode;
+  }[] = [
     {
       label: 'Initiative owner',
+      avatar: avatar(initiative.owner),
       value:
         !initiative.owner && initiative.ownerInvitee
           ? inviteeNote(initiative.ownerInvitee)
@@ -207,11 +222,13 @@ export function FactsStrip({
     },
     {
       label: 'Executive sponsor',
+      avatar: avatar(initiative.sponsor),
       value: person(initiative.sponsor),
       title: initiative.sponsor?.name,
     },
     {
       label: 'Benefits owner',
+      avatar: avatar(initiative.benefitsOwner),
       value: person(initiative.benefitsOwner),
       title: initiative.benefitsOwner?.name,
     },
@@ -242,13 +259,16 @@ export function FactsStrip({
     <Card>
       <dl className="grid grid-cols-2 divide-border sm:grid-cols-3 lg:grid-cols-6 lg:divide-x">
         {facts.map((fact) => (
-          <div key={fact.label} className="px-4 py-3">
-            <dt className="text-xs text-ink-muted">{fact.label}</dt>
+          <div key={fact.label} className="px-4 py-3.5">
+            <dt className="text-[0.6875rem] font-semibold tracking-wider text-ink-muted uppercase">
+              {fact.label}
+            </dt>
             <dd
-              className="mt-0.5 text-sm font-medium text-ink"
+              className="mt-1.5 flex items-center gap-2 text-sm font-medium text-ink"
               title={fact.title}
             >
-              {fact.value}
+              {fact.avatar}
+              <span className="min-w-0">{fact.value}</span>
             </dd>
           </div>
         ))}
@@ -260,5 +280,21 @@ export function FactsStrip({
         </p>
       )}
     </Card>
+  );
+}
+
+/** A person's initials in a small gold-tinted circle (decorative). */
+function Initials({ name }: { name: string }) {
+  const parts = name.trim().split(/\s+/);
+  const letters = (
+    (parts[0]?.[0] ?? '') + (parts.at(-1)?.[0] ?? '')
+  ).toUpperCase();
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gold/15 text-[0.6875rem] font-semibold text-impact-text ring-1 ring-gold/30"
+    >
+      {letters}
+    </span>
   );
 }

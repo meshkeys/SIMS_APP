@@ -139,7 +139,7 @@ function Detail({ initiative }: { initiative: InitiativeDetail }) {
             <Tabs.Trigger
               key={key}
               value={key}
-              className="-mb-px border-b-2 border-transparent px-3 py-2.5 text-sm whitespace-nowrap text-ink-muted transition-colors hover:text-ink data-[state=active]:border-ink data-[state=active]:font-semibold data-[state=active]:text-ink"
+              className="-mb-px border-b-2 border-transparent px-3 py-2.5 text-sm whitespace-nowrap text-ink-muted transition-colors hover:text-ink data-[state=active]:border-impact data-[state=active]:font-semibold data-[state=active]:text-ink"
             >
               {label}
               {key === 'risks' &&
