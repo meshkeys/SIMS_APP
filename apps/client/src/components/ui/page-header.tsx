@@ -34,8 +34,12 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        {eyebrow && <p className="text-sm text-ink-muted">{eyebrow}</p>}
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink md:text-[1.75rem]">
+        {eyebrow && (
+          <p className="text-xs font-semibold tracking-[0.12em] text-impact-text uppercase">
+            {eyebrow}
+          </p>
+        )}
+        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-ink md:text-3xl">
           {title}
         </h1>
         {description && (

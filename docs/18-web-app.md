@@ -36,7 +36,10 @@ src/
 Navy and gold (ADR-045): a cool light-grey canvas, white cards with a soft two-layer
 shadow and 12px corners, a **deep navy** sidebar whose current page has a gold marker,
 selected tabs underlined in gold, table headings in small capitals, initiative codes as
-navy chips, people shown with their initials in a gold circle,
+navy chips, people shown with their initials in a gold circle. Headline pages (Command
+Centre, Performance) open with the shared navy `HeroBanner` and use `StatTileBody` for
+their figures (`components/ui/`); Oversight too. Every other page header carries its context
+line in gold small capitals; checkboxes, radios and sliders use the brand navy,
 **navy** for actions and execution, **gold** for strategic impact, and soft status tints
 (green on track, amber at risk, red delayed, grey unknown). Every text/background pair meets
 WCAG AA contrast (checked when the palette was defined). Status is never shown by colour

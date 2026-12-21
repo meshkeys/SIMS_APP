@@ -1,10 +1,14 @@
 import type { Performance } from '@sims/contracts';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { SearchCheck, Target, TrendingUp, Wallet } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/form';
+import { HeroBanner } from '@/components/ui/hero-banner';
 import { PageHeader } from '@/components/ui/page-header';
+import { StatTileBody } from '@/components/ui/stat-tile';
+import { heroSelect, statTileFrame } from '@/components/ui/styles';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
@@ -54,20 +58,24 @@ export function PerformancePage() {
       className="flex flex-col gap-6"
       aria-busy={performance.isFetching || undefined}
     >
-      <PageHeader
-        {...HEADER}
+      <HeroBanner
+        context={HEADER.eyebrow}
+        title={HEADER.title}
+        description={HEADER.description}
         documentTitle="KPIs & benefits"
         actions={
           <>
             <YearSelect data={data} />
             {data.can.recordKpiActuals && (
-              <Button asChild>
+              <Button asChild className="bg-gold text-sidebar hover:bg-gold/90">
                 <Link to="/performance/actuals">Record KPI actuals</Link>
               </Button>
             )}
           </>
         }
-      />
+      >
+        <ValueCapture data={data} />
+      </HeroBanner>
 
       <HeadlineTiles data={data} />
 
@@ -90,11 +98,11 @@ function YearSelect({ data }: { data: Performance }) {
   const navigate = useNavigate();
   const currentYear = Number(data.asAt.slice(0, 4));
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-muted">
+    <label className="flex items-center gap-2 text-sm text-sidebar-muted">
       Period
       <Select
         value={data.year}
-        className="w-auto min-w-36"
+        className={cn(heroSelect, 'min-w-36')}
         onChange={(event) =>
           void navigate({
             to: '/performance',
@@ -121,11 +129,15 @@ function HeadlineTiles({ data }: { data: Performance }) {
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Tile
           label={`Expected benefits, FY${year}`}
+          icon={Wallet}
+          tint="primary"
           value={formatMoney(benefits.expected, currency)}
           note="Approved business cases"
         />
         <Tile
           label="Realised to date"
+          icon={TrendingUp}
+          tint="impact"
           value={formatMoney(benefits.realisedToDate, currency)}
           note={
             pct === null
@@ -138,12 +150,16 @@ function HeadlineTiles({ data }: { data: Performance }) {
         />
         <Tile
           label="KPIs on trajectory"
+          icon={Target}
+          tint="success"
           value={`${kpis.onTrajectory} / ${kpis.total}`}
           note={`${kpis.offTrajectory} off trajectory`}
           noteClassName={kpis.offTrajectory > 0 ? 'text-danger' : undefined}
         />
         <Tile
           label="Delivered, low value"
+          icon={SearchCheck}
+          tint="warning"
           value={String(lowValue.count)}
           note={
             lowValue.count > 0 ? 'Benefits review needed' : 'Nothing to review'
@@ -156,22 +172,61 @@ function HeadlineTiles({ data }: { data: Performance }) {
 }
 
 function Tile({
-  label,
-  value,
-  note,
-  noteClassName,
-}: {
-  label: string;
-  value: string;
-  note: ReactNode;
-  noteClassName?: string;
-}) {
+  className,
+  ...body
+}: ComponentProps<typeof StatTileBody> & { className?: string }) {
   return (
-    <li className="rounded-card border border-border bg-surface p-5 shadow-card">
-      <p className="text-sm text-ink-muted">{label}</p>
-      <p className="tabular mt-2 text-3xl font-semibold text-ink">{value}</p>
-      <p className={cn('mt-1 text-sm text-ink-muted', noteClassName)}>{note}</p>
+    <li className={cn(statTileFrame, className)}>
+      <StatTileBody {...body} />
     </li>
+  );
+}
+
+/**
+ * The year's value capture in one line: verified realised value against
+ * everything expected this year, with a tick where we should be by now.
+ */
+function ValueCapture({ data }: { data: Performance }) {
+  const { benefits, currency, year } = data;
+  if (benefits.expected <= 0) return null;
+  const share = (n: number) =>
+    Math.min(100, Math.round((n / benefits.expected) * 100));
+  const realised = share(benefits.realisedToDate);
+  const due = share(benefits.expectedToDate);
+  return (
+    <div>
+      <p className="text-xs font-semibold tracking-[0.14em] text-sidebar-muted uppercase">
+        Value captured · FY{year}
+      </p>
+      <p className="mt-2 text-sm text-sidebar-text">
+        <span className="tabular text-2xl font-semibold text-white">
+          {formatMoney(benefits.realisedToDate, currency)}
+        </span>{' '}
+        verified of {formatMoney(benefits.expected, currency)} expected this
+        year · {realised}%
+      </p>
+      <div
+        aria-hidden="true"
+        className="relative mt-3 h-2.5 rounded-full bg-white/10"
+      >
+        <div
+          className="h-full rounded-full bg-gold"
+          style={{ width: `${realised}%` }}
+        />
+        {due > 0 && (
+          <span
+            className="absolute -top-1 h-4.5 w-0.5 rounded-full bg-white"
+            style={{ left: `${due}%` }}
+          />
+        )}
+      </div>
+      {due > 0 && (
+        <p className="mt-2 text-xs text-sidebar-muted">
+          The white tick marks what was expected by now:{' '}
+          {formatMoney(benefits.expectedToDate, currency)} ({due}% of the year).
+        </p>
+      )}
+    </div>
   );
 }
 

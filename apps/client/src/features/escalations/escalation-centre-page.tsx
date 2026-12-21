@@ -122,7 +122,7 @@ export function EscalationCentrePage() {
         onSelect={(next) => go({ level: next })}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <RiskHeatmap
           cell={cell}
           onSelect={(next) =>

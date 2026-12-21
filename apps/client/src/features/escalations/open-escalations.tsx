@@ -53,7 +53,7 @@ export function OpenEscalations({
         />
       ) : (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-sm">
+          <table className="w-full min-w-[40rem] text-sm">
             <caption className="sr-only">
               {plural(items.length, 'open escalation')}, oldest first
             </caption>

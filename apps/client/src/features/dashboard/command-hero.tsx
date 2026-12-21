@@ -1,5 +1,6 @@
 import type { Dashboard } from '@sims/contracts';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import { HeroBanner } from '@/components/ui/hero-banner';
 import { cn } from '@/lib/cn';
 import { formatPercent, greeting } from '@/lib/format';
 
@@ -25,10 +26,6 @@ export function CommandHero({
   actions: ReactNode;
   tiles: Dashboard['tiles'];
 }) {
-  useEffect(() => {
-    document.title = `${documentTitle} · SIMS`;
-  }, [documentTitle]);
-
   const [now] = useState(() => new Date());
   const firstName = name.trim().split(/\s+/)[0] ?? name;
   const segments = [
@@ -40,73 +37,56 @@ export function CommandHero({
   const total = segments.reduce((sum, s) => sum + s.value, 0);
 
   return (
-    <header className="relative overflow-hidden rounded-card bg-sidebar text-sidebar-text shadow-card">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-gold/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgb(255_255_255/0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.04)_1px,transparent_1px)] bg-[size:40px_40px]"
-      />
-      <div className="relative flex flex-col gap-6 p-6 lg:p-8">
-        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0">
-            <p className="text-sm text-sidebar-muted">{context}</p>
-            <p className="mt-3 text-sm font-medium text-gold">
-              {greeting(now, timeZone)}, {firstName}
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white md:text-3xl">
-              {title}
-            </h1>
+    <HeroBanner
+      context={context}
+      kicker={`${greeting(now, timeZone)}, ${firstName}`}
+      title={title}
+      documentTitle={documentTitle}
+      actions={actions}
+    >
+      {total > 0 && (
+        <div>
+          <p className="text-xs font-semibold tracking-[0.14em] text-sidebar-muted uppercase">
+            Portfolio health · {total} active initiatives
+          </p>
+          <div
+            aria-hidden="true"
+            className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full"
+          >
+            {segments
+              .filter((s) => s.value > 0)
+              .map((s) => (
+                <span
+                  key={s.label}
+                  className={cn(
+                    'h-full first:rounded-l-full last:rounded-r-full',
+                    s.fill,
+                  )}
+                  style={{ width: `${(s.value / total) * 100}%` }}
+                />
+              ))}
           </div>
-          <div className="shrink-0">{actions}</div>
-        </div>
-
-        {total > 0 && (
-          <div>
-            <p className="text-xs font-semibold tracking-[0.14em] text-sidebar-muted uppercase">
-              Portfolio health · {total} active initiatives
-            </p>
-            <div
-              aria-hidden="true"
-              className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full"
-            >
-              {segments
-                .filter((s) => s.value > 0)
-                .map((s) => (
+          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {segments
+              .filter((s) => s.value > 0 || s.label !== 'Unknown')
+              .map((s) => (
+                <li key={s.label} className="flex items-center gap-2">
                   <span
-                    key={s.label}
-                    className={cn(
-                      'h-full first:rounded-l-full last:rounded-r-full',
-                      s.fill,
-                    )}
-                    style={{ width: `${(s.value / total) * 100}%` }}
+                    aria-hidden="true"
+                    className={cn('size-2 rounded-full', s.fill)}
                   />
-                ))}
-            </div>
-            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              {segments
-                .filter((s) => s.value > 0 || s.label !== 'Unknown')
-                .map((s) => (
-                  <li key={s.label} className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={cn('size-2 rounded-full', s.fill)}
-                    />
-                    <span className="text-sidebar-text">{s.label}</span>
-                    <span className="tabular font-semibold text-white">
-                      {s.value}
-                    </span>
-                    <span className="tabular text-sidebar-muted">
-                      {formatPercent((s.value / total) * 100)}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </header>
+                  <span className="text-sidebar-text">{s.label}</span>
+                  <span className="tabular font-semibold text-white">
+                    {s.value}
+                  </span>
+                  <span className="tabular text-sidebar-muted">
+                    {formatPercent((s.value / total) * 100)}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+    </HeroBanner>
   );
 }

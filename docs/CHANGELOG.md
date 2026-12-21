@@ -2,6 +2,24 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-21 — Design refresh, part 5: the remaining pages (slice 44)
+- **Oversight** opens with the navy header and icon tiles for Missing, Overdue and Off track.
+- Every other page (Risks, Reports, My work, My updates, Reviews, Administration…) shows its
+  context line in **gold small capitals** above a larger title.
+- **Administration:** the open section has a gold marker, like the sidebar.
+- **Checkboxes, radios and sliders** use the brand navy instead of the browser's blue.
+- **Fix:** on the escalation centre the open escalations table was cut off on laptop
+  screens (the **Open** buttons were hidden); it now has two-thirds of the row.
+
+## 2026-12-21 — Design refresh, part 4: performance, strategy map, Plan (slice 43)
+- **Performance & benefits** opens with a navy header: the year's **value captured**
+  (verified realised against expected, as a gold bar) with a tick where it should be by
+  now; headline tiles with icons; **Record KPI actuals** in gold.
+- **Strategy map:** a gold accent on each pillar card and a richer aspiration banner.
+- **Plan:** **Bulk set-up** and **Strategy map** as buttons; the vision with a gold accent.
+- The navy header and the headline tiles are shared components, so the Command Centre and
+  Performance stay alike.
+
 ## 2026-12-21 — Design refresh, part 3: initiatives (slice 42)
 - **Initiative register:** health filters with coloured dots (navy when chosen), codes as
   chips, small-capital column headings, a soft navy row highlight on hover.

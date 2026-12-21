@@ -1,8 +1,10 @@
 import { STRATEGY_EDITOR_ROLES, type StrategyMap } from '@sims/contracts';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { FileSpreadsheet, Network } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { useSession } from '@/auth/use-auth';
 import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { hasAnyRole } from '@/lib/access';
@@ -85,27 +87,27 @@ function Plan({ map }: { map: StrategyMap }) {
         title="Plan"
         description="The Board sets the pillars. Heads of unit add the objectives under them, the work that delivers each one, and the tasks: who does what, by when."
         actions={
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
             {hasAnyRole(session, STRATEGY_EDITOR_ROLES) && (
-              <Link
-                to="/plan/bulk"
-                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                Bulk set-up from a spreadsheet
-              </Link>
+              <Button asChild variant="secondary">
+                <Link to="/plan/bulk">
+                  <FileSpreadsheet aria-hidden="true" />
+                  Bulk set-up
+                </Link>
+              </Button>
             )}
-            <Link
-              to="/strategy"
-              className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-            >
-              See the strategy map
-            </Link>
+            <Button asChild variant="secondary">
+              <Link to="/strategy">
+                <Network aria-hidden="true" />
+                Strategy map
+              </Link>
+            </Button>
           </div>
         }
       />
       {map.plan.vision && (
-        <Card className="border-l-4 border-l-primary px-5 py-4">
-          <p className="text-xs font-medium tracking-wide text-ink-muted uppercase">
+        <Card className="border-l-4 border-l-gold px-5 py-4">
+          <p className="text-xs font-semibold tracking-[0.14em] text-impact-text uppercase">
             Our vision
           </p>
           <p className="mt-1 text-ink">{map.plan.vision}</p>

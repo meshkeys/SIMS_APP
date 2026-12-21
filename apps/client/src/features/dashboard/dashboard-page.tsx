@@ -5,7 +5,9 @@ import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState, Skeleton } from '@/components/ui/states';
+import { heroSelect } from '@/components/ui/styles';
 import { useApiQuery } from '@/lib/api/query';
+import { cn } from '@/lib/cn';
 import { formatInstantDay } from '@/lib/format';
 import { CommandHero } from './command-hero';
 import { CycleTracker } from './cycle-tracker';
@@ -104,7 +106,7 @@ function ScopeSelect({ current }: { current: string | undefined }) {
       <Select
         value={current ?? ''}
         disabled={!map.data}
-        className="w-auto min-w-48 border-white/15 bg-white/10 text-white [&>option]:text-ink"
+        className={cn(heroSelect, 'min-w-48')}
         onChange={(event) =>
           void navigate({
             to: '/',

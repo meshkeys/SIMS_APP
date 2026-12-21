@@ -146,9 +146,9 @@ export function AdminPage() {
                     search={{ section: s.key }}
                     aria-current={s.key === current?.key ? 'page' : undefined}
                     className={cn(
-                      'block rounded-md px-3 py-2',
+                      'relative block rounded-md px-3 py-2 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full',
                       s.key === current?.key
-                        ? 'bg-primary-soft'
+                        ? 'bg-primary-soft before:bg-gold'
                         : 'hover:bg-surface-muted',
                     )}
                   >

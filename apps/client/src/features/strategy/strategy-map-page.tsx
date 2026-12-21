@@ -151,19 +151,23 @@ function AspirationBanner({ map }: { map: StrategyMap }) {
   return (
     <section
       aria-label={heading}
-      className="rounded-card bg-sidebar px-6 py-5 text-sidebar-text"
+      className="relative overflow-hidden rounded-card bg-sidebar px-6 py-6 text-sidebar-text shadow-card lg:px-8"
     >
-      <p className="text-[0.6875rem] font-medium tracking-wider text-sidebar-muted uppercase">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-gold/20 blur-3xl"
+      />
+      <p className="relative text-[0.6875rem] font-semibold tracking-[0.14em] text-gold uppercase">
         {heading}
       </p>
-      <p className="mt-1.5 max-w-3xl text-lg leading-snug text-white">
+      <p className="relative mt-2 max-w-3xl text-xl leading-snug font-medium text-white">
         {statement ?? 'No aspiration recorded yet.'}
       </p>
-      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/10 pt-4 sm:grid-cols-4">
+      <dl className="relative mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/10 pt-4 sm:grid-cols-4">
         {totals.map((t) => (
           <div key={t.label} className="flex flex-col-reverse">
             <dt className="text-xs text-sidebar-muted">{t.label}</dt>
-            <dd className="tabular text-2xl font-semibold text-white">
+            <dd className="tabular text-3xl font-semibold tracking-tight text-white">
               {t.value}
             </dd>
           </div>
@@ -239,12 +243,12 @@ function StrategyTree({
           <li
             key={root.id}
             className={cn(
-              'flex flex-col rounded-card border bg-surface p-4 shadow-card',
+              'flex flex-col rounded-card border border-t-4 border-t-gold bg-surface p-4 shadow-card',
               selected ? 'border-primary ring-1 ring-primary' : 'border-border',
             )}
           >
             <ElementLink element={root} className="group block">
-              <span className="block font-mono text-xs text-ink-muted uppercase">
+              <span className="block font-mono text-xs font-medium text-impact-text uppercase">
                 {topLabel} {String(index + 1).padStart(2, '0')}
               </span>
               <h2 className="mt-1 font-semibold text-ink group-hover:underline">

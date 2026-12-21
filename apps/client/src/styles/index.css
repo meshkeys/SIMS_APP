@@ -72,6 +72,13 @@
     @apply outline-2 outline-offset-2 outline-primary;
   }
 
+  /* Checkboxes, radios and sliders in the brand navy, not the browser's blue. */
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'] {
+    accent-color: var(--color-primary);
+  }
+
   /* Numbers line up in tables and tiles. */
   .tabular {
     font-variant-numeric: tabular-nums;

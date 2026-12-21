@@ -9,7 +9,9 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { StatTileBody } from '@/components/ui/stat-tile';
+import { statTileLink } from '@/components/ui/styles';
 import { cn } from '@/lib/cn';
 import { formatPercent, plural } from '@/lib/format';
 
@@ -45,7 +47,7 @@ export function HeadlineTiles({
         <Tile
           label="Total initiatives"
           icon={Layers}
-          tint="bg-primary-soft text-primary"
+          tint="primary"
           value={tiles.active}
           note={`Across ${plural(pillarCount, 'strategic pillar')}`}
           to="/initiatives"
@@ -53,7 +55,7 @@ export function HeadlineTiles({
         <Tile
           label="On track"
           icon={CircleCheck}
-          tint="bg-success-soft text-success"
+          tint="success"
           value={tiles.onTrack}
           note={`${share(tiles.onTrack)} of portfolio`}
           to="/initiatives"
@@ -62,7 +64,7 @@ export function HeadlineTiles({
         <Tile
           label="At risk"
           icon={TriangleAlert}
-          tint="bg-warning-soft text-warning"
+          tint="warning"
           value={tiles.atRisk}
           note="Management attention"
           to="/initiatives"
@@ -71,7 +73,7 @@ export function HeadlineTiles({
         <Tile
           label="Delayed"
           icon={Clock}
-          tint="bg-danger-soft text-danger"
+          tint="danger"
           value={tiles.delayed}
           note="Escalation required"
           to="/initiatives"
@@ -81,7 +83,7 @@ export function HeadlineTiles({
           <Tile
             label="Updates outstanding"
             icon={FileClock}
-            tint="bg-primary-soft text-primary"
+            tint="primary"
             value={tiles.updatesOutstanding}
             note="Due in this cycle"
             to="/my-updates"
@@ -92,7 +94,7 @@ export function HeadlineTiles({
           <Tile
             label="Status unknown"
             icon={CircleHelp}
-            tint="bg-neutral-soft text-neutral"
+            tint="neutral"
             value={tiles.unknown}
             note="No verified update last cycle"
             to="/initiatives"
@@ -108,7 +110,7 @@ function Tile({
   label,
   value,
   note,
-  icon: Icon,
+  icon,
   tint,
   to,
   health,
@@ -118,7 +120,7 @@ function Tile({
   value: number;
   note: ReactNode;
   icon: LucideIcon;
-  tint: string;
+  tint: ComponentProps<typeof StatTileBody>['tint'];
   to: string;
   health?: Health;
   className?: string;
@@ -128,24 +130,15 @@ function Tile({
       <Link
         to={to}
         search={health ? { health } : undefined}
-        className="group block h-full rounded-card border border-border bg-surface p-5 shadow-card transition hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md"
+        className={statTileLink}
       >
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-medium text-ink-muted">{label}</p>
-          <span
-            aria-hidden="true"
-            className={cn(
-              'flex size-9 items-center justify-center rounded-lg',
-              tint,
-            )}
-          >
-            <Icon className="size-4.5" />
-          </span>
-        </div>
-        <p className="tabular mt-1 text-4xl font-semibold tracking-tight text-ink">
-          {value}
-        </p>
-        <p className="mt-1.5 text-sm text-ink-muted">{note}</p>
+        <StatTileBody
+          label={label}
+          value={value}
+          note={note}
+          icon={icon}
+          tint={tint}
+        />
       </Link>
     </li>
   );

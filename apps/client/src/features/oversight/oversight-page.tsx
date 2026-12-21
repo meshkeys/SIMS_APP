@@ -6,14 +6,17 @@ import {
   type OversightItem,
 } from '@sims/contracts';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, CircleDashed, Clock, TrendingDown } from 'lucide-react';
 import { useState } from 'react';
 import { useSession } from '@/auth/use-auth';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Select } from '@/components/ui/form';
+import { HeroBanner } from '@/components/ui/hero-banner';
 import { PageHeader } from '@/components/ui/page-header';
+import { StatTileBody } from '@/components/ui/stat-tile';
+import { heroSelect, statTileLink } from '@/components/ui/styles';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
@@ -88,8 +91,8 @@ function OversightView() {
   const data = oversight.data;
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow={data.plan.name}
+      <HeroBanner
+        context={data.plan.name}
         title="Oversight"
         description="What needs following up across the plan: gaps, missed dates and work off track, with who should act on each. Heads of unit fix them on the Plan page and their initiatives."
         actions={<PillarSelect data={data} />}
@@ -110,11 +113,11 @@ function OversightView() {
 function PillarSelect({ data }: { data: Oversight }) {
   const navigate = useNavigate();
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-muted">
+    <label className="flex items-center gap-2 text-sm text-sidebar-muted">
       Show
       <Select
         value={data.scope?.id ?? ''}
-        className="w-auto min-w-48"
+        className={cn(heroSelect, 'min-w-48')}
         onChange={(event) =>
           void navigate({
             to: '/oversight',
@@ -133,11 +136,11 @@ function PillarSelect({ data }: { data: Oversight }) {
   );
 }
 
-const GROUP_DOT: Record<OversightGroup, string> = {
-  MISSING: 'bg-neutral-dot',
-  OVERDUE: 'bg-warning-dot',
-  OFF_TRACK: 'bg-danger-dot',
-};
+const GROUP_TILE = {
+  MISSING: { icon: CircleDashed, tint: 'neutral' },
+  OVERDUE: { icon: Clock, tint: 'warning' },
+  OFF_TRACK: { icon: TrendingDown, tint: 'danger' },
+} as const;
 
 function Totals({ counts }: { counts: Oversight['counts'] }) {
   return (
@@ -145,23 +148,14 @@ function Totals({ counts }: { counts: Oversight['counts'] }) {
       <ul className="grid gap-4 sm:grid-cols-3">
         {(['MISSING', 'OVERDUE', 'OFF_TRACK'] as const).map((group) => (
           <li key={group}>
-            <a
-              href={`#${group.toLowerCase()}`}
-              className="block h-full rounded-card border border-border bg-surface p-5 shadow-card transition-colors hover:border-border-strong"
-            >
-              <p className="flex items-center gap-2 text-sm text-ink-muted">
-                <span
-                  aria-hidden="true"
-                  className={cn('size-2 rounded-full', GROUP_DOT[group])}
-                />
-                {GROUP_TEXT[group].title}
-              </p>
-              <p className="tabular mt-2 text-3xl font-semibold text-ink">
-                {counts[group]}
-              </p>
-              <p className="mt-1 text-sm text-ink-muted">
-                {GROUP_TEXT[group].note}
-              </p>
+            <a href={`#${group.toLowerCase()}`} className={statTileLink}>
+              <StatTileBody
+                label={GROUP_TEXT[group].title}
+                value={counts[group]}
+                note={GROUP_TEXT[group].note}
+                icon={GROUP_TILE[group].icon}
+                tint={GROUP_TILE[group].tint}
+              />
             </a>
           </li>
         ))}
