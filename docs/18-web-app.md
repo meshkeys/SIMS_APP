@@ -218,6 +218,20 @@ dashboard (ADR-042). The header has the plan name and **Show: The whole plan / o
   rows first, then **Show all**. Checks with nothing found are listed in one line: "Nothing
   else: …" or "All clear: …".
 
+**The plan / Projects and meetings** under the header switches the page (kept in the URL,
+`?view=delivery`). Projects and meetings (chapter 16.5) shows four totals (running
+projects, off track, overdue project work, overdue action items), then:
+
+- **Projects:** running projects worst first, with owner, status, health, share done,
+  overdue tasks and milestones, end date ("Past end" in red) and parts with no lead.
+- **By department:** project parts, open and overdue tasks and milestones, and open and
+  overdue action items held by the department's people.
+- **Overdue:** project tasks, key milestones and action items past their date, each
+  linking to its project or meeting, with who holds it ("Name, Designation") and how late.
+- **Who to follow up with** and, for the Strategy Office and administrators, **Meetings**:
+  coming up, without minutes, and overdue action items in confidential meetings (counted,
+  not listed), with a link to the register.
+
 Anyone else reaching the address is told the page is for the Strategy Office, MD and Board.
 
 ### Plan (`/plan`)

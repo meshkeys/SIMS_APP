@@ -169,4 +169,4 @@ details is a problem.
 
 ## 27.7 Coming next
 
-Meetings and action items are in the reminder emails (chapter 25): the chair and attendees are reminded the day before, and action items appear in the due-soon email and, overdue or due that week, in the weekly email. The Strategy Office's register in Oversight comes with slice 48b.
+Meetings and action items are in the reminder emails (chapter 25): the chair and attendees are reminded the day before, and action items appear in the due-soon email and, overdue or due that week, in the weekly email. Overdue action items, by holder and department, and the register's figures are in Oversight (16.5).

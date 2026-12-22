@@ -79,7 +79,7 @@ with its tests and documentation.
 | 46 | Projects: budget lines with spend, resource requests approved by the Strategy Office and marked secured, committed and remaining against budget, over-budget warning; bulk upload from one sheet | Done |
 | 47 | Meetings anyone in SIMS calls, for anything (a project or a committee), seen only by their chair, scheduler, attendees and action holders; attendance, typed or uploaded minutes, action items in My work (invitees emailed), optional project link; Meetings page in the sidebar; the Strategy Office's register of every meeting with a confidential tick; designations given on joining and shown beside names on action items and tasks; bulk upload from one sheet | Done |
 | 48a | Reminder emails for project tasks, meeting action items and meetings tomorrow | Done |
-| 48b | Projects and meetings in Oversight, with a department view | Planned |
+| 48b | Projects and meetings in Oversight, with a department view | Done |
 | 48c | Escalation of overdue project work and action items | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |
 

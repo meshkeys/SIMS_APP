@@ -232,7 +232,10 @@ const planRoute = createRoute({
 const oversightRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/oversight',
-  validateSearch: z.object({ pillar: z.uuid().optional().catch(undefined) }),
+  validateSearch: z.object({
+    pillar: z.uuid().optional().catch(undefined),
+    view: z.enum(['delivery']).optional().catch(undefined),
+  }),
   component: lazyRouteComponent(
     () => import('@/features/oversight/oversight-page'),
     'OversightPage',

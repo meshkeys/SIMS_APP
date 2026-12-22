@@ -2,6 +2,15 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Projects and meetings in Oversight (slice 48b)
+
+- Oversight has a second view, **Projects and meetings**: running projects worst first,
+  a view by department (project parts, tasks and milestones, and action items held by its
+  people), overdue project work and action items with who holds them, and who to follow up
+  with. The Strategy Office and administrators also see meetings coming up, meetings with
+  no minutes, and overdue action items of confidential meetings, counted only.
+- `GET /api/v1/oversight/delivery` (ADR-050). No schema change.
+
 ## 2026-12-22 — Reminders for projects and meetings (slice 48a)
 
 - The daily due-soon email now lists project tasks and meeting action items coming due,

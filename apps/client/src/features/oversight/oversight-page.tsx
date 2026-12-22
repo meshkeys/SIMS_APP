@@ -22,6 +22,8 @@ import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
 import { CHECK_TEXT, GROUP_TEXT } from './check-text';
+import { DeliveryOversightView } from './delivery-oversight';
+import { ViewSwitch } from './view-switch';
 
 const route = getRouteApi('/app/oversight');
 
@@ -47,7 +49,12 @@ export function OversightPage() {
       </div>
     );
   }
-  return <OversightView />;
+  return <OversightChoice />;
+}
+
+function OversightChoice() {
+  const { view } = route.useSearch();
+  return view === 'delivery' ? <DeliveryOversightView /> : <OversightView />;
 }
 
 function OversightView() {
@@ -72,6 +79,7 @@ function OversightView() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title="Oversight" />
+        <ViewSwitch view="plan" />
         <Card>
           {oversight.error.code === 'NO_PLAN' ? (
             <EmptyState
@@ -97,6 +105,7 @@ function OversightView() {
         description="What needs following up across the plan: gaps, missed dates and work off track, with who should act on each. Heads of unit fix them on the Plan page and their initiatives."
         actions={<PillarSelect data={data} />}
       />
+      <ViewSwitch view="plan" />
       <Totals counts={data.counts} />
       <People people={data.people} />
       {(['MISSING', 'OVERDUE', 'OFF_TRACK'] as const).map((group) => (

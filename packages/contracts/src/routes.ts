@@ -198,6 +198,7 @@ import {
   REPORT_READER_ROLES,
 } from './roles.js';
 import { oversightQuerySchema, oversightSchema } from './oversight.js';
+import { deliveryOversightSchema } from './delivery-oversight.js';
 import {
   emailPreferencesSchema,
   reminderRunResultSchema,
@@ -1871,6 +1872,18 @@ export const API_ROUTES = {
     query: oversightQuerySchema,
     status: 200,
     response: oversightSchema,
+  }),
+  getDeliveryOversight: route({
+    method: 'get',
+    path: '/oversight/delivery',
+    tag: TAGS.dashboard,
+    summary:
+      'Projects and meetings needing follow-up, and the view by department',
+    description:
+      'Running projects worst first, each department with its project parts and the meeting action items its people hold, overdue project tasks, milestones and action items with who holds them, and who to follow up with. Projects are those the caller may see; the meetings summary is for the Strategy Office and administrators, and confidential meetings are counted, not listed.',
+    access: OVERSIGHT_ROLES,
+    status: 200,
+    response: deliveryOversightSchema,
   }),
   getDashboard: route({
     method: 'get',

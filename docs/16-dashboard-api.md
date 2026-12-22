@@ -107,3 +107,29 @@ Sensitive initiatives the viewer may not see are never listed, but still count w
 deciding whether an objective has initiatives. The checks are a pure function
 (`domain/oversight/oversight.ts`) over one snapshot of the plan.
 
+## 16.5 Oversight of projects and meetings
+
+| Method & path | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/oversight/delivery` | Strategy Office, Admin, MD/CEO, Board | Projects and meeting action items needing follow-up, by department |
+
+Projects (chapter 26) and meetings (chapter 27) sit outside the strategic plan, so they
+have their own answer beside the plan's checks (ADR-050). It works before there is a plan.
+
+| Part | What |
+|---|---|
+| `counts` | Running projects (planning, active, on hold), of those red or amber, overdue project tasks and key milestones, overdue action items |
+| `projects` | Each running project: health (the rule of 26.4), share done, owner, end date and whether it has passed with work left, open, overdue and blocked tasks, overdue key milestones, parts with no lead. Red first, then amber, then the most overdue |
+| `departments` | Each department with its project parts (and how many have no lead), open and overdue tasks and milestones in them, and the open and overdue action items held by its people (by the holder's department). Work with no known department is under "No department". Most overdue first |
+| `overdue` | Overdue project tasks, key milestones and action items, longest overdue first (at most 50; `total` counts all): what, the project or meeting, who holds it with their designation, department, "N days overdue" |
+| `people` | The ten people with the most overdue, with how much they hold open in all |
+| `meetings` | For the Strategy Office and administrators only, who keep the meeting register: meetings scheduled in the next 14 days, meetings of the last 90 days with no minutes typed or uploaded, overdue action items of confidential meetings. Null for others |
+
+What each viewer gets:
+
+- **Projects** are those they may see (26.3): every project for the Strategy Office,
+  administrators and the MD/CEO; for the Board, only projects they are on.
+- **Action items** are every meeting's (not cancelled) for the Strategy Office and
+  administrators, and only those of meetings they are part of for the MD/CEO and Board.
+- **Confidential meetings** are counted in the departments and in `meetings`, never
+  listed: their action items' titles and holders stay with their own people.

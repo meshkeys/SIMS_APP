@@ -1024,3 +1024,21 @@ is not how meetings work.
 - Invitees who have not joined cannot attend yet, but can be given action items.
 - Reminders for meetings come with the monitoring slice (48).
 
+## ADR-050 — Projects and meetings overseen beside the plan, not inside its checks
+
+**Context.** Oversight (ADR-042) runs fixed checks over the strategic plan. Projects and
+meetings now carry work too, and the Strategy Office asked to follow it up the same way,
+by department as well as by person. Projects have a part per department; meetings have no
+department, only people.
+
+**Decision.** A second answer, `GET /oversight/delivery`, shown on the Oversight page under
+"Projects and meetings", rather than more checks in the plan's list. Project health reuses
+the project rule (ADR-046). The department of project work is its part's department; the
+department of an action item is its holder's. Each viewer gets only the projects they may
+see, and only the Strategy Office and administrators, who keep the meeting register
+(ADR-049), get every meeting's action items; confidential meetings are counted, never
+listed.
+
+**Consequences.** The plan's totals and the weekly email's plan overview stay about the
+plan. Project and meeting oversight works before a plan exists. Escalating overdue
+project work (slice 48c) can build on the same list.

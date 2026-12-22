@@ -1,4 +1,6 @@
 import {
+  type DeliveryOversight,
+  deliveryOversightSchema,
   OVERSIGHT_CHECKS,
   type Oversight,
   type OversightCheckKey,
@@ -84,9 +86,106 @@ const OVERSIGHT: Oversight = {
   ],
 };
 
-function renderOversight(roles = SESSION.session.membership.roles) {
+const DELIVERY: DeliveryOversight = {
+  asAt: '2026-12-22T09:00:00.000Z',
+  counts: { running: 2, offTrack: 1, overdueProjectWork: 1, overdueActions: 1 },
+  projects: [
+    {
+      id: id(50),
+      code: 'PRJ-001',
+      name: 'Lagos microfinance launch',
+      status: 'ACTIVE',
+      health: 'RED',
+      progress: 25,
+      owner: {
+        name: 'Hassan Danjuma',
+        jobTitle: 'Head, Digital',
+        invited: false,
+      },
+      endDate: '2026-12-01',
+      pastEnd: true,
+      openTasks: 3,
+      overdueTasks: 0,
+      overdueMilestones: 1,
+      blockedTasks: 0,
+      partsWithoutLead: 1,
+    },
+  ],
+  departments: [
+    {
+      id: id(60),
+      name: 'Finance',
+      parts: 1,
+      partsWithoutLead: 0,
+      openTasks: 2,
+      overdueTasks: 0,
+      overdueMilestones: 1,
+      openActions: 0,
+      overdueActions: 0,
+    },
+    {
+      id: null,
+      name: 'No department',
+      parts: 0,
+      partsWithoutLead: 0,
+      openTasks: 0,
+      overdueTasks: 0,
+      overdueMilestones: 0,
+      openActions: 1,
+      overdueActions: 1,
+    },
+  ],
+  overdue: {
+    total: 2,
+    items: [
+      {
+        kind: 'PROJECT_MILESTONE',
+        id: id(70),
+        title: 'Open the bank accounts',
+        from: {
+          kind: 'PROJECT',
+          id: id(50),
+          label: 'PRJ-001 · Lagos microfinance launch',
+        },
+        holder: { name: 'Ada Obi', jobTitle: 'Head, Finance', invited: false },
+        department: 'Finance',
+        dueDate: '2026-12-12',
+        detail: '10 days overdue',
+      },
+      {
+        kind: 'MEETING_ACTION',
+        id: id(71),
+        title: 'Get three venue quotes',
+        from: {
+          kind: 'MEETING',
+          id: id(80),
+          label: 'Year-end party committee',
+        },
+        holder: null,
+        department: null,
+        dueDate: '2026-12-18',
+        detail: '4 days overdue',
+      },
+    ],
+  },
+  people: [
+    {
+      name: 'Ada Obi',
+      jobTitle: 'Head, Finance',
+      invited: false,
+      overdue: 1,
+      open: 2,
+    },
+  ],
+  meetings: { upcoming: 3, withoutMinutes: 2, confidentialOverdue: 1 },
+};
+
+function renderOversight(
+  roles = SESSION.session.membership.roles,
+  path = '/oversight',
+) {
   setSession(null);
-  window.history.replaceState(null, '', '/oversight');
+  window.history.replaceState(null, '', path);
   const api = fakeApi({
     signedIn: true,
     session: {
@@ -96,7 +195,10 @@ function renderOversight(roles = SESSION.session.membership.roles) {
         membership: { ...SESSION.session.membership, roles },
       },
     },
-    routes: { 'GET /api/v1/oversight': () => json(200, OVERSIGHT) },
+    routes: {
+      'GET /api/v1/oversight': () => json(200, OVERSIGHT),
+      'GET /api/v1/oversight/delivery': () => json(200, DELIVERY),
+    },
   });
   return { ...api, ...render(<App />), user: userEvent.setup() };
 }
@@ -104,6 +206,50 @@ function renderOversight(roles = SESSION.session.membership.roles) {
 describe('Oversight', () => {
   it('uses fixtures that satisfy the contract', () => {
     expect(oversightSchema.safeParse(OVERSIGHT).success).toBe(true);
+    expect(deliveryOversightSchema.safeParse(DELIVERY).success).toBe(true);
+  });
+
+  it('switches to projects and meetings, with the view by department', async () => {
+    const { user, container } = renderOversight();
+    const views = await screen.findByRole('navigation', {
+      name: 'What to oversee',
+    });
+    await user.click(
+      within(views).getByRole('link', { name: 'Projects and meetings' }),
+    );
+    const projects = await screen.findByRole('region', { name: 'Projects' });
+    expect(
+      within(projects).getByRole('link', {
+        name: /PRJ-001\s*Lagos microfinance launch/,
+      }),
+    ).toHaveAttribute('href', `/projects/${id(50)}`);
+    expect(within(projects).getByText('Past end')).toBeVisible();
+    expect(within(projects).getByText(/1 part with no lead/)).toBeVisible();
+
+    const departments = screen.getByRole('region', { name: 'By department' });
+    expect(
+      within(departments).getByRole('rowheader', { name: 'No department' }),
+    ).toBeVisible();
+
+    const overdue = screen.getByRole('region', { name: 'Overdue · 2' });
+    expect(
+      within(overdue).getByRole('link', { name: 'Get three venue quotes' }),
+    ).toHaveAttribute('href', `/meetings/${id(80)}`);
+    expect(within(overdue).getByText('Ada Obi, Head, Finance')).toBeVisible();
+    expect(within(overdue).getByText('Nobody yet')).toBeVisible();
+
+    const meetings = screen.getByRole('region', { name: 'Meetings' });
+    expect(
+      within(meetings).getByText(
+        /1 action item overdue in confidential meetings/,
+      ),
+    ).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+
+    await user.click(within(views).getByRole('link', { name: 'The plan' }));
+    expect(
+      await screen.findByRole('region', { name: 'Who to follow up with' }),
+    ).toBeVisible();
   });
 
   it('shows the totals, who to follow up with, and each check found', async () => {
@@ -139,7 +285,9 @@ describe('Oversight', () => {
       name: 'Objectives with no initiatives · 1',
     });
     expect(
-      within(objective).getByRole('link', { name: /O1\.2\s*Win SME customers/ }),
+      within(objective).getByRole('link', {
+        name: /O1\.2\s*Win SME customers/,
+      }),
     ).toHaveAttribute('href', `/strategy?element=${id(20)}`);
     expect(within(objective).getByText('Strategy Office')).toBeVisible();
     expect(screen.getByText('Task · invitation expired')).toBeVisible();
