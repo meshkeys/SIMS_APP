@@ -30,6 +30,7 @@ import type {
 } from '../../generated/prisma/enums.js';
 import { firstDueDateOf } from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
+import { alertInitiative, changeWords } from '../alerts/raise-alerts.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
 import {
@@ -475,6 +476,11 @@ export class InitiativesService {
           expiresAt: expiresAt.toISOString(),
         },
       });
+      await alertInitiative(
+        tx,
+        initiativeId,
+        changeWords.override(input.health, input.reason),
+      );
     });
     return this.detail(caller, initiativeId);
   }
@@ -523,6 +529,7 @@ export class InitiativesService {
         },
         after: { health: initiative.calculatedHealth },
       });
+      await alertInitiative(tx, initiativeId, changeWords.overrideRemoved());
     });
     return this.detail(caller, initiativeId);
   }

@@ -10,6 +10,8 @@ export interface JobPayloads {
   'reminders.daily': { localDate: string };
   /** One organisation's weekly emails for the week starting weekStart. */
   'reminders.weekly': { weekStart: string };
+  /** System job on a timer: email alerts to those who want them at once (slice 49b). */
+  'alerts.tick': Record<string, never>;
 }
 export type JobName = keyof JobPayloads;
 

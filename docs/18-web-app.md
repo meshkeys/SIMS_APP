@@ -95,6 +95,14 @@ Every error says what to fix and where (ADR-052):
   top says "Please fix the field marked below." `fieldError(error, path)` puts the
   server's message for a field under that field too.
 
+### Alerts
+
+The **bell** at the top of the sidebar (in the top bar on a phone) shows how many alerts
+are unread; **Alerts** under My work shows the same count. The Alerts page lists who
+changed what on your work, newest first. Unread alerts are marked with a dot. Opening one
+marks it read and goes to the item, and **Mark all read** clears the rest. Below the list,
+each person chooses alert emails: as they happen, once a day, or never (chapter 28).
+
 ### Latest response
 
 Beneath each plan task, project task and action item, and at the top of an initiative's

@@ -54,6 +54,8 @@ security applies as in a request.
    items), get one reminder (subject "Reminder: …") listing it,
    with a new 7-day link. Sent in the name of whoever invited them; `remindedAt` stops a
    second one.
+5. **Alerts once a day:** people who chose daily alert emails get the day's changes to
+   their work in one email (chapter 28.3).
 
 **Weekly** — one email per person who has something to act on, built from the Oversight
 checks (chapter 16.4) for which they are the one to act:

@@ -1,4 +1,10 @@
 import { setResponseSchema } from './responses.js';
+import {
+  alertCountSchema,
+  alertEmailsSchema,
+  alertListSchema,
+  markAlertsReadSchema,
+} from './alerts.js';
 import { z } from 'zod';
 import {
   emailVerificationResultSchema,
@@ -279,6 +285,7 @@ const TAGS = {
   performance: 'Performance and benefits',
   projects: 'Projects',
   meetings: 'Meetings',
+  alerts: 'Alerts',
 } as const;
 
 /**
@@ -1899,6 +1906,46 @@ export const API_ROUTES = {
     body: designationSchema,
     status: 200,
     response: designationSchema,
+  }),
+  listAlerts: route({
+    method: 'get',
+    path: '/alerts',
+    tag: TAGS.alerts,
+    summary: 'My alerts: changes others made to my work',
+    description:
+      'The latest 50, newest first, with how many are unread and my email choice (slice 49b).',
+    access: 'member',
+    status: 200,
+    response: alertListSchema,
+  }),
+  countAlerts: route({
+    method: 'get',
+    path: '/alerts/count',
+    tag: TAGS.alerts,
+    summary: 'How many of my alerts are unread, for the bell',
+    access: 'member',
+    status: 200,
+    response: alertCountSchema,
+  }),
+  markAlertsRead: route({
+    method: 'post',
+    path: '/alerts/read',
+    tag: TAGS.alerts,
+    summary: 'Mark some or all of my alerts read',
+    access: 'member',
+    body: markAlertsReadSchema,
+    status: 200,
+    response: alertCountSchema,
+  }),
+  setAlertEmails: route({
+    method: 'put',
+    path: '/me/alert-emails',
+    tag: TAGS.alerts,
+    summary: 'Choose emails about changes: at once, once a day, or none',
+    access: 'member',
+    body: alertEmailsSchema,
+    status: 200,
+    response: alertEmailsSchema,
   }),
   updateEmailPreferences: route({
     method: 'put',

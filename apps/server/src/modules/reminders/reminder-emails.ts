@@ -38,18 +38,24 @@ export interface ReminderEmailInput {
   button: { label: string; url: string };
   /** Where to turn reminders off. */
   settingsUrl: string;
+  /** What the settings line turns off, and the page: "alert emails", "Alerts". */
+  settings?: { what: string; page: string };
 }
 
 const e = escapeHtml;
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
-function render(
+export function render(
   subject: string,
   intro: string,
   input: ReminderEmailInput,
   footer: string,
 ): Omit<MailMessage, 'to'> {
+  const settings = input.settings ?? {
+    what: 'reminder emails',
+    page: 'My work',
+  };
   const greeting = `Hello ${input.name},`;
   const overviewText = input.overview
     ? [
@@ -88,7 +94,7 @@ function render(
     `${input.button.label}: ${input.button.url}`,
     '',
     footer,
-    `Turn reminder emails off on your My work page: ${input.settingsUrl}`,
+    `Turn ${settings.what} off on your ${settings.page} page: ${input.settingsUrl}`,
   ].join('\n');
 
   const overviewHtml = input.overview
@@ -141,7 +147,7 @@ function render(
         <a href="${e(input.button.url)}" style="display:inline-block;background:#1f3a5f;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600">${e(input.button.label)}</a>
       </p>
       <p style="margin:0 0 4px;font-size:12px;color:#5b6270">${e(footer)}</p>
-      <p style="margin:0;font-size:12px;color:#5b6270">Turn reminder emails off on your <a href="${e(input.settingsUrl)}" style="color:#5b6270">My work</a> page.</p>
+      <p style="margin:0;font-size:12px;color:#5b6270">Turn ${e(settings.what)} off on your <a href="${e(input.settingsUrl)}" style="color:#5b6270">${e(settings.page)}</a> page.</p>
     </td></tr>
   </table>
 </body>

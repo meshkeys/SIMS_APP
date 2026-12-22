@@ -63,6 +63,11 @@ import {
   reminderSettingsSchema,
 } from './reminders.js';
 import {
+  alertCountSchema,
+  alertEmailsSchema,
+  alertListSchema,
+} from './alerts.js';
+import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
   kpiDetailSchema,
@@ -200,6 +205,9 @@ const named: [string, z.ZodType][] = [
   ['ProjectImportResult', projectImportResultSchema],
   ['ReminderRunResult', reminderRunResultSchema],
   ['EmailPreferences', emailPreferencesSchema],
+  ['AlertList', alertListSchema],
+  ['AlertCount', alertCountSchema],
+  ['AlertEmails', alertEmailsSchema],
   ['Designation', designationSchema],
   ['Department', departmentSchema],
   ['InvitationPreview', invitationPreviewSchema],

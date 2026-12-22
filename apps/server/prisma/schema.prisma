@@ -412,6 +412,7 @@ model Organisation {
   snapshots          ReportSnapshot[]
   reportPacks        ReportPack[]
   notifications      Notification[]
+  alerts             Alert[]
   auditEvents        AuditEvent[]
   projects           Project[]
   projectWorkstreams ProjectWorkstream[]
@@ -501,6 +502,8 @@ model Membership {
   joinedAt       DateTime?
   /// Reminder emails (weekly email, due soon); their own choice.
   emailReminders Boolean          @default(true)
+  /// Emails about changes to their work (slice 49b): IMMEDIATE, DAILY or OFF.
+  alertEmails    String           @default("IMMEDIATE")
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -533,6 +536,8 @@ model Membership {
   sentInvitations        Invitation[]
   requestedPacks         ReportPack[]
   notifications          Notification[]
+  alerts                 Alert[]                 @relation("AlertRecipient")
+  alertsCaused           Alert[]                 @relation("AlertActor")
   ownedProjects          Project[]               @relation("ProjectOwner")
   sponsoredProjects      Project[]               @relation("ProjectSponsor")
   ledWorkstreams         ProjectWorkstream[]     @relation("WorkstreamLead")
@@ -1582,6 +1587,35 @@ model Notification {
 
   @@unique([membershipId, dedupeKey])
   @@index([organisationId, membershipId, readAt, createdAt])
+}
+
+/// A change to someone's work, for their bell and email (slice 49b, ADR-054).
+model Alert {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organisationId String    @db.Uuid
+  membershipId   String    @db.Uuid
+  actorId        String?   @db.Uuid
+  /// TASK, PROJECT_TASK, MEETING_ACTION or INITIATIVE
+  subject        String
+  subjectId      String    @db.Uuid
+  /// The item's name, e.g. "Collect vendor quotes".
+  title          String
+  /// Where it sits, e.g. "DIG-004 · Launch Digital Investment Platform".
+  context        String?
+  /// What happened, after the actor's name: "marked it Done".
+  change         String
+  /// App path, e.g. "/projects/…".
+  link           String
+  readAt         DateTime?
+  emailedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  membership   Membership   @relation("AlertRecipient", fields: [membershipId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  actor        Membership?  @relation("AlertActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, membershipId, readAt, createdAt])
+  @@index([organisationId, emailedAt, createdAt])
 }
 
 /// Append-only. The app role is granted INSERT and SELECT only on this table

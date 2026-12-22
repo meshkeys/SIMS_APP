@@ -113,6 +113,8 @@ export function fakeApi(
         return json(204);
       case 'GET /api/v1/my-updates':
         return json(200, MY_UPDATES);
+      case 'GET /api/v1/alerts/count':
+        return json(200, { unread: 0 });
       default:
         return problem(404, 'NOT_FOUND', `No fake for ${method} ${path}`);
     }

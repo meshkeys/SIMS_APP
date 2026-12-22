@@ -45,6 +45,11 @@ import {
 } from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
+  alertMeetingAction,
+  changeWords,
+  describeUpdate,
+} from '../alerts/raise-alerts.js';
+import {
   TenantContext,
   TenantPrismaService,
   type TenantTransactionClient,
@@ -474,6 +479,7 @@ export class MeetingsService {
         entityId: id,
         after: { actionId, title: input.title, dueDate: input.dueDate },
       });
+      await alertMeetingAction(tx, actionId, changeWords.added());
       return meeting;
     });
     if (input.assigneeInvitationId)
@@ -554,6 +560,9 @@ export class MeetingsService {
         },
         after: { actionId, ...input },
       });
+      const change = describeUpdate(action, input);
+      if (change)
+        await alertMeetingAction(tx, actionId, change, [action.assigneeId]);
       return { meeting, action };
     });
     if (
@@ -598,6 +607,11 @@ export class MeetingsService {
         before: { actionId, response: action.response },
         after: { actionId, response: input.response },
       });
+      await alertMeetingAction(
+        tx,
+        actionId,
+        changeWords.response(input.response),
+      );
       return meeting.id;
     });
     return this.detail(caller, meetingId);
@@ -614,6 +628,7 @@ export class MeetingsService {
         actionId,
       );
       if (!canRunMeeting(caller, meeting)) throw onlyRunners();
+      await alertMeetingAction(tx, actionId, changeWords.removed());
       await tx.meetingAction.delete({ where: { id: actionId } });
       await recordAudit(tx, {
         action: 'MEETING_ACTION_REMOVED',

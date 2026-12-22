@@ -1100,3 +1100,31 @@ items, whoever may change the status may respond.
 **Consequences.** Screens and emails show one short, current answer. Earlier responses are
 in the audit log, not on the item. Alerts when an item changes (slice 49b) can name the
 response as the change.
+
+## ADR-054 — Alerts are raised where the change is made, and sent on each person's choice
+
+**Context.** People asked to be told, as in ClickUp, when someone changes work they are
+part of. Reminder emails (ADR-043) only cover what is coming due. Two designs were
+considered. Raising alerts from the audit log would catch every change, but the audit
+record of a removal is written after the row is gone. The audit log also cannot tell who
+is "on" an item without a lookup per entity type.
+
+**Decision.** The services that change plan tasks, project tasks, meeting action items and
+initiatives call one helper per kind. The helper works out who is on the item (its holder
+and those running it, plus anyone the change took it from), leaves out the actor, and
+writes one alert row each, in the same transaction. The words are fixed when the alert is
+written. Emails follow from the rows:
+
+- **As they happen:** a 2-minute timer, one email per person per run.
+- **Once a day:** with the daily reminders.
+- **Never:** no emails; the bell still shows every alert.
+
+Rows are claimed before sending, and nothing older than two days is emailed.
+
+**Consequences.**
+
+- An undone change raises nothing, and bursts arrive as one email.
+- A new kind of change needs one call where it is made. Bulk uploads raise none.
+- The table grows by one row per person per change. A clean-up of old read alerts can come
+  later if volume needs it.
+- Daily summaries depend on the organisation's reminder emails being on.

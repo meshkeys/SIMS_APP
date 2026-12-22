@@ -175,6 +175,15 @@ const myWorkRoute = createRoute({
   ),
 });
 
+const alertsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/alerts',
+  component: lazyRouteComponent(
+    () => import('@/features/alerts/alerts-page'),
+    'AlertsPage',
+  ),
+});
+
 const myUpdatesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/my-updates',
@@ -472,6 +481,7 @@ const routeTree = rootRoute.addChildren([
     meetingRoute,
     reportsRoute,
     myWorkRoute,
+    alertsRoute,
     myUpdatesRoute,
     reviewsRoute,
     adminRoute,

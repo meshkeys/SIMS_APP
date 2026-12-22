@@ -45,6 +45,7 @@ import {
 } from '../../infrastructure/database/index.js';
 import { JOB_QUEUE, type JobQueue } from '../../infrastructure/jobs/index.js';
 import { MAILER, type Mailer } from '../../infrastructure/mail/index.js';
+import { AlertsService } from '../alerts/alerts.service.js';
 import type { AuthContext } from '../auth/index.js';
 import { OversightService } from '../dashboard/oversight.service.js';
 import { EscalationsService } from '../governance/escalations.service.js';
@@ -133,6 +134,7 @@ export class RemindersService implements OnModuleInit {
     private readonly oversight: OversightService,
     private readonly escalations: EscalationsService,
     private readonly workRequests: WorkRequestsService,
+    private readonly alerts: AlertsService,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -234,8 +236,17 @@ export class RemindersService implements OnModuleInit {
     );
     const nudged = await this.nudgeInvitees();
     const followed = await this.followUpOverdue(localDate, organisation);
+    // Alerts for those who chose one email a day (slice 49b).
+    let summaries = 0;
+    try {
+      summaries = await this.alerts.send('DAILY');
+    } catch (error) {
+      this.logger.error(
+        `Daily alert emails failed: ${(error as Error).message}`,
+      );
+    }
     return {
-      sent: result.sent + nudged + followed,
+      sent: result.sent + nudged + followed + summaries,
       skipped: result.skipped,
     };
   }

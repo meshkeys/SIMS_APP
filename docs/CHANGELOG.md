@@ -2,6 +2,18 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Alerts when someone changes your work (slice 49b)
+
+- A **bell** beside the SIMS name, and **Alerts** under My work, show how many changes
+  others made to your work that you have not seen. This covers plan tasks, project tasks,
+  meeting action items and initiatives you hold or help run.
+- The Alerts page lists who did what ("Nkechi Ibe marked it Done"), newest first. Opening
+  an alert goes to the item, and **Mark all read** clears them.
+- Alerts are emailed as they happen (a burst as one email), once a day with the daily
+  reminders, or never. Each person chooses on the Alerts page.
+- Whoever made a change is not told; anyone a change takes the work from is.
+- Migration `…_alerts`, new chapter 28 (ADR-054).
+
 ## 2026-12-22 — A latest response on tasks, action items and initiatives (slice 49a)
 
 - Plan tasks, project tasks, meeting action items and initiatives each have a **Latest

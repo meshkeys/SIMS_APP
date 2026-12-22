@@ -11,6 +11,8 @@ import { EmailReminder } from '@/features/auth/email-reminder';
 import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
+import { useUnreadAlerts } from '@/lib/use-unread-alerts';
+import { AlertsBell } from './alerts-bell';
 import { CycleWidget } from './cycle-widget';
 import { NAV } from './nav';
 import { SiteFooter } from './site-footer';
@@ -34,6 +36,8 @@ export function AppShell() {
 
       <div className="flex items-center justify-between bg-sidebar px-4 py-3 lg:hidden">
         <Brand />
+        <span className="ml-auto" />
+        <AlertsBell />
         <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
           <Dialog.Trigger asChild>
             <Button
@@ -89,11 +93,13 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const session = useSession();
   const myUpdates = useApiQuery('getMyUpdates', {});
   const due = myUpdates.data?.items.filter((i) => i.actionNeeded).length ?? 0;
+  const unread = useUnreadAlerts();
 
   return (
     <>
-      <div className="px-5 pt-5 pb-3">
+      <div className="flex items-center justify-between gap-2 py-5 pr-12 pl-5 pb-3 lg:pr-3">
         <Brand />
+        <AlertsBell onNavigate={onNavigate} />
       </div>
       <nav
         aria-label="Main"
@@ -121,6 +127,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       {item.to === '/my-updates' && due > 0 && (
                         <span className="rounded-full bg-gold px-2 py-0.5 text-[0.6875rem] font-semibold text-sidebar">
                           {due} due
+                        </span>
+                      )}
+                      {item.to === '/alerts' && unread > 0 && (
+                        <span className="rounded-full bg-gold px-2 py-0.5 text-[0.6875rem] font-semibold text-sidebar">
+                          {unread} new
                         </span>
                       )}
                     </Link>

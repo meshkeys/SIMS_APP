@@ -50,6 +50,11 @@ import {
 } from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
+  alertProjectTask,
+  changeWords,
+  describeUpdate,
+} from '../alerts/raise-alerts.js';
+import {
   TenantContext,
   TenantPrismaService,
   type TenantTransactionClient,
@@ -750,6 +755,7 @@ export class ProjectsService {
           title: input.title,
         },
       });
+      await alertProjectTask(tx, id, changeWords.added());
     });
     if (input.assigneeInvitationId) await this.requestTask(caller, id);
     return this.detail(caller, projectId);
@@ -836,6 +842,13 @@ export class ProjectsService {
         ),
         after: input,
       });
+      const change = describeUpdate(task, input);
+      if (change)
+        // The holder it was taken from, and the part it left, hear too.
+        await alertProjectTask(tx, id, change, [
+          task.assigneeId,
+          workstream.leadId,
+        ]);
       return project.id;
     });
     if (requested) await this.requestTask(caller, id);
@@ -867,6 +880,7 @@ export class ProjectsService {
         before: { response: task.response },
         after: { response: input.response },
       });
+      await alertProjectTask(tx, id, changeWords.response(input.response));
       return project.id;
     });
     return this.detail(caller, projectId);
@@ -881,6 +895,7 @@ export class ProjectsService {
         project,
         this.workstreamIn(project, task.workstreamId),
       );
+      await alertProjectTask(tx, id, changeWords.removed());
       await tx.projectTask.delete({ where: { id } });
       await recordAudit(tx, {
         action: 'PROJECT_TASK_REMOVED',

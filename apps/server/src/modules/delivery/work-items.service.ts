@@ -14,6 +14,12 @@ import { canChangeMilestonePlan } from '../../domain/delivery/permissions.js';
 import { dueDateMove, movedDate } from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
+  alertInitiative,
+  alertTask,
+  changeWords,
+  describeUpdate,
+} from '../alerts/raise-alerts.js';
+import {
   TenantContext,
   TenantPrismaService,
   type TenantTransactionClient,
@@ -307,6 +313,7 @@ export class WorkItemsService {
         entityId: id,
         after: { milestone: milestone.title, title: input.title },
       });
+      await alertTask(tx, id, changeWords.added());
       return milestone.initiativeId;
     });
     if (input.assigneeInvitationId) await this.requestTask(caller, newTaskId);
@@ -351,6 +358,7 @@ export class WorkItemsService {
         before: { response: task.response },
         after: { response: input.response },
       });
+      await alertTask(tx, taskId, changeWords.response(input.response));
       return initiative.id;
     });
     return this.initiatives.detail(caller, initiativeId);
@@ -379,6 +387,11 @@ export class WorkItemsService {
         before,
         after: { response: input.response },
       });
+      await alertInitiative(
+        tx,
+        initiativeId,
+        changeWords.response(input.response),
+      );
     });
     return this.initiatives.detail(caller, initiativeId);
   }
@@ -449,6 +462,9 @@ export class WorkItemsService {
         ),
         after: input,
       });
+      const change = describeUpdate(task, input);
+      // The holder it was taken from hears too.
+      if (change) await alertTask(tx, taskId, change, [task.assigneeId]);
       return initiative.id;
     });
     if (requested) await this.requestTask(caller, taskId);
@@ -466,6 +482,7 @@ export class WorkItemsService {
       });
       if (!task) throw notFound('TASK');
       await loadForWrite(tx, caller, task.milestone.initiativeId);
+      await alertTask(tx, taskId, changeWords.removed());
       await tx.task.delete({ where: { id: taskId } });
       await recordAudit(tx, {
         action: 'TASK_REMOVED',

@@ -22,6 +22,7 @@ import {
 } from '../../domain/delivery/permissions.js';
 import { REVIEWER_ROLES } from '../../domain/roles/roles.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
+import { alertInitiative, changeWords } from '../alerts/raise-alerts.js';
 import {
   TenantContext,
   TenantPrismaService,
@@ -267,6 +268,12 @@ export class InitiativeWritesService {
         ),
         after: input,
       });
+      if (changed.length > 0)
+        // Those it was taken from (a former owner or sponsor) hear too.
+        await alertInitiative(tx, id, changeWords.details(), [
+          (before as { ownerId?: string | null }).ownerId,
+          (before as { sponsorId?: string | null }).sponsorId,
+        ]);
       await this.recalculation.recalculateIn(tx, [id]);
     });
     if (requested) await this.requestOwnership(caller, id);
@@ -394,6 +401,7 @@ export class InitiativeWritesService {
         before: { status: initiative.status },
         after: { status: input.status, reason: input.reason ?? null },
       });
+      await alertInitiative(tx, id, changeWords.initiativeStatus(input.status));
       if (input.status === 'ACTIVE')
         await this.recalculation.recalculateIn(tx, [id]);
       // Joining or leaving delivery changes what pillars and objectives roll up.
