@@ -322,6 +322,9 @@ export class InvitationsService {
           projects: await tx.project.count({
             where: { ownerInvitationId: invitation.invitationId },
           }),
+          meetingActions: await tx.meetingAction.count({
+            where: { assigneeInvitationId: invitation.invitationId },
+          }),
         })),
     );
     return {
@@ -332,7 +335,7 @@ export class InvitationsService {
       invitedByName: invitation.invitedByName,
       name: extra.name,
       waitingWork: {
-        tasks: extra.tasks + extra.projectTasks,
+        tasks: extra.tasks + extra.projectTasks + extra.meetingActions,
         initiatives: extra.initiatives,
         projects: extra.projects,
       },
@@ -413,6 +416,10 @@ export class InvitationsService {
           invitation,
           userId,
           now,
+          // Their own designation, if they gave one; else the inviter's.
+          input.jobTitle === undefined
+            ? invitation.jobTitle
+            : input.jobTitle || null,
         );
         // Joining is accepting the work given to them while invited.
         const handedOver = await moveWaitingWork(
@@ -470,6 +477,7 @@ export class InvitationsService {
     invitation: InvitationByToken,
     userId: string,
     now: Date,
+    jobTitle: string | null,
   ): Promise<string> {
     const current = await tx.membership.findUnique({
       where: {
@@ -482,7 +490,7 @@ export class InvitationsService {
     });
     const details = {
       roles: invitation.roles,
-      jobTitle: invitation.jobTitle,
+      jobTitle,
       departmentId: invitation.departmentId,
       status: 'ACTIVE' as const,
       joinedAt: now,
@@ -681,8 +689,15 @@ async function moveWaitingWork(
       ? { ownerInvitationId: null, ownerId: to }
       : { ownerInvitationId: to },
   });
+  // And action items from meetings (ADR-049).
+  const meetingActions = await tx.meetingAction.updateMany({
+    where: { assigneeInvitationId: { in: from } },
+    data: asMember
+      ? { assigneeInvitationId: null, assigneeId: to }
+      : { assigneeInvitationId: to },
+  });
   return {
-    tasks: tasks.count + projectTasks.count,
+    tasks: tasks.count + projectTasks.count + meetingActions.count,
     initiatives: initiatives.count,
     projects: projects.count,
   };

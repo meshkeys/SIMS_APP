@@ -45,6 +45,7 @@ const CHAPTERS = [
   '24-deployment.md',
   '25-reminders.md',
   '26-projects.md',
+  '27-meetings.md',
   'CHANGELOG.md',
 ];
 

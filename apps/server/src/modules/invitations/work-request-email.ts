@@ -21,11 +21,19 @@ export type RequestedWork =
       project: { code: string; title: string };
       dueDate: Date | null;
     }
+  /** An action item from a meeting (ADR-049). */
+  | {
+      kind: 'MEETING_ACTION';
+      title: string;
+      /** e.g. "Year-end party committee, 3 Feb 2027". */
+      meeting: string;
+      dueDate: Date | null;
+    }
   /** Several at once, from a bulk set-up (ADR-041): one email, one link. */
   | {
       kind: 'SEVERAL';
       items: {
-        kind: 'TASK' | 'INITIATIVE';
+        kind: 'TASK' | 'INITIATIVE' | 'ACTION';
         /** e.g. "CUS-004 · Branch revamp" or "Map processes (CUS-004)". */
         label: string;
         dueDate: Date | null;
@@ -74,9 +82,11 @@ export function workRequestEmail(
       ? piecesOfWork(work.items.length)
       : work.kind === 'TASK' || work.kind === 'PROJECT_TASK'
         ? 'a task'
-        : work.kind === 'PROJECT'
-          ? 'a project'
-          : 'an initiative';
+        : work.kind === 'MEETING_ACTION'
+          ? 'an action item'
+          : work.kind === 'PROJECT'
+            ? 'a project'
+            : 'an initiative';
   const subject =
     (input.reminder ? 'Reminder: ' : '') +
     (work.kind === 'SEVERAL'
@@ -87,7 +97,11 @@ export function workRequestEmail(
   const facts: [string, string][] =
     work.kind === 'SEVERAL'
       ? work.items.map((item) => [
-          item.kind === 'TASK' ? 'Task' : 'Initiative',
+          item.kind === 'TASK'
+            ? 'Task'
+            : item.kind === 'ACTION'
+              ? 'Action item'
+              : 'Initiative',
           `${item.label}${due(item.dueDate)}`,
         ])
       : work.kind === 'TASK'
@@ -103,15 +117,22 @@ export function workRequestEmail(
               ['Task', work.title],
               ['Project', `${work.project.code} · ${work.project.title}`],
             ]
-          : work.kind === 'PROJECT'
-            ? [['Project', `${work.code} · ${work.title}`]]
-            : [['Initiative', `${work.code} · ${work.title}`]];
+          : work.kind === 'MEETING_ACTION'
+            ? [
+                ['Action item', work.title],
+                ['From the meeting', work.meeting],
+              ]
+            : work.kind === 'PROJECT'
+              ? [['Project', `${work.code} · ${work.title}`]]
+              : [['Initiative', `${work.code} · ${work.title}`]];
   if (work.kind !== 'SEVERAL' && work.dueDate)
     facts.push(['Due', date(work.dueDate, 'UTC')]);
   const role =
     work.kind === 'SEVERAL'
       ? 'You would own the initiatives and be responsible for the tasks.'
-      : work.kind === 'TASK' || work.kind === 'PROJECT_TASK'
+      : work.kind === 'TASK' ||
+          work.kind === 'PROJECT_TASK' ||
+          work.kind === 'MEETING_ACTION'
         ? 'You would be responsible for it.'
         : work.kind === 'PROJECT'
           ? 'You would be its owner: you plan its workstreams and tasks and see it through.'

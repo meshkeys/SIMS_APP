@@ -2,6 +2,33 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Meetings (slice 47)
+- **Meetings** in the sidebar: every meeting you chair, scheduled or attend, or hold an
+  action item from, coming up first.
+- **Anyone can schedule a meeting**, about anything: a project review, a year-end party
+  committee, a retreat. Give it a name, date and times, a place or video link, a chair
+  and an agenda, and pick the **attendees** from people in SIMS.
+- **Only the meeting's people work on it**: its chair, whoever scheduled it, its attendees
+  and anyone given one of its action items.
+- A meeting can be **about a project**, if you like. The project page then lists the
+  meetings about it that you are part of. Linking a project does not show the meeting to
+  the project's team.
+- A **meeting page** shows the agenda, the attendees and the action items. The chair, or
+  whoever scheduled it, writes the **minutes** or **uploads the minutes file**, sets the
+  meeting to held or cancelled, and ticks **who came**.
+- **Action items** can be given to anyone in SIMS, or to someone invited (they are emailed).
+  They appear in **My work → Action items from meetings**, where the person sets their
+  status.
+- **Meetings upload from one sheet**: download the template, fill a row per meeting and per
+  action item (with a project code if you like), check the preview, then add everything at
+  once.
+- **The Strategy Office's register**: an **All meetings** view lists every meeting, who
+  chairs and scheduled it, its status, minutes and overdue action items. The Strategy
+  Office reads any meeting without changing it, unless it is ticked **Confidential**.
+- **Designations**: people give their designation (job title) when they join, and change
+  it under **Your designation** in the account menu. It shows beside their name on action
+  items, project tasks and attendee lists.
+
 ## 2026-12-22 — Project budget and resources (slice 46)
 - Each project page has a **Budget & resources** section: budget lines by category with
   what was budgeted and spent, and tiles for budgeted, spent, committed, remaining and

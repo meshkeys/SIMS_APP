@@ -45,6 +45,7 @@ import {
 } from './invitations.js';
 import {
   departmentSchema,
+  designationSchema,
   inviteeSchema,
   memberPageSchema,
   memberSchema,
@@ -138,6 +139,15 @@ import {
   projectBudgetSchema,
   resourceViewSchema,
 } from './project-budget.js';
+import {
+  meetingActionViewSchema,
+  meetingDetailSchema,
+  meetingImportPreviewSchema,
+  meetingImportResultSchema,
+  meetingListSchema,
+  meetingRegisterSchema,
+  meetingSummarySchema,
+} from './meetings.js';
 
 /**
  * Named response shapes: each becomes `#/components/schemas/<id>` and is
@@ -173,6 +183,13 @@ const named: [string, z.ZodType][] = [
   ['ProjectResource', resourceViewSchema],
   ['BudgetImportPreview', budgetImportPreviewSchema],
   ['BudgetImportResult', budgetImportResultSchema],
+  ['MeetingList', meetingListSchema],
+  ['MeetingSummary', meetingSummarySchema],
+  ['MeetingRegister', meetingRegisterSchema],
+  ['Meeting', meetingDetailSchema],
+  ['MeetingAction', meetingActionViewSchema],
+  ['MeetingImportPreview', meetingImportPreviewSchema],
+  ['MeetingImportResult', meetingImportResultSchema],
   ['ProjectSummary', projectSummarySchema],
   ['ProjectDetail', projectDetailSchema],
   ['Workstream', workstreamViewSchema],
@@ -181,6 +198,7 @@ const named: [string, z.ZodType][] = [
   ['ProjectImportResult', projectImportResultSchema],
   ['ReminderRunResult', reminderRunResultSchema],
   ['EmailPreferences', emailPreferencesSchema],
+  ['Designation', designationSchema],
   ['Department', departmentSchema],
   ['InvitationPreview', invitationPreviewSchema],
   ['FrameworkTemplateView', frameworkTemplateViewSchema],

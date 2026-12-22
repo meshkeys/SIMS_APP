@@ -6,6 +6,17 @@ import { Role } from './enums.js';
 // People directory: for owner, sponsor and assignee pickers
 // ---------------------------------------------------------------------------
 
+/** A member's own designation (job title), shown beside their name. */
+export const designationSchema = z.object({
+  jobTitle: z
+    .string()
+    .trim()
+    .max(120)
+    .transform((v) => v || null)
+    .nullable(),
+});
+export type DesignationInput = z.output<typeof designationSchema>;
+
 export const memberQuerySchema = z.object({
   /** Matches name, email or job title. */
   q: z.string().trim().min(1).max(100).optional(),

@@ -10,6 +10,7 @@ import { errorMessage } from '@/lib/api/errors';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { formatDate } from '@/lib/format';
 import { STATUS_LABELS } from '../initiative/labels';
+import { MEETING_STATUS } from '../meetings/labels';
 import { PROJECT_STATUS } from '../projects/labels';
 
 const TASK_WORDS: Record<TaskStatus, string> = {
@@ -46,18 +47,27 @@ export function MyWorkPage() {
     );
   }
 
-  const { tasks, initiatives, projects, projectTasks } = work.data;
+  const {
+    tasks,
+    initiatives,
+    projects,
+    projectTasks,
+    meetings,
+    meetingActions,
+  } = work.data;
   const nothing =
     tasks.length +
       initiatives.length +
       projects.length +
-      projectTasks.length ===
+      projectTasks.length +
+      meetings.length +
+      meetingActions.length ===
     0;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="My work"
-        description="What has been given to you: the tasks you are responsible for and the initiatives and projects you own."
+        description="What has been given to you: the tasks you are responsible for, the initiatives and projects you own, and the meetings you are in."
       />
       {nothing ? (
         <Card>
@@ -72,6 +82,10 @@ export function MyWorkPage() {
           {tasks.length > 0 && <Tasks items={tasks} />}
           {projects.length > 0 && <Projects items={projects} />}
           {projectTasks.length > 0 && <ProjectTasks items={projectTasks} />}
+          {meetingActions.length > 0 && (
+            <MeetingActions items={meetingActions} />
+          )}
+          {meetings.length > 0 && <Meetings items={meetings} />}
         </>
       )}
       <EmailReminders on={work.data.emailReminders} />
@@ -259,6 +273,62 @@ function Projects({ items }: { items: MyWork['projects'] }) {
   );
 }
 
+function Meetings({ items }: { items: MyWork['meetings'] }) {
+  return (
+    <Card aria-labelledby="my-meetings">
+      <CardHeader
+        titleId="my-meetings"
+        title="Meetings"
+        description="Meetings you chair, scheduled or attend, from the last two weeks on."
+        action={
+          <Link
+            to="/meetings"
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            All your meetings
+          </Link>
+        }
+      />
+      <CardBody className="pt-0">
+        <ul className="divide-y divide-border">
+          {items.map((meeting) => (
+            <li
+              key={meeting.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-3"
+            >
+              <div className="min-w-0">
+                <Link
+                  to="/meetings/$id"
+                  params={{ id: meeting.id }}
+                  className="font-medium text-ink hover:underline"
+                >
+                  {meeting.title}
+                </Link>
+                {(meeting.project || meeting.chair) && (
+                  <p className="text-xs text-ink-muted">
+                    {[
+                      meeting.project &&
+                        `${meeting.project.code} · ${meeting.project.name}`,
+                      meeting.chair && 'you chair it',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+              <span className="text-xs text-ink-muted">
+                {formatDate(meeting.meetingDate)}
+                {meeting.startTime && ` · ${meeting.startTime}`} ·{' '}
+                {MEETING_STATUS[meeting.status].label}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
 function ProjectTasks({ items }: { items: MyWork['projectTasks'] }) {
   const queryClient = useQueryClient();
   const update = useApiMutation('updateProjectTask', {
@@ -312,6 +382,71 @@ function ProjectTasks({ items }: { items: MyWork['projectTasks'] }) {
                 onChange={(event) =>
                   update.mutate({
                     params: { id: task.id },
+                    body: { status: event.target.value as TaskStatus },
+                  })
+                }
+              >
+                {Object.values(TaskStatus).map((status) => (
+                  <option key={status} value={status}>
+                    {TASK_WORDS[status]}
+                  </option>
+                ))}
+              </Select>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+function MeetingActions({ items }: { items: MyWork['meetingActions'] }) {
+  const queryClient = useQueryClient();
+  const update = useApiMutation('updateMeetingAction', {
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  return (
+    <Card aria-labelledby="my-meeting-actions">
+      <CardHeader
+        titleId="my-meeting-actions"
+        title="Action items from meetings"
+        description="Soonest due first. Done ones drop off this list."
+      />
+      <CardBody className="pt-0">
+        {update.error && (
+          <Alert tone="danger" className="mb-3">
+            {errorMessage(update.error)}
+          </Alert>
+        )}
+        <ul className="divide-y divide-border">
+          {items.map((action) => (
+            <li
+              key={action.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <div className="min-w-0">
+                <p className="font-medium text-ink">{action.title}</p>
+                <p className="text-xs text-ink-muted">
+                  From{' '}
+                  <Link
+                    to="/meetings/$id"
+                    params={{ id: action.meeting.id }}
+                    className="hover:underline"
+                  >
+                    {action.meeting.title},{' '}
+                    {formatDate(action.meeting.meetingDate)}
+                  </Link>
+                  {action.dueDate && ` · due ${formatDate(action.dueDate)}`}
+                </p>
+              </div>
+              <Select
+                aria-label={`Status of ${action.title}`}
+                value={action.status}
+                disabled={update.isPending}
+                className="h-8 w-auto"
+                onChange={(event) =>
+                  update.mutate({
+                    params: { id: action.id },
                     body: { status: event.target.value as TaskStatus },
                   })
                 }

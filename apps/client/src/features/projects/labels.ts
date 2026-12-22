@@ -37,6 +37,16 @@ export function holderName(
   return null;
 }
 
+/** "Kemi Ade, Head of HR": who holds a task or action item, with their designation. */
+export function holderLabel(
+  person: { name: string; jobTitle: string | null } | null,
+  invitee: { name: string | null; email: string } | null,
+): string | null {
+  if (person)
+    return person.jobTitle ? `${person.name}, ${person.jobTitle}` : person.name;
+  return holderName(null, invitee);
+}
+
 /** "1 workstream and 3 tasks"; empty when both are 0. */
 export function importWords(counts: ProjectImportCounts): string {
   return [

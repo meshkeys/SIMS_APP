@@ -23,7 +23,8 @@ import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { personValue, splitPerson } from '@/lib/assignee';
 import { cn } from '@/lib/cn';
 import { formatDate, formatPercent } from '@/lib/format';
-import { holderName, PROJECT_STATUS, TASK_STATUS } from './labels';
+import { holderLabel, holderName, PROJECT_STATUS, TASK_STATUS } from './labels';
+import { ProjectMeetingsSection } from '../meetings/meetings';
 import { ProjectBudgetSection } from './project-budget';
 
 /** Keeps the page and the list in step after a change. */
@@ -208,6 +209,8 @@ function Project({ project }: { project: ProjectDetail }) {
         )}
       </section>
 
+      <ProjectMeetingsSection project={project} />
+
       <ProjectBudgetSection projectId={project.id} />
 
       {editing && (
@@ -365,7 +368,7 @@ function TaskRow({
 }) {
   const apply = useApplyProject(projectId);
   const update = useApiMutation('updateProjectTask', { onSuccess: apply });
-  const holder = holderName(task.assignee, task.invitee);
+  const holder = holderLabel(task.assignee, task.invitee);
   const status = TASK_STATUS[task.status];
   return (
     <li className="flex flex-col gap-1 px-5 py-3">

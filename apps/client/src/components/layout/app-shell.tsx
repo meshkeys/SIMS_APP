@@ -1,7 +1,8 @@
 import { ROLE_LABELS } from '@sims/contracts';
 import { Link, Outlet } from '@tanstack/react-router';
-import { ChevronsUpDown, LogOut, Menu, X } from 'lucide-react';
+import { BadgeCheck, ChevronsUpDown, LogOut, Menu, X } from 'lucide-react';
 import { Dialog, DropdownMenu, VisuallyHidden } from 'radix-ui';
+import { DesignationDialog } from './designation-dialog';
 import { useState } from 'react';
 import { useAuth, useSession } from '@/auth/use-auth';
 import { Button } from '@/components/ui/button';
@@ -147,81 +148,99 @@ function UserMenu() {
   const others = session.organisations.filter(
     (o) => o.id !== session.organisation.id,
   );
+  const [designating, setDesignating] = useState(false);
 
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
-        <button
-          type="button"
-          className="m-3 flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-sidebar-hover focus-visible:outline-sidebar-text"
-          aria-label={`Account: ${session.user.name}`}
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-semibold text-gold ring-1 ring-gold/30"
+    <>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <button
+            type="button"
+            className="m-3 flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-sidebar-hover focus-visible:outline-sidebar-text"
+            aria-label={`Account: ${session.user.name}`}
           >
-            {initials(session.user.name)}
-          </span>
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-sm font-medium text-white">
-              {session.user.name}
+            <span
+              aria-hidden="true"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-semibold text-gold ring-1 ring-gold/30"
+            >
+              {initials(session.user.name)}
             </span>
-            <span className="block truncate text-xs text-sidebar-muted">
-              {role ? ROLE_LABELS[role] : session.organisation.name}
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-sm font-medium text-white">
+                {session.user.name}
+              </span>
+              <span className="block truncate text-xs text-sidebar-muted">
+                {role ? ROLE_LABELS[role] : session.organisation.name}
+              </span>
             </span>
-          </span>
-          <ChevronsUpDown
-            aria-hidden="true"
-            className="size-4 text-sidebar-muted"
-          />
-        </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          side="top"
-          align="start"
-          sideOffset={6}
-          className="z-50 min-w-60 rounded-md border border-border bg-surface p-1 text-sm shadow-lg"
-        >
-          <DropdownMenu.Label className="px-3 py-2">
-            <span className="block font-medium text-ink">
-              {session.user.name}
-            </span>
-            <span className="block text-xs text-ink-muted">
-              {session.user.email}
-            </span>
-            <span className="mt-1 block text-xs text-ink-muted">
-              {session.organisation.name}
-            </span>
-          </DropdownMenu.Label>
-          {others.length > 0 && (
-            <>
-              <DropdownMenu.Separator className="my-1 h-px bg-border" />
-              <DropdownMenu.Label className="px-3 pt-1 pb-1 text-xs text-ink-subtle">
-                Switch workspace
-              </DropdownMenu.Label>
-              {others.map((organisation) => (
-                <DropdownMenu.Item
-                  key={organisation.id}
-                  onSelect={() => void switchOrganisation(organisation.id)}
-                  className={menuItem}
-                >
-                  {organisation.name}
-                </DropdownMenu.Item>
-              ))}
-            </>
-          )}
-          <DropdownMenu.Separator className="my-1 h-px bg-border" />
-          <DropdownMenu.Item
-            onSelect={() => void signOut()}
-            className={menuItem}
+            <ChevronsUpDown
+              aria-hidden="true"
+              className="size-4 text-sidebar-muted"
+            />
+          </button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            side="top"
+            align="start"
+            sideOffset={6}
+            className="z-50 min-w-60 rounded-md border border-border bg-surface p-1 text-sm shadow-lg"
           >
-            <LogOut aria-hidden="true" className="size-4" />
-            Sign out
-          </DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+            <DropdownMenu.Label className="px-3 py-2">
+              <span className="block font-medium text-ink">
+                {session.user.name}
+              </span>
+              <span className="block text-xs text-ink-muted">
+                {session.user.email}
+              </span>
+              {session.membership.jobTitle && (
+                <span className="block text-xs text-ink-muted">
+                  {session.membership.jobTitle}
+                </span>
+              )}
+              <span className="mt-1 block text-xs text-ink-muted">
+                {session.organisation.name}
+              </span>
+            </DropdownMenu.Label>
+            {others.length > 0 && (
+              <>
+                <DropdownMenu.Separator className="my-1 h-px bg-border" />
+                <DropdownMenu.Label className="px-3 pt-1 pb-1 text-xs text-ink-subtle">
+                  Switch workspace
+                </DropdownMenu.Label>
+                {others.map((organisation) => (
+                  <DropdownMenu.Item
+                    key={organisation.id}
+                    onSelect={() => void switchOrganisation(organisation.id)}
+                    className={menuItem}
+                  >
+                    {organisation.name}
+                  </DropdownMenu.Item>
+                ))}
+              </>
+            )}
+            <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Item
+              onSelect={() => setDesignating(true)}
+              className={menuItem}
+            >
+              <BadgeCheck aria-hidden="true" className="size-4" />
+              Your designation
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              onSelect={() => void signOut()}
+              className={menuItem}
+            >
+              <LogOut aria-hidden="true" className="size-4" />
+              Sign out
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+      {designating && (
+        <DesignationDialog onClose={() => setDesignating(false)} />
+      )}
+    </>
   );
 }
 

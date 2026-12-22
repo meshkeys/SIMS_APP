@@ -71,6 +71,16 @@ export const OVERSIGHT_ROLES = [
   'BOARD',
 ] as const satisfies readonly Role[];
 
+/**
+ * Roles that keep the register of every meeting (ADR-049): they see each
+ * meeting's title, date, chair and follow-up, and read those not marked
+ * confidential. They change none they do not run.
+ */
+export const MEETING_REGISTER_ROLES = [
+  'STRATEGY_OFFICE',
+  'SYSTEM_ADMIN',
+] as const satisfies readonly Role[];
+
 /** Roles that may propose new initiatives. */
 export const PROPOSER_ROLES = [
   'STRATEGY_OFFICE',

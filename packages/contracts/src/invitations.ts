@@ -35,6 +35,8 @@ export type InvitationTokenInput = z.output<typeof invitationTokenSchema>;
 export const acceptInvitationSchema = invitationTokenSchema.extend({
   name: z.string().trim().min(2).max(120).optional(),
   password: z.string().min(1).max(128),
+  /** Their designation, e.g. "Head, Human Resources"; the inviter's, if left out. */
+  jobTitle: z.string().trim().max(120).optional(),
 });
 export type AcceptInvitationInput = z.output<typeof acceptInvitationSchema>;
 

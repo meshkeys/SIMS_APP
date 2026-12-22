@@ -67,6 +67,13 @@ describe('accepting an invitation', () => {
       screen.getByRole('textbox', { name: /Your name/ }),
       'Kemi Adebayo',
     );
+    // Their designation, pre-filled with the inviter's, theirs to correct.
+    const designation = screen.getByRole('textbox', {
+      name: /Your designation/,
+    });
+    expect(designation).toHaveValue('Head, Payments');
+    await user.clear(designation);
+    await user.type(designation, 'Head, Payments and Cards');
     await user.type(
       screen.getByLabelText(/Choose a password/),
       'payments-are-my-thing',
@@ -80,6 +87,7 @@ describe('accepting an invitation', () => {
       token: TOKEN,
       name: 'Kemi Adebayo',
       password: 'payments-are-my-thing',
+      jobTitle: 'Head, Payments and Cards',
     });
   });
 

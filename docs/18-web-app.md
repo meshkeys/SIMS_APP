@@ -437,8 +437,10 @@ thin wrappers that run the search.
 
 From `GET /me/work`, first under **My work** in the sidebar: **Initiatives you own** (code,
 title, status, due date, each linking to its page) and **Your tasks** (soonest due first,
-with the initiative and milestone, and a status picker; done tasks drop off). People who
-joined to take on work land here. Nothing yet → "Nothing has been given to you yet".
+with the initiative and milestone, and a status picker; done tasks drop off), the projects
+they own, their project tasks, **Action items from meetings** (with the meeting they came
+from and a status picker) and **Meetings** they chair, scheduled or attend, from two weeks
+ago on. People who joined to take on work land here. Nothing yet → "Nothing has been given to you yet".
 
 At the foot, **Email reminders** (`#email`, linked from every reminder email): **Email me
 reminders** turns their own weekly and due-soon emails on or off at once
@@ -617,12 +619,75 @@ overdue dates are red. Status menus appear for whoever may change a task; edit b
 only for those who manage it. **Bulk upload** follows the plan's bulk set-up: download the
 template, upload, check the rows, add.
 
-Below the workstreams, **Budget & resources** shows five tiles (budgeted, spent, committed,
+Below the workstreams, **Meetings** lists the meetings about the project that the viewer
+is part of, with **Schedule a meeting** (the project already chosen). See Meetings below.
+
+Then **Budget & resources** shows five tiles (budgeted, spent, committed,
 remaining, waiting for approval), a bar for the budget used, a table of budget lines
 (remaining in red when over) and the resources requested, each with its status. The owner
 and the Strategy Office see **Add budget line** and **Upload budget sheet**; whoever may
 request sees **Request a resource**. The Strategy Office has **Decide** (approve or decline
 with a note) on waiting requests; the requester has **Mark secured** once approved.
+
+### Your designation (account menu)
+
+The account menu at the foot of the sidebar shows the person's designation under their
+email, and **Your designation** opens a dialog to change it (`PUT /me/designation`). The
+invitation page asks for it too, pre-filled with the inviter's. It shows beside names on
+action items, project tasks and attendee lists.
+
+### Meetings (`/meetings`, `/meetings/$id`, `/meetings/bulk`)
+
+"Meetings" in the sidebar under My work, for everyone (chapter 27).
+
+**The list** (`/meetings`) shows the meetings the caller is part of:
+
+- **Coming up**, soonest first;
+- **Held, past and cancelled**, latest first.
+
+Each row shows:
+
+- the date, times and place;
+- who chairs it ("you chair it" when it is the caller);
+- the project code, if any;
+- attendees, open action items, whether minutes exist, and the status.
+
+**Schedule a meeting** asks for:
+
+- name, date, times and place;
+- chair (the caller if left empty);
+- **About a project**: optional, listing the open projects the caller can see;
+- attendees, picked one by one from people in SIMS;
+- agenda.
+
+For the Strategy Office and administrators, a switch above the list shows **All
+meetings**: the register of every meeting, with who chairs and scheduled it, overdue
+action items in red, whether minutes were recorded and a **Confidential** badge.
+Confidential meetings are listed but do not open.
+
+**Schedule a meeting** also has a **Confidential** tick.
+
+**Upload meetings sheet** opens `/meetings/bulk`: download the template, upload it, check
+the rows, then add them.
+
+**A meeting page** (`/meetings/$id`) opens with a navy header:
+
+- the status and the project it is about (a link only if the caller can open it);
+- when, where, chair and who scheduled it;
+- for whoever runs it: a status menu, **Edit** and **Delete**. The delete confirmation says
+  how many action items go with it.
+
+Below the header:
+
+- the agenda;
+- **Minutes**: a text box with **Save minutes**, the files with download and remove, and
+  **Upload minutes file**;
+- a note when the Strategy Office reads it from the register;
+- **Action items**: each with its holder and their designation ("Kemi Ade, Head, HR"),
+  due date (overdue in red) and notes. The status
+  menu is shown to the holder and to whoever runs the meeting. **Add action item** and
+  remove are for whoever runs it.
+- **Attendees**: **Change**, and once the meeting is held a "came" tick per person.
 
 ### Administration (`/admin`)
 

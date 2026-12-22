@@ -965,3 +965,56 @@ to change it, withdraw (while waiting) and request again. Secured resources stop
 as committed: their cost is expected to show up in the line's spend. Over budget is a
 warning, not a block. Amounts are in the organisation's currency; there is no per-project
 currency.
+
+## ADR-049 — Meetings belong to their people, not to a project
+
+**Status:** Accepted · 2026-12-22
+
+**Context.** Meetings are called for many reasons: a project review, a year-end party
+committee, a retreat. Only certain people are picked to be part of each one. A first
+design tied every meeting to a project and its workstreams. That made the project's team
+and the Strategy Office see every meeting, and every action item needed a workstream. That
+is not how meetings work.
+
+**Decision.**
+
+- **Who schedules**: anyone in SIMS. Whoever schedules it picks the chair (themselves by
+  default) and the attendees, who must have joined SIMS.
+- **Who sees it**: the meeting's own people: the chair, whoever scheduled it, the
+  attendees and anyone given one of its action items. A meeting outside them answers
+  `404`.
+- **Oversight**: the Strategy Office and administrators keep a register of every meeting,
+  with who chairs and scheduled it, its status, minutes and overdue actions. They can read
+  any meeting not marked **confidential**, but cannot change it. A confidential meeting is
+  listed with its title, date, chair and counts only; its agenda, minutes, files and
+  action items stay with its own people.
+- **Who runs it**: the chair and whoever scheduled it. They change its details and status,
+  the attendees and attendance, the minutes, the files and the action items.
+- **Linking a project**: optional, for a project the scheduler can see. It does not open
+  the meeting to the project's team. The project page lists only the linked meetings the
+  viewer is part of.
+- **Action items** are their own records (`MeetingAction`), not project tasks.
+  - They are given to a member or to someone invited. Invitees are emailed, and the action
+    item moves to them when they join.
+  - Whoever holds an action item changes its status, from My work or the meeting page.
+  - Only whoever runs the meeting changes or removes it.
+- **Designations, not departments or roles, on action items.** Each member's
+  designation (job title) shows beside their name on action items, project tasks and
+  attendee lists. People give it when they join and change it from the account menu.
+  This says in what capacity someone holds an action, without adding a department or role
+  field to every task.
+- **Times** are kept as `HH:MM` in the organisation's time zone, not as instants.
+- **Bulk upload**: meetings and action items come from one sheet, all or nothing. The
+  uploader is recorded as having scheduled each meeting.
+
+**Consequences.**
+
+- Meetings are private to their people, but not hidden from governance: the register
+  shows that each meeting happened and whether its actions are followed up. Confidential
+  meetings trade the Strategy Office's reading for privacy, and stay visible in the
+  register.
+- Deleting a meeting deletes its action items. The confirmation says how many.
+- Action items from meetings do not appear on project pages or in project progress.
+- Invitees who have not joined cannot attend yet, but can be given action items.
+- Reminders for meetings come with the monitoring slice (48).
+

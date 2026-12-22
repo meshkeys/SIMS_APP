@@ -374,6 +374,35 @@ const projectBudgetBulkRoute = createRoute({
     'ProjectBudgetBulkPage',
   ),
 });
+/** Every meeting the caller is part of (ADR-049). */
+const meetingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/meetings',
+  component: lazyRouteComponent(
+    () => import('@/features/meetings/meetings-page'),
+    'MeetingsPage',
+  ),
+});
+
+/** Meetings and action items from one sheet. */
+const meetingsBulkRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/meetings/bulk',
+  component: lazyRouteComponent(
+    () => import('@/features/meetings/meetings-bulk-page'),
+    'MeetingsBulkPage',
+  ),
+});
+
+/** A meeting: attendees, minutes, action items (ADR-049). */
+const meetingRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/meetings/$id',
+  component: lazyRouteComponent(
+    () => import('@/features/meetings/meeting-page'),
+    'MeetingPage',
+  ),
+});
 
 const reportsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -435,6 +464,9 @@ const routeTree = rootRoute.addChildren([
     projectRoute,
     projectBulkRoute,
     projectBudgetBulkRoute,
+    meetingsRoute,
+    meetingsBulkRoute,
+    meetingRoute,
     reportsRoute,
     myWorkRoute,
     myUpdatesRoute,

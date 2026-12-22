@@ -1,5 +1,5 @@
 import { type MyWork, myWorkSchema } from '@sims/contracts';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '@/app';
 import { setSession } from '@/lib/api/session-token';
@@ -49,6 +49,39 @@ const WORK: MyWork = {
       dueDate: '2027-06-30',
     },
   ],
+  meetings: [
+    {
+      id: id(50),
+      title: 'Weekly launch review',
+      meetingDate: '2027-03-20',
+      startTime: '10:00',
+      status: 'SCHEDULED',
+      chair: true,
+      project: { id: id(40), code: 'PRJ-001', name: 'Lagos launch' },
+    },
+    {
+      id: id(51),
+      title: 'Year-end party committee',
+      meetingDate: '2027-03-22',
+      startTime: null,
+      status: 'SCHEDULED',
+      chair: false,
+      project: null,
+    },
+  ],
+  meetingActions: [
+    {
+      id: id(60),
+      title: 'Get three venue quotes',
+      status: 'TODO',
+      dueDate: '2027-03-29',
+      meeting: {
+        id: id(51),
+        title: 'Year-end party committee',
+        meetingDate: '2027-03-22',
+      },
+    },
+  ],
   emailReminders: true,
 };
 
@@ -62,6 +95,10 @@ function renderMyWork(work: MyWork = WORK) {
       'GET /api/v1/me/work': () => json(200, work),
       [`PATCH /api/v1/project-tasks/${id(30)}`]: (init) => {
         sent.push({ project: JSON.parse(String(init.body)) });
+        return json(200, {});
+      },
+      [`PATCH /api/v1/meeting-actions/${id(60)}`]: (init) => {
+        sent.push({ action: JSON.parse(String(init.body)) });
         return json(200, {});
       },
       [`PATCH /api/v1/tasks/${id(1)}`]: (init) => {
@@ -132,12 +169,53 @@ describe('My work', () => {
     );
   });
 
+  it('lists the meetings they chair or attend', async () => {
+    renderMyWork();
+    const card = await screen.findByRole('region', { name: 'Meetings' });
+    expect(
+      within(card).getByRole('link', { name: 'Weekly launch review' }),
+    ).toHaveAttribute('href', `/meetings/${id(50)}`);
+    expect(within(card).getByText(/you chair it/)).toBeVisible();
+    expect(
+      within(card).getByText(/20 Mar 2027 · 10:00 · Scheduled/),
+    ).toBeVisible();
+    // A meeting about no project, such as a committee.
+    expect(
+      within(card).getByRole('link', { name: 'Year-end party committee' }),
+    ).toBeVisible();
+    expect(
+      within(card).getByRole('link', { name: 'All your meetings' }),
+    ).toHaveAttribute('href', '/meetings');
+  });
+
+  it('lists their action items from meetings, whose status they set', async () => {
+    const { user, sent } = renderMyWork();
+    const card = await screen.findByRole('region', {
+      name: 'Action items from meetings',
+    });
+    expect(
+      within(card).getByRole('link', {
+        name: 'Year-end party committee, 22 Mar 2027',
+      }),
+    ).toHaveAttribute('href', `/meetings/${id(51)}`);
+    expect(within(card).getByText(/due 29 Mar 2027/)).toBeVisible();
+    await user.selectOptions(
+      within(card).getByRole('combobox', {
+        name: 'Status of Get three venue quotes',
+      }),
+      'DONE',
+    );
+    await waitFor(() => expect(sent).toEqual([{ action: { status: 'DONE' } }]));
+  });
+
   it('says when nothing has been given to them yet', async () => {
     renderMyWork({
       tasks: [],
       initiatives: [],
       projectTasks: [],
       projects: [],
+      meetings: [],
+      meetingActions: [],
       emailReminders: true,
     });
     expect(

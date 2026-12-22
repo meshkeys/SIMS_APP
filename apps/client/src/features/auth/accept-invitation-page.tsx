@@ -97,6 +97,8 @@ function AcceptForm({
   const navigate = useNavigate();
   // Pre-filled with the name the inviter typed; theirs to correct.
   const [name, setName] = useState(invitation.name ?? '');
+  // Their designation, pre-filled with the inviter's; shown beside their name.
+  const [jobTitle, setJobTitle] = useState(invitation.jobTitle ?? '');
   const waiting = invitation.waitingWork;
   const hasWork = waiting.tasks + waiting.initiatives + waiting.projects > 0;
   const [password, setPassword] = useState('');
@@ -126,6 +128,7 @@ function AcceptForm({
           body: {
             token,
             password,
+            jobTitle: jobTitle.trim(),
             ...(isNew ? { name: name.trim() } : {}),
           },
         }),
@@ -179,12 +182,6 @@ function AcceptForm({
             {invitation.roles.map((role) => ROLE_LABELS[role]).join(', ')}
           </dd>
         </div>
-        {invitation.jobTitle && (
-          <div>
-            <dt className="text-xs text-ink-muted">Job title</dt>
-            <dd className="text-ink">{invitation.jobTitle}</dd>
-          </div>
-        )}
         <div>
           <dt className="text-xs text-ink-muted">Invitation expires</dt>
           <dd className="text-ink">{expires}</dd>
@@ -251,6 +248,20 @@ function AcceptForm({
             )}
           </Field>
         )}
+        <Field
+          label="Your designation"
+          hint="Your job title, e.g. Head, Human Resources. It shows beside your name on tasks and action items."
+        >
+          {(control) => (
+            <Input
+              {...control}
+              autoComplete="organization-title"
+              maxLength={120}
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+            />
+          )}
+        </Field>
         <Field
           label={isNew ? 'Choose a password' : 'Your password'}
           hint={

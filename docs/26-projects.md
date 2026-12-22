@@ -151,7 +151,14 @@ A budget category or resource already in the project (same name) is shown as **A
 there** and left as it is. Uploaded resources wait for the Strategy Office like any other
 request.
 
-## 26.6 Data
+## 26.6 Meetings
+
+Meetings are not part of a project (chapter 27). A meeting can be about a project, and the
+project page then lists the meetings about it **that the viewer is part of**, with
+**Schedule a meeting** (the project already chosen). Linking a meeting to a project does
+not show it to the project's team.
+
+## 26.7 Data
 
 `Project`, `ProjectWorkstream` and `ProjectTask` are tenant tables with row-level security
 (migration `…_projects`). The ticked roles are `Organisation.projectCreatorRoles` (migration `…_project_creators`). The database refuses an end or due date before the start, and
@@ -162,8 +169,7 @@ its workstreams in place, unlinked.
 tenant tables with row-level security. The database refuses negative amounts, a quantity
 below 1, and a decision date on a request still waiting (or none on one decided).
 
-## 26.7 Coming next
+## 26.8 Coming next
 
-Meetings with attendees, minutes and action items (slice 47), and a projects view in
-Oversight, reminder emails and escalation of overdue project work (slice 48), each with its
-own one-sheet bulk upload.
+A projects view in Oversight, reminder emails for project tasks, and escalation of overdue
+project work (slice 48).

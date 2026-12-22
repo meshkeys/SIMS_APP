@@ -7,7 +7,7 @@ import { ProjectImportService } from './project-import.service.js';
 import { ProjectsController } from './projects.controller.js';
 import { ProjectsService } from './projects.service.js';
 
-/** Projects outside the strategic plan: workstreams, tasks, bulk upload (ADR-046). */
+/** Projects outside the strategic plan: workstreams, tasks, budget, bulk upload (ADR-046, 048). */
 @Module({
   controllers: [ProjectsController, ProjectBudgetController],
   providers: [

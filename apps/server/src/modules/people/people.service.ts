@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CLOCK, type Clock } from '../../common/clock/clock.js';
 import type {
   Department,
   Invitee,
@@ -6,7 +7,9 @@ import type {
   MemberPage,
   MemberQuery,
   MyWork,
+  DesignationInput,
 } from '@sims/contracts';
+import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import type { AuthContext } from '../auth/index.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
@@ -17,7 +20,10 @@ import { TenantPrismaService } from '../../infrastructure/database/index.js';
  */
 @Injectable()
 export class PeopleService {
-  constructor(private readonly db: TenantPrismaService) {}
+  constructor(
+    private readonly db: TenantPrismaService,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
 
   /** Active members, by name; search matches name, email or job title. */
   async members(query: MemberQuery): Promise<MemberPage> {
@@ -108,7 +114,18 @@ export class PeopleService {
 
   /** Open tasks assigned to the caller and the initiatives and projects they own. */
   async myWork(caller: AuthContext): Promise<MyWork> {
-    const [tasks, initiatives, projectTasks, projects, me] = await Promise.all([
+    // Meetings from two weeks ago on, so recent minutes are easy to find.
+    const since = new Date(this.clock.now().getTime() - 14 * 86_400_000);
+    since.setUTCHours(0, 0, 0, 0);
+    const [
+      tasks,
+      initiatives,
+      projectTasks,
+      projects,
+      meetings,
+      meetingActions,
+      me,
+    ] = await Promise.all([
       this.db.client.task.findMany({
         where: {
           assigneeId: caller.membershipId,
@@ -182,6 +199,42 @@ export class PeopleService {
         orderBy: { code: 'asc' },
         take: 200,
       }),
+      // Meetings (ADR-049) the caller chairs, scheduled or attends.
+      this.db.client.meeting.findMany({
+        where: {
+          status: { not: 'CANCELLED' },
+          meetingDate: { gte: since },
+          OR: [
+            { chairId: caller.membershipId },
+            { createdById: caller.membershipId },
+            { attendees: { some: { membershipId: caller.membershipId } } },
+          ],
+        },
+        select: {
+          id: true,
+          title: true,
+          meetingDate: true,
+          startTime: true,
+          status: true,
+          chairId: true,
+          project: { select: { id: true, code: true, name: true } },
+        },
+        orderBy: [{ meetingDate: 'asc' }, { startTime: 'asc' }],
+        take: 100,
+      }),
+      // Open action items from meetings, given to the caller.
+      this.db.client.meetingAction.findMany({
+        where: { assigneeId: caller.membershipId, status: { not: 'DONE' } },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          dueDate: true,
+          meeting: { select: { id: true, title: true, meetingDate: true } },
+        },
+        orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }],
+        take: 200,
+      }),
       this.db.client.membership.findUniqueOrThrow({
         where: { id: caller.membershipId },
         select: { emailReminders: true },
@@ -221,8 +274,54 @@ export class PeopleService {
         status: project.status,
         dueDate: day(project.endDate),
       })),
+      meetings: meetings.map((meeting) => ({
+        id: meeting.id,
+        title: meeting.title,
+        meetingDate: day(meeting.meetingDate)!,
+        startTime: meeting.startTime,
+        status: meeting.status,
+        chair: meeting.chairId === caller.membershipId,
+        project: meeting.project,
+      })),
+      meetingActions: meetingActions.map((action) => ({
+        id: action.id,
+        title: action.title,
+        status: action.status,
+        dueDate: day(action.dueDate),
+        meeting: {
+          id: action.meeting.id,
+          title: action.meeting.title,
+          meetingDate: day(action.meeting.meetingDate)!,
+        },
+      })),
       emailReminders: me.emailReminders,
     };
+  }
+
+  /** Their own designation, shown beside their name (ADR-049). */
+  async setDesignation(
+    caller: AuthContext,
+    input: DesignationInput,
+  ): Promise<DesignationInput> {
+    return this.db.transaction(async (tx) => {
+      const before = await tx.membership.findUniqueOrThrow({
+        where: { id: caller.membershipId },
+        select: { jobTitle: true },
+      });
+      const updated = await tx.membership.update({
+        where: { id: caller.membershipId },
+        data: { jobTitle: input.jobTitle },
+        select: { jobTitle: true },
+      });
+      await recordAudit(tx, {
+        action: 'MEMBER_DESIGNATION_CHANGED',
+        entityType: 'Membership',
+        entityId: caller.membershipId,
+        before,
+        after: updated,
+      });
+      return updated;
+    });
   }
 
   async departments(): Promise<Department[]> {

@@ -190,6 +190,15 @@ export const ResourceStatus = {
 export type ResourceStatus = (typeof ResourceStatus)[keyof typeof ResourceStatus]
 
 
+export const MeetingStatus = {
+  SCHEDULED: 'SCHEDULED',
+  HELD: 'HELD',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type MeetingStatus = (typeof MeetingStatus)[keyof typeof MeetingStatus]
+
+
 export const RiskType = {
   RISK: 'RISK',
   ISSUE: 'ISSUE'

@@ -14,6 +14,7 @@ import {
   DependencyStatus,
   Health,
   InitiativeStatus,
+  MeetingStatus,
   MilestoneStatus,
   ProjectStatus,
   RiskStatus,
@@ -627,6 +628,34 @@ export const myWorkSchema = z.object({
       name: z.string(),
       status: z.enum(ProjectStatus),
       dueDate: isoDate.nullable(),
+    }),
+  ),
+  /** Meetings the caller chairs, scheduled or attends, from two weeks ago on (ADR-049). */
+  meetings: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      meetingDate: isoDate,
+      startTime: z.string().nullable(),
+      status: z.enum(MeetingStatus),
+      chair: z.boolean(),
+      project: z
+        .object({ id: z.uuid(), code: z.string(), name: z.string() })
+        .nullable(),
+    }),
+  ),
+  /** Open action items from meetings, given to the caller. */
+  meetingActions: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      status: z.enum(TaskStatus),
+      dueDate: isoDate.nullable(),
+      meeting: z.object({
+        id: z.uuid(),
+        title: z.string(),
+        meetingDate: isoDate,
+      }),
     }),
   ),
   /** Whether the caller gets reminder emails (ADR-043). */

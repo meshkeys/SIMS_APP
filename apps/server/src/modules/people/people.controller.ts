@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, Put, Query } from '@nestjs/common';
 import {
   type Department,
   type Invitee,
@@ -8,6 +8,8 @@ import {
   type MemberQuery,
   memberQuerySchema,
   type MyWork,
+  type DesignationInput,
+  designationSchema,
 } from '@sims/contracts';
 import { type AuthContext, CurrentAuth } from '../auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
@@ -35,6 +37,14 @@ export class PeopleController {
   @Get('me/work')
   myWork(@CurrentAuth() caller: AuthContext): Promise<MyWork> {
     return this.people.myWork(caller);
+  }
+
+  @Put('me/designation')
+  designation(
+    @CurrentAuth() caller: AuthContext,
+    @Body(new ZodValidationPipe(designationSchema)) input: DesignationInput,
+  ): Promise<DesignationInput> {
+    return this.people.setDesignation(caller, input);
   }
 
   @Get('departments')
