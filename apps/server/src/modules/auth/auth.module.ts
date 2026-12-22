@@ -36,6 +36,7 @@ import { RefreshTokenService } from './tokens/refresh-token.service.js';
   exports: [
     AuthService,
     AuthDirectory,
+    PasswordResetService,
     AccessTokenGuard,
     RolesGuard,
     TenantContextInterceptor,

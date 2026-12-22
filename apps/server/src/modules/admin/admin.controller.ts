@@ -10,6 +10,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { StrictRateLimit } from '../../common/http/rate-limit.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { INVITER_ROLES } from '../../domain/roles/roles.js';
 import { type AuthContext, CurrentAuth, Roles } from '../auth/index.js';
@@ -79,6 +80,17 @@ export class AdminController {
     @Param('id', id) membershipId: string,
   ): Promise<MemberAdmin> {
     return this.members.deactivate(caller, membershipId);
+  }
+
+  @Roles(...INVITER_ROLES)
+  @StrictRateLimit()
+  @Post('admin/members/:id/password-reset')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  sendPasswordReset(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) membershipId: string,
+  ): Promise<void> {
+    return this.members.sendPasswordReset(caller, membershipId);
   }
 
   @Roles(...INVITER_ROLES)

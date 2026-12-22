@@ -2,6 +2,16 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Change password, and administrators sending reset links (slice 50a)
+
+- **Change password** in the account menu: the current password, then the new one twice.
+  This device stays signed in, every other device is signed out, and a confirmation email
+  is sent.
+- **Reset password** on Administration → Users & roles emails a member who cannot sign in
+  a link to choose a new password. It works once, for 24 hours, and names who sent it.
+  Their password stays the same until they use it.
+- Both are in the audit log. No migration (ADR-055).
+
 ## 2026-12-22 — Alerts when someone changes your work (slice 49b)
 
 - A **bell** beside the SIMS name, and **Alerts** under My work, show how many changes

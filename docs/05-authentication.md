@@ -15,6 +15,7 @@
 | `POST /api/v1/auth/password-reset/request` | public, strict rate limit | Email a link to choose a new password (always `204`) |
 | `POST /api/v1/auth/password-reset/check` | public, strict rate limit | Whether a reset link still works, and for which email |
 | `POST /api/v1/auth/password-reset/complete` | public, strict rate limit | Set a new password with the link; signs out everywhere |
+| `POST /api/v1/auth/change-password` | access token, strict rate limit | Change the password while signed in; signs out every other device |
 
 Sign-in responses share one shape:
 
@@ -111,6 +112,34 @@ The membership is re-checked on every refresh; a deactivated member is signed ou
    access token already issued lapses within its 15 minutes. A "your password was changed"
    email follows. The person then signs in with the new password.
 
+### Changing your password while signed in
+
+**Change password** in the account menu sends `{ currentPassword, newPassword }` to
+`POST /auth/change-password` (ADR-055).
+
+- A wrong current password answers `400` naming `currentPassword`. A new password equal to
+  the current one, or shorter than 12 characters, answers `400` naming `newPassword`.
+- On success (`204`) the password hash is replaced, any unused reset link is deleted (so an
+  old link cannot undo the change), and every refresh token **except this sign-in's
+  family** is revoked. This device stays signed in; every other device is signed out.
+- `USER_PASSWORD_CHANGED` is written to the audit log, and a "your password was changed"
+  email says every other device was signed out.
+- An account that signs in only with single sign-on answers `409 NO_PASSWORD`.
+
+### An administrator sending a reset link
+
+For someone who cannot sign in, **Reset password** on Administration → Users & roles
+(`POST /admin/members/:id/password-reset`) emails them a reset link (ADR-055).
+
+- The link is the same kind as a self-service one, but works for **24 hours**, since the
+  person may not be at their desk. It replaces any earlier link. The email names the
+  administrator who sent it.
+- Their password stays the same until they use the link; nothing is changed by sending it.
+- Only active members other than yourself (`409 RESET_YOURSELF`, `409 MEMBER_NOT_ACTIVE`).
+  Only a system administrator sends one to an administrator (`403 ADMIN_ONLY`).
+- At most one link a minute per person (`409 RESET_RECENTLY_SENT`).
+- `MEMBER_PASSWORD_RESET_SENT` is written to the audit log.
+
 ## 5.4 Error codes
 
 | Code | Status | Meaning |
@@ -129,6 +158,9 @@ The membership is re-checked on every refresh; a deactivated member is signed ou
 | `ALREADY_VERIFIED` | 409 | The email address is already confirmed |
 | `RESET_LINK_INVALID` | 404 | Unknown or replaced password reset link |
 | `RESET_LINK_USED` / `RESET_LINK_EXPIRED` | 410 | Ask for a new password reset link |
+| `NO_PASSWORD` | 409 | The account signs in only with single sign-on |
+| `RESET_RECENTLY_SENT` | 409 | An administrator sent this person a link less than a minute ago |
+| `RESET_YOURSELF` / `MEMBER_NOT_ACTIVE` | 409 | Reset links are for other, active members |
 | `RATE_LIMITED` | 429 | Too many attempts; see `Retry-After` |
 
 ## 5.5 Client guidance (for the web app)
@@ -191,5 +223,5 @@ the token, remove it from the address bar (`history.replaceState`), call `lookup
 
 ## 5.7 Coming next
 
-Changing your password while signed in, SSO (Microsoft Entra ID / Google
-Workspace via OpenID Connect), and a non-cookie refresh path for the mobile app.
+Signing in with Microsoft work accounts (Microsoft Entra ID, via OpenID Connect) is next
+(slice 50b). Then a non-cookie refresh path for the mobile app.

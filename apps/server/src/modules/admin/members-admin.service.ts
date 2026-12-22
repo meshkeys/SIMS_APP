@@ -17,7 +17,7 @@ import {
   TenantPrismaService,
   type TenantTransactionClient,
 } from '../../infrastructure/database/index.js';
-import type { AuthContext } from '../auth/index.js';
+import { type AuthContext, PasswordResetService } from '../auth/index.js';
 import {
   assertDepartmentExists,
   invalidField,
@@ -73,7 +73,10 @@ function refuse(problem: MemberRuleProblem): never {
  */
 @Injectable()
 export class MembersAdminService {
-  constructor(private readonly db: TenantPrismaService) {}
+  constructor(
+    private readonly db: TenantPrismaService,
+    private readonly resets: PasswordResetService,
+  ) {}
 
   async list(
     viewer: AuthContext,
@@ -229,6 +232,79 @@ export class MembersAdminService {
     return this.view(caller, membershipId);
   }
 
+  /**
+   * Emails an active member a link to choose a new password, for someone who
+   * cannot sign in (ADR-055). Their password is unchanged until they use it.
+   */
+  async sendPasswordReset(
+    caller: AuthContext,
+    membershipId: string,
+  ): Promise<void> {
+    const { user, sentBy } = await this.db.transaction(async (tx) => {
+      const target = await tx.membership.findUnique({
+        where: { id: membershipId },
+        include: {
+          user: {
+            select: { id: true, name: true, email: true, passwordHash: true },
+          },
+        },
+      });
+      if (!target) throw memberNotFound();
+      if (target.id === caller.membershipId) {
+        throw new ConflictException({
+          code: 'RESET_YOURSELF',
+          message:
+            'To change your own password, use Change password on Your account.',
+        });
+      }
+      if (target.status !== 'ACTIVE') {
+        throw new ConflictException({
+          code: 'MEMBER_NOT_ACTIVE',
+          message:
+            target.status === 'INVITED'
+              ? `${target.user.name} has not joined yet. Resend their invitation instead.`
+              : `${target.user.name} is deactivated. Restore their access first.`,
+        });
+      }
+      if (
+        !canEditMember(
+          { membershipId: caller.membershipId, roles: caller.roles },
+          { membershipId: target.id, roles: target.roles, status: target.status },
+        )
+      ) {
+        refuse({
+          code: 'ADMIN_ONLY',
+          message:
+            'Only a system administrator can send an administrator a password link.',
+        });
+      }
+      if (!target.user.passwordHash) {
+        throw new ConflictException({
+          code: 'NO_PASSWORD',
+          message: `${target.user.name} signs in with single sign-on, so has no SIMS password.`,
+        });
+      }
+      const me = await tx.membership.findUniqueOrThrow({
+        where: { id: caller.membershipId },
+        select: {
+          user: { select: { name: true } },
+          organisation: { select: { name: true } },
+        },
+      });
+      await recordAudit(tx, {
+        action: 'MEMBER_PASSWORD_RESET_SENT',
+        entityType: 'Membership',
+        entityId: membershipId,
+      });
+      return {
+        user: target.user,
+        sentBy: { name: me.user.name, organisationName: me.organisation.name },
+      };
+    });
+    // After the audit entry commits; a link sent a moment ago refuses here.
+    await this.resets.sendFor(user, sentBy);
+  }
+
   // ---------------------------------------------------------------------------
 
   private async view(
@@ -315,6 +391,10 @@ export class MembersAdminService {
             row.status !== 'DEACTIVATED' &&
             deactivationProblem(caller, target, activeAdmins) === null,
           reactivate: row.status === 'DEACTIVATED' && editable,
+          resetPassword:
+            row.status === 'ACTIVE' &&
+            editable &&
+            row.id !== viewer.membershipId,
         },
       };
     });

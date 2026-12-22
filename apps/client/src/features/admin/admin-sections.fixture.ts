@@ -42,7 +42,12 @@ const member = (
   status: 'ACTIVE',
   joinedAt: '2026-02-01T09:00:00.000Z',
   responsibilities: { owns: 0, sponsors: 0, decisionsPending: 0 },
-  can: { edit: true, deactivate: true, reactivate: false },
+  can: {
+    edit: true,
+    deactivate: true,
+    reactivate: false,
+    resetPassword: true,
+  },
   ...overrides,
 });
 
@@ -58,13 +63,23 @@ export const TUNDE = member(21, {
 export const ADMIN = member(22, {
   name: 'Ngozi Eze',
   roles: ['SYSTEM_ADMIN'],
-  can: { edit: false, deactivate: false, reactivate: false },
+  can: {
+    edit: false,
+    deactivate: false,
+    reactivate: false,
+    resetPassword: false,
+  },
 });
 
 export const FORMER = member(23, {
   name: 'Chidi Obi',
   status: 'DEACTIVATED',
-  can: { edit: false, deactivate: false, reactivate: true },
+  can: {
+    edit: false,
+    deactivate: false,
+    reactivate: true,
+    resetPassword: false,
+  },
 });
 
 export const membersPage = (items: MemberAdmin[]): MemberAdminPage => ({

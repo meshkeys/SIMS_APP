@@ -16,7 +16,11 @@ import { cn } from '@/lib/cn';
 import { formatInstantDate } from '@/lib/format';
 import { useDebounced } from '@/lib/use-debounced';
 import { InviteDialog, type Notice, PendingInvitations } from './invitations';
-import { DeactivateMemberDialog, EditMemberDialog } from './member-dialogs';
+import {
+  DeactivateMemberDialog,
+  EditMemberDialog,
+  SendResetLinkDialog,
+} from './member-dialogs';
 import { responsibilityList } from './responsibilities';
 
 const STATUSES = [
@@ -39,6 +43,7 @@ export function PeopleAdmin() {
   const [inviting, setInviting] = useState(false);
   const [editing, setEditing] = useState<MemberAdmin | null>(null);
   const [deactivating, setDeactivating] = useState<MemberAdmin | null>(null);
+  const [resetting, setResetting] = useState<MemberAdmin | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const members = useApiQuery(
@@ -163,6 +168,7 @@ export function PeopleAdmin() {
                     isYou={member.membershipId === session.membership.id}
                     onEdit={() => setEditing(member)}
                     onDeactivate={() => setDeactivating(member)}
+                    onResetPassword={() => setResetting(member)}
                     onReactivated={done}
                   />
                 ))}
@@ -221,6 +227,16 @@ export function PeopleAdmin() {
           }}
         />
       )}
+      {resetting && (
+        <SendResetLinkDialog
+          member={resetting}
+          onClose={() => setResetting(null)}
+          onDone={(text) => {
+            setResetting(null);
+            done(text);
+          }}
+        />
+      )}
       {deactivating && (
         <DeactivateMemberDialog
           member={deactivating}
@@ -240,12 +256,14 @@ function MemberRow({
   isYou,
   onEdit,
   onDeactivate,
+  onResetPassword,
   onReactivated,
 }: {
   member: MemberAdmin;
   isYou: boolean;
   onEdit: () => void;
   onDeactivate: () => void;
+  onResetPassword: () => void;
   onReactivated: (text: string) => void;
 }) {
   const { organisation } = useSession();
@@ -299,7 +317,7 @@ function MemberRow({
         {held.length > 0 ? held.join('; ') : '—'}
       </td>
       <td className="py-3">
-        <div className="flex justify-end gap-1">
+        <div className="flex flex-col items-end gap-1">
           {member.can.edit && (
             <Button
               variant="ghost"
@@ -308,6 +326,16 @@ function MemberRow({
               onClick={onEdit}
             >
               Edit
+            </Button>
+          )}
+          {member.can.resetPassword && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Send ${member.name} a password reset link`}
+              onClick={onResetPassword}
+            >
+              Reset password
             </Button>
           )}
           {member.can.deactivate && (

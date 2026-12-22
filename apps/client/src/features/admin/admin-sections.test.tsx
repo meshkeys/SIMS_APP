@@ -214,6 +214,41 @@ describe('Administration: users and roles', () => {
     );
   });
 
+  it('sends a member a password reset link, and only where allowed', async () => {
+    const { user, sent } = renderSection('/admin?section=people', {
+      routes: {
+        [`POST /api/v1/admin/members/${TUNDE.membershipId}/password-reset`]:
+          () => {
+            sent.push({ route: 'reset', body: null });
+            return new Response(null, { status: 204 });
+          },
+      },
+    });
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Send Tunde Adeyemi a password reset link',
+      }),
+    );
+    // Not offered for the administrator this viewer may not manage.
+    expect(
+      screen.queryByRole('button', {
+        name: 'Send Ngozi Eze a password reset link',
+      }),
+    ).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Send Tunde Adeyemi a password reset link?',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Send link' }));
+
+    expect(
+      await screen.findByText(
+        /A link to choose a new password is on its way to tunde\.adeyemi@meridian\.example/,
+      ),
+    ).toBeVisible();
+    expect(sent.map((s) => s.route)).toContain('reset');
+  });
+
   it('reactivates a deactivated member', async () => {
     const { user, sent } = renderSection('/admin?section=people');
 

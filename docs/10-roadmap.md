@@ -84,6 +84,8 @@ with its tests and documentation.
 | 48d | Error messages that name the field and say what to fix, everywhere | Done |
 | 49a | A latest response, written by the holder, on plan tasks, project tasks, action items and initiatives | Done |
 | 49b | Alerts, in the app and by email, to everyone on a task, project task, action item or initiative when someone else changes it; each person chooses emails at once, daily or never | Done |
+| 50a | Change password while signed in (other devices signed out, this one kept); administrators email a member a 24-hour reset link from Users & roles | Done |
+| 50b | Sign in with Microsoft work accounts (Microsoft Entra ID, OpenID Connect) | Next |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups
@@ -99,7 +101,8 @@ with its tests and documentation.
 - A clean-up job purges the stored bytes of removed documents (slice 11).
 - Public holidays in the reporting calendar (today: Mon–Fri working days).
 - Per-account (not only per-IP) sign-in throttling.
-- Password reset, email verification, SSO (OIDC).
+- Single sign-on with Microsoft work accounts (slice 50b). Password reset (slice 27),
+  email verification and changing a password while signed in (slice 50a) are done.
 - Production object storage provider and bucket (any S3-compatible service; chapter 21.5).
 - CI pipeline (lint, tests, build, docs) on every push.
 - Web app: the shared vendor bundle is 189 kB gzipped; screens already load on demand.

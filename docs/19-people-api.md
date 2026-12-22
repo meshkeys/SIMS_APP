@@ -17,6 +17,7 @@ access, manages departments and organisation settings, and reads the audit log.
 | `GET /api/v1/admin/members` | Strategy Office, Admin | Members with roles, status and responsibilities |
 | `PATCH /api/v1/admin/members/:id` | Strategy Office, Admin | Roles, job title, department, manager |
 | `POST /api/v1/admin/members/:id/deactivate` · `/reactivate` | Strategy Office, Admin | End or restore access |
+| `POST /api/v1/admin/members/:id/password-reset` | Strategy Office, Admin | Email an active member a 24-hour link to choose a new password (5.3) |
 | `POST /api/v1/departments` · `PATCH`/`DELETE /api/v1/departments/:id` | Strategy Office, Admin | Add, rename, recode, move, delete |
 | `GET /api/v1/organisation` | any member | Organisation settings |
 | `PATCH /api/v1/organisation` | System administrator | Change organisation settings |

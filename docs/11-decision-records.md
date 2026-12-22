@@ -1128,3 +1128,30 @@ Rows are claimed before sending, and nothing older than two days is emailed.
 - The table grows by one row per person per change. A clean-up of old read alerts can come
   later if volume needs it.
 - Daily summaries depend on the organisation's reminder emails being on.
+
+## ADR-055 — Changing a password keeps this device; administrators send links, never passwords
+
+**Context.** A forgotten password could already be reset by email (ADR-033), but a signed-in
+person could not change theirs, and an administrator had no way to help someone who could
+not sign in, short of asking them to use the sign-in page.
+
+**Decision.**
+
+- **Changing while signed in** needs the current password. It revokes every refresh-token
+  family of the account except the caller's own, so this device stays signed in and every
+  other one is signed out. Any unused reset link is deleted, so an older link cannot undo
+  the change. A confirmation email follows.
+- **Administrators send a reset link**, never set or see a password. It is the same
+  one-time link as a self-service reset, lasting 24 hours instead of 60 minutes, since the
+  person may not be at their desk. The email names who sent it. Sending changes nothing
+  until the person uses the link. The rules for who may send one follow who may edit a
+  member: only a system administrator for an administrator, active members only, not
+  yourself, at most one a minute per person.
+- Both are written to the audit log.
+
+**Consequences.**
+
+- No administrator ever knows anyone's password, and a link sent by mistake does no harm
+  if ignored.
+- Someone who lost access to their email cannot be helped this way; that waits for single
+  sign-on (slice 50b), where Microsoft handles passwords.

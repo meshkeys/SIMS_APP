@@ -90,6 +90,19 @@ export type PasswordResetCompleteInput = z.output<
   typeof passwordResetCompleteSchema
 >;
 
+/** Hours a reset link sent by an administrator stays valid: the person may not be at their desk. */
+export const ADMIN_PASSWORD_RESET_TTL_HOURS = 24;
+
+/** Changing the password while signed in: the current one proves it is them. */
+export const changePasswordSchema = z.object({
+  currentPassword: z
+    .string()
+    .min(1, 'Enter your current password')
+    .max(128, 'Use at most 128 characters'),
+  newPassword: newPasswordSchema,
+});
+export type ChangePasswordInput = z.output<typeof changePasswordSchema>;
+
 /** What the "choose a new password" page shows before the password is set. */
 export const passwordResetPreviewSchema = z.object({
   email: z.string(),

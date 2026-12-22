@@ -22,7 +22,12 @@ interface Member {
     sponsors: number;
     decisionsPending: number;
   };
-  can: { edit: boolean; deactivate: boolean; reactivate: boolean };
+  can: {
+    edit: boolean;
+    deactivate: boolean;
+    reactivate: boolean;
+    resetPassword: boolean;
+  };
 }
 
 describe('Administration (e2e)', () => {
@@ -86,7 +91,12 @@ describe('Administration (e2e)', () => {
       expect(hassan).toMatchObject({
         roles: ['INITIATIVE_OWNER'],
         status: 'ACTIVE',
-        can: { edit: true, deactivate: true, reactivate: false },
+        can: {
+          edit: true,
+          deactivate: true,
+          reactivate: false,
+          resetPassword: true,
+        },
       });
       expect(hassan.responsibilities.owns).toBeGreaterThan(0);
       // Nobody deactivates themselves.
@@ -101,6 +111,7 @@ describe('Administration (e2e)', () => {
         edit: false,
         deactivate: false,
         reactivate: false,
+        resetPassword: false,
       });
       const response = await call(
         ANALYST,

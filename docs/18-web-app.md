@@ -695,6 +695,15 @@ email, and **Your designation** opens a dialog to change it (`PUT /me/designatio
 invitation page asks for it too, pre-filled with the inviter's. It shows beside names on
 action items, project tasks and attendee lists.
 
+### Change password (account menu)
+
+**Change password** opens a dialog with the current password, the new one and the new one
+again. Too short, the same as the current one, or not typed the same twice is shown on its
+field before anything is sent; a wrong current password comes back on its field from the
+server. On success the dialog says this device stays signed in, every other device was
+signed out, and a confirmation email is on its way. A hidden username field lets password
+managers save the new password against the right email.
+
 ### Meetings (`/meetings`, `/meetings/$id`, `/meetings/bulk`)
 
 "Meeting Management Office" in the sidebar under My work, for everyone (chapter 27); the page is titled Meeting Management Office (MMO).
@@ -817,6 +826,10 @@ badges, when they joined and what they are accountable for ("owns 3 live initiat
 - **Deactivate** opens a confirmation listing their responsibilities, asking to hand them
   over first. Refusals (the last administrator, yourself) are shown in the dialog.
   **Reactivate** restores access with the same roles.
+- **Reset password** (active members other than yourself, where the server allows) asks
+  to confirm, then emails them a link to choose a new password, working once for 24 hours.
+  Their password stays the same until they use it. A link sent less than a minute ago is
+  refused in the dialog.
 - **Invite someone:** work email, roles, job title and department. If the email could not
   be sent, a warning says so (the invitation exists; resend it later).
 - **Invitations waiting** lists pending and expired invitations with **Resend** (a new

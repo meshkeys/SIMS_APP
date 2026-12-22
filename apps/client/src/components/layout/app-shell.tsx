@@ -1,7 +1,15 @@
 import { ROLE_LABELS } from '@sims/contracts';
 import { Link, Outlet } from '@tanstack/react-router';
-import { BadgeCheck, ChevronsUpDown, LogOut, Menu, X } from 'lucide-react';
+import {
+  BadgeCheck,
+  ChevronsUpDown,
+  KeyRound,
+  LogOut,
+  Menu,
+  X,
+} from 'lucide-react';
 import { Dialog, DropdownMenu, VisuallyHidden } from 'radix-ui';
+import { ChangePasswordDialog } from './change-password-dialog';
 import { DesignationDialog } from './designation-dialog';
 import { useState } from 'react';
 import { useAuth, useSession } from '@/auth/use-auth';
@@ -160,6 +168,7 @@ function UserMenu() {
     (o) => o.id !== session.organisation.id,
   );
   const [designating, setDesignating] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   return (
     <>
@@ -239,6 +248,13 @@ function UserMenu() {
               Your designation
             </DropdownMenu.Item>
             <DropdownMenu.Item
+              onSelect={() => setChangingPassword(true)}
+              className={menuItem}
+            >
+              <KeyRound aria-hidden="true" className="size-4" />
+              Change password
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
               onSelect={() => void signOut()}
               className={menuItem}
             >
@@ -250,6 +266,9 @@ function UserMenu() {
       </DropdownMenu.Root>
       {designating && (
         <DesignationDialog onClose={() => setDesignating(false)} />
+      )}
+      {changingPassword && (
+        <ChangePasswordDialog onClose={() => setChangingPassword(false)} />
       )}
     </>
   );

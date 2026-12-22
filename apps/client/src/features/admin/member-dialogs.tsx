@@ -288,3 +288,51 @@ export function DeactivateMemberDialog({
     </Dialog>
   );
 }
+
+/** For someone who cannot sign in: email them a link to choose a new password (ADR-055). */
+export function SendResetLinkDialog({
+  member,
+  onClose,
+  onDone,
+}: {
+  member: MemberAdmin;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const send = useApiMutation('sendMemberPasswordReset', {
+    onSuccess: () =>
+      onDone(
+        `A link to choose a new password is on its way to ${member.email}. It works once, for 24 hours.`,
+      ),
+  });
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={`Send ${member.name} a password reset link?`}
+      description={`SIMS emails ${member.email} a link to choose a new password. It works once, for 24 hours. Their password stays the same until they use it.`}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={send.isPending}
+            onClick={() => send.mutate({ params: { id: member.membershipId } })}
+          >
+            Send link
+          </Button>
+        </>
+      }
+    >
+      {send.isError ? (
+        <Alert tone="danger">{errorMessage(send.error)}</Alert>
+      ) : (
+        <p className="text-sm text-ink">
+          Ask them to look in their junk folder if it has not arrived within a
+          few minutes.
+        </p>
+      )}
+    </Dialog>
+  );
+}

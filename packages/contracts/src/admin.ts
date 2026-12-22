@@ -64,6 +64,8 @@ export const memberAdminSchema = z.object({
     edit: z.boolean(),
     deactivate: z.boolean(),
     reactivate: z.boolean(),
+    /** Email them a link to choose a new password (active members other than yourself). */
+    resetPassword: z.boolean(),
   }),
 });
 export type MemberAdmin = z.infer<typeof memberAdminSchema>;
