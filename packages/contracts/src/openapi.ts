@@ -68,6 +68,13 @@ import {
   alertListSchema,
 } from './alerts.js';
 import {
+  indicatorDetailSchema,
+  indicatorImportPreviewSchema,
+  indicatorImportResultSchema,
+  indicatorListSchema,
+  indicatorStarterResultSchema,
+} from './indicators.js';
+import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
   kpiDetailSchema,
@@ -206,6 +213,11 @@ const named: [string, z.ZodType][] = [
   ['ReminderRunResult', reminderRunResultSchema],
   ['EmailPreferences', emailPreferencesSchema],
   ['AlertList', alertListSchema],
+  ['IndicatorList', indicatorListSchema],
+  ['IndicatorDetail', indicatorDetailSchema],
+  ['IndicatorStarterResult', indicatorStarterResultSchema],
+  ['IndicatorImportPreview', indicatorImportPreviewSchema],
+  ['IndicatorImportResult', indicatorImportResultSchema],
   ['AlertCount', alertCountSchema],
   ['AlertEmails', alertEmailsSchema],
   ['Designation', designationSchema],

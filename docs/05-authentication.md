@@ -223,5 +223,6 @@ the token, remove it from the address bar (`history.replaceState`), call `lookup
 
 ## 5.7 Coming next
 
-Signing in with Microsoft work accounts (Microsoft Entra ID, via OpenID Connect) is next
-(slice 50b). Then a non-cookie refresh path for the mobile app.
+Signing in with Microsoft work accounts (Microsoft Entra ID, via OpenID Connect) is
+planned as slice 50b, when the organisation is ready to register SIMS with Microsoft.
+Then a non-cookie refresh path for the mobile app.

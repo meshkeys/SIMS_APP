@@ -184,6 +184,32 @@ const alertsRoute = createRoute({
   ),
 });
 
+/** What the organisation watches outside (slice 51a, ADR-056). */
+const indicatorsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/indicators',
+  component: lazyRouteComponent(
+    () => import('@/features/indicators/indicators-page'),
+    'IndicatorsPage',
+  ),
+});
+const indicatorsBulkRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/indicators/bulk',
+  component: lazyRouteComponent(
+    () => import('@/features/indicators/indicators-bulk-page'),
+    'IndicatorsBulkPage',
+  ),
+});
+const indicatorRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/indicators/$id',
+  component: lazyRouteComponent(
+    () => import('@/features/indicators/indicator-page'),
+    'IndicatorPage',
+  ),
+});
+
 const myUpdatesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/my-updates',
@@ -482,6 +508,9 @@ const routeTree = rootRoute.addChildren([
     reportsRoute,
     myWorkRoute,
     alertsRoute,
+    indicatorsRoute,
+    indicatorsBulkRoute,
+    indicatorRoute,
     myUpdatesRoute,
     reviewsRoute,
     adminRoute,

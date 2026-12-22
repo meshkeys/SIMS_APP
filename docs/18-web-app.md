@@ -588,6 +588,29 @@ the period picker lists the plan's years, the current one as "FY2026 YTD".
   and the trajectory badge.
 - **Record KPI actuals** appears for the Strategy Office and KPI owners.
 
+### Market indicators (`/indicators`, `/indicators/$id`, `/indicators/bulk`)
+
+Under Command, after Performance & benefits (chapter 29). Indicators are grouped by kind
+(Economy, Sector, Competitors, Other). Each row shows the latest value with its date, the
+change since the one before (signed; percentage points for a percentage, with the words
+for screen readers) and **Needs updating** when a new value is due. **Watching** and
+**Archived** switch between live and archived indicators. The Strategy Office sees **Add
+indicator**, **Upload values** and **Add the usual indicators** (also offered when the list
+is empty).
+
+An indicator's page shows the latest value, the change, how often it is published, and
+its source as a link. A line chart shows the values over time: one line in the primary
+colour, the latest point ringed, rates drawn on their own range (not from zero) so a move
+of a few points shows, and a readout of the nearest point on hover. The chart is named
+for screen readers with the latest and earliest values, and the **Values** table beneath
+carries every figure with who recorded it. The Strategy Office records a value (date,
+value, note); choosing a date already recorded says the value there will be replaced, and
+the button reads **Correct it**. They can also remove a value, change details, archive or
+restore the indicator, and delete one that has no values.
+
+**Upload values** follows the other uploads: download the template, upload it, check
+every row, then add.
+
 ### Record KPI actuals (`/performance/actuals`)
 
 One reporting period's readings; the period is in the URL (`?period=…`) and defaults to the

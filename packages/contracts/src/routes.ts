@@ -5,6 +5,17 @@ import {
   alertListSchema,
   markAlertsReadSchema,
 } from './alerts.js';
+import {
+  createIndicatorSchema,
+  indicatorDetailSchema,
+  indicatorImportPreviewSchema,
+  indicatorImportResultSchema,
+  indicatorListSchema,
+  indicatorQuerySchema,
+  indicatorStarterResultSchema,
+  recordIndicatorValueSchema,
+  updateIndicatorSchema,
+} from './indicators.js';
 import { z } from 'zod';
 import {
   emailVerificationResultSchema,
@@ -287,6 +298,7 @@ const TAGS = {
   projects: 'Projects',
   meetings: 'Meetings',
   alerts: 'Alerts',
+  indicators: 'Market indicators',
 } as const;
 
 /**
@@ -1972,6 +1984,126 @@ export const API_ROUTES = {
     body: alertEmailsSchema,
     status: 200,
     response: alertEmailsSchema,
+  }),
+  // ------------------------------------------------- market indicators
+  listIndicators: route({
+    method: 'get',
+    path: '/indicators',
+    tag: TAGS.indicators,
+    summary: 'What the organisation watches outside: the economy, its sector and competitors',
+    description:
+      'Each with its latest and previous value, the change, and whether a new value is due (slice 51a). Archived ones with `?archived=true`.',
+    access: 'member',
+    query: indicatorQuerySchema,
+    status: 200,
+    response: indicatorListSchema,
+  }),
+  createIndicator: route({
+    method: 'post',
+    path: '/indicators',
+    tag: TAGS.indicators,
+    summary: 'Add an indicator to watch',
+    description: '`409 INDICATOR_NAME_TAKEN` names `name` when another has it.',
+    access: STRATEGY_EDITOR_ROLES,
+    body: createIndicatorSchema,
+    status: 201,
+    response: indicatorDetailSchema,
+  }),
+  addStarterIndicators: route({
+    method: 'post',
+    path: '/indicators/starter-set',
+    tag: TAGS.indicators,
+    summary: 'Add the usual indicators for Nigeria and the world, with no values',
+    description:
+      'The naira exchange rate, inflation, food inflation, the policy rate, GDP growth, the oil price and the US policy rate. Ones already there by name are left alone.',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 200,
+    response: indicatorStarterResultSchema,
+  }),
+  getIndicator: route({
+    method: 'get',
+    path: '/indicators/{id}',
+    tag: TAGS.indicators,
+    summary: 'An indicator with every value, newest first',
+    access: 'member',
+    status: 200,
+    response: indicatorDetailSchema,
+  }),
+  updateIndicator: route({
+    method: 'patch',
+    path: '/indicators/{id}',
+    tag: TAGS.indicators,
+    summary: 'Change an indicator, or archive or restore it',
+    access: STRATEGY_EDITOR_ROLES,
+    body: updateIndicatorSchema,
+    status: 200,
+    response: indicatorDetailSchema,
+  }),
+  deleteIndicator: route({
+    method: 'delete',
+    path: '/indicators/{id}',
+    tag: TAGS.indicators,
+    summary: 'Delete an indicator added by mistake',
+    description:
+      'Only while it has no values: `409 INDICATOR_HAS_VALUES` otherwise; archive it instead.',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 204,
+    response: null,
+  }),
+  recordIndicatorValue: route({
+    method: 'put',
+    path: '/indicators/{id}/values',
+    tag: TAGS.indicators,
+    summary: 'Record the value for a date, or correct it',
+    description:
+      'One value per date: recording a date again replaces its value. Dates in the future are refused.',
+    access: STRATEGY_EDITOR_ROLES,
+    body: recordIndicatorValueSchema,
+    status: 200,
+    response: indicatorDetailSchema,
+  }),
+  removeIndicatorValue: route({
+    method: 'delete',
+    path: '/indicator-values/{id}',
+    tag: TAGS.indicators,
+    summary: 'Remove a value recorded by mistake',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 204,
+    response: null,
+  }),
+  downloadIndicatorImportTemplate: route({
+    method: 'get',
+    path: '/indicators/import/template',
+    tag: TAGS.indicators,
+    summary: 'The indicator values template, as an Excel workbook',
+    description:
+      'One sheet: a row per value, naming the indicator, the date and the value. The indicators are listed in a drop-down.',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 200,
+    response: null,
+    produces: XLSX_MEDIA_TYPE,
+  }),
+  previewIndicatorImport: route({
+    method: 'post',
+    path: '/indicators/import/preview',
+    tag: TAGS.indicators,
+    summary: 'Check a filled-in indicator values sheet without changing anything',
+    access: STRATEGY_EDITOR_ROLES,
+    uploadField: 'file',
+    status: 200,
+    response: indicatorImportPreviewSchema,
+  }),
+  applyIndicatorImport: route({
+    method: 'post',
+    path: '/indicators/import',
+    tag: TAGS.indicators,
+    summary: 'Add every value in the sheet',
+    description:
+      'All or nothing: `422 IMPORT_HAS_ERRORS` while any row has a problem. A value already recorded for that date is left as it is; a different one is a problem to correct on the indicator page.',
+    access: STRATEGY_EDITOR_ROLES,
+    uploadField: 'file',
+    status: 201,
+    response: indicatorImportResultSchema,
   }),
   updateEmailPreferences: route({
     method: 'put',

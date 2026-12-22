@@ -23,6 +23,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
       { to: '/initiatives', label: 'Initiatives' },
       { to: '/projects', label: 'Project Management Office' },
       { to: '/performance', label: 'Performance & benefits' },
+      { to: '/indicators', label: 'Market indicators' },
       { to: '/risks', label: 'Risks & escalations' },
       { to: '/reports', label: 'Reports', roles: REPORT_READER_ROLES },
     ],

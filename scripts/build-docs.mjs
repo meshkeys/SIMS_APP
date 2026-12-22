@@ -47,6 +47,7 @@ const CHAPTERS = [
   '26-projects.md',
   '27-meetings.md',
   '28-alerts.md',
+  '29-market-indicators.md',
   'CHANGELOG.md',
 ];
 

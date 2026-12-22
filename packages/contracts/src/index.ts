@@ -17,6 +17,7 @@ export * from './strategy.js';
 export * from './kpis.js';
 export * from './responses.js';
 export * from './alerts.js';
+export * from './indicators.js';
 export * from './delivery.js';
 export * from './reporting.js';
 export * from './governance.js';

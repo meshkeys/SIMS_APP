@@ -86,4 +86,5 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_due_date_moves_and_follow_up` | `firstDueDate` and `dueDateMoves` on `Task`, `ProjectTask` and `MeetingAction`; `escalationLevel` and `escalatedAt` on the last two; `Organisation.overdueLeadDays` (default 3) and `overdueOfficeDays` (default 10), checked 0–60 and 0–120 (ADR-051) |
 | `…_latest_response` | `response`, `respondedAt` and `respondedById` (a member, cleared if they are removed) on `Task`, `ProjectTask`, `MeetingAction` and `Initiative` (ADR-053) |
 | `…_alerts` | `Alert` with row-level security (one row per person per change); `Membership.alertEmails` (`IMMEDIATE`, `DAILY` or `OFF`, checked); `sims_alert_organisations(since)` for the email timer (ADR-054) |
+| `…_indicators` | `Indicator` (name unique per organisation; category and frequency checked) and `IndicatorValue` (one per indicator per date, `Decimal(20,6)`), both with row-level security (ADR-056) |
 | `…_project_budget_resources` | `ProjectBudgetLine` and `ProjectResource` with row-level security; checks on amounts, quantity and decision dates (ADR-048) |

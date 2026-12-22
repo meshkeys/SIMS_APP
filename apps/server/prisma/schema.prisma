@@ -413,6 +413,8 @@ model Organisation {
   reportPacks        ReportPack[]
   notifications      Notification[]
   alerts             Alert[]
+  indicators         Indicator[]
+  indicatorValues    IndicatorValue[]
   auditEvents        AuditEvent[]
   projects           Project[]
   projectWorkstreams ProjectWorkstream[]
@@ -513,45 +515,47 @@ model Membership {
   manager       Membership?  @relation("ReportingLine", fields: [managerId], references: [id], onDelete: SetNull)
   directReports Membership[] @relation("ReportingLine")
 
-  approvedPlans          StrategicPlan[]         @relation("PlanApprover")
-  ownedElements          StrategyElement[]       @relation("ElementOwner")
-  sponsoredElements      StrategyElement[]       @relation("ElementSponsor")
-  ownedKpis              Kpi[]                   @relation("KpiOwner")
-  ownedInitiatives       Initiative[]            @relation("InitiativeOwner")
-  sponsoredInitiatives   Initiative[]            @relation("InitiativeSponsor")
-  benefitInitiatives     Initiative[]            @relation("BenefitsOwner")
-  overriddenInitiatives  Initiative[]            @relation("HealthOverrider")
-  reviewedInitiatives    Initiative[]            @relation("InitiativeReviewer")
-  assignedTasks          Task[]                  @relation("TaskAssignee")
-  ownedRisks             RiskIssue[]             @relation("RiskOwner")
-  raisedEscalations      Escalation[]            @relation("EscalationRaiser")
-  escalationsToDecide    Escalation[]            @relation("EscalationDecider")
-  escalationChanges      EscalationLevelChange[]
-  decisionsToMake        Decision[]              @relation("DecisionRequiredFrom")
-  decisionsMade          Decision[]              @relation("DecisionDecidedBy")
-  submittedUpdates       StatusUpdate[]          @relation("UpdateSubmitter")
-  comments               Comment[]
-  requestedApprovals     Approval[]              @relation("ApprovalRequester")
-  reviewedApprovals      Approval[]              @relation("ApprovalReviewer")
-  sentInvitations        Invitation[]
-  requestedPacks         ReportPack[]
-  notifications          Notification[]
-  alerts                 Alert[]                 @relation("AlertRecipient")
-  alertsCaused           Alert[]                 @relation("AlertActor")
-  ownedProjects          Project[]               @relation("ProjectOwner")
-  sponsoredProjects      Project[]               @relation("ProjectSponsor")
-  ledWorkstreams         ProjectWorkstream[]     @relation("WorkstreamLead")
-  projectTasks           ProjectTask[]           @relation("ProjectTaskAssignee")
-  requestedResources     ProjectResource[]       @relation("ResourceRequester")
-  decidedResources       ProjectResource[]       @relation("ResourceDecider")
-  chairedMeetings        Meeting[]               @relation("MeetingChair")
-  createdMeetings        Meeting[]               @relation("MeetingCreator")
-  meetingsAttended       MeetingAttendee[]
-  meetingActions         MeetingAction[]         @relation("MeetingActionAssignee")
-  taskResponses          Task[]                  @relation("TaskResponder")
-  projectTaskResponses   ProjectTask[]           @relation("ProjectTaskResponder")
-  meetingActionResponses MeetingAction[]         @relation("MeetingActionResponder")
-  initiativeResponses    Initiative[]            @relation("InitiativeResponder")
+  approvedPlans           StrategicPlan[]         @relation("PlanApprover")
+  ownedElements           StrategyElement[]       @relation("ElementOwner")
+  sponsoredElements       StrategyElement[]       @relation("ElementSponsor")
+  ownedKpis               Kpi[]                   @relation("KpiOwner")
+  ownedInitiatives        Initiative[]            @relation("InitiativeOwner")
+  sponsoredInitiatives    Initiative[]            @relation("InitiativeSponsor")
+  benefitInitiatives      Initiative[]            @relation("BenefitsOwner")
+  overriddenInitiatives   Initiative[]            @relation("HealthOverrider")
+  reviewedInitiatives     Initiative[]            @relation("InitiativeReviewer")
+  assignedTasks           Task[]                  @relation("TaskAssignee")
+  ownedRisks              RiskIssue[]             @relation("RiskOwner")
+  raisedEscalations       Escalation[]            @relation("EscalationRaiser")
+  escalationsToDecide     Escalation[]            @relation("EscalationDecider")
+  escalationChanges       EscalationLevelChange[]
+  decisionsToMake         Decision[]              @relation("DecisionRequiredFrom")
+  decisionsMade           Decision[]              @relation("DecisionDecidedBy")
+  submittedUpdates        StatusUpdate[]          @relation("UpdateSubmitter")
+  comments                Comment[]
+  requestedApprovals      Approval[]              @relation("ApprovalRequester")
+  reviewedApprovals       Approval[]              @relation("ApprovalReviewer")
+  sentInvitations         Invitation[]
+  requestedPacks          ReportPack[]
+  notifications           Notification[]
+  alerts                  Alert[]                 @relation("AlertRecipient")
+  alertsCaused            Alert[]                 @relation("AlertActor")
+  indicatorsAdded         Indicator[]             @relation("IndicatorCreatedBy")
+  indicatorValuesRecorded IndicatorValue[]        @relation("IndicatorValueRecordedBy")
+  ownedProjects           Project[]               @relation("ProjectOwner")
+  sponsoredProjects       Project[]               @relation("ProjectSponsor")
+  ledWorkstreams          ProjectWorkstream[]     @relation("WorkstreamLead")
+  projectTasks            ProjectTask[]           @relation("ProjectTaskAssignee")
+  requestedResources      ProjectResource[]       @relation("ResourceRequester")
+  decidedResources        ProjectResource[]       @relation("ResourceDecider")
+  chairedMeetings         Meeting[]               @relation("MeetingChair")
+  createdMeetings         Meeting[]               @relation("MeetingCreator")
+  meetingsAttended        MeetingAttendee[]
+  meetingActions          MeetingAction[]         @relation("MeetingActionAssignee")
+  taskResponses           Task[]                  @relation("TaskResponder")
+  projectTaskResponses    ProjectTask[]           @relation("ProjectTaskResponder")
+  meetingActionResponses  MeetingAction[]         @relation("MeetingActionResponder")
+  initiativeResponses     Initiative[]            @relation("InitiativeResponder")
 
   @@unique([organisationId, userId])
   @@unique([id, organisationId])
@@ -1616,6 +1620,58 @@ model Alert {
 
   @@index([organisationId, membershipId, readAt, createdAt])
   @@index([organisationId, emailedAt, createdAt])
+}
+
+/// Something outside the company the Strategy Office watches: the exchange
+/// rate, inflation, the policy rate, a sector figure or a peer's published
+/// result (slice 51a, ADR-056). Initiatives state assumptions against them
+/// (slice 51b).
+model Indicator {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organisationId String    @db.Uuid
+  name           String
+  /// ECONOMY, SECTOR, PEER or OTHER
+  category       String
+  /// How values read, e.g. "%", "₦ per $", "$ per barrel".
+  unit           String
+  /// DAILY, WEEKLY, MONTHLY, QUARTERLY, YEARLY or WHEN_CHANGED
+  frequency      String
+  /// Who publishes it, e.g. "Central Bank of Nigeria".
+  source         String?
+  sourceUrl      String?
+  description    String?
+  archivedAt     DateTime?
+  createdById    String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organisation Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  createdBy    Membership?      @relation("IndicatorCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  values       IndicatorValue[]
+
+  @@unique([organisationId, name])
+  @@unique([id, organisationId])
+}
+
+/// One value of an indicator, for the date it describes (the end of the
+/// month for a monthly figure). One value per indicator per date.
+model IndicatorValue {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organisationId String   @db.Uuid
+  indicatorId    String   @db.Uuid
+  date           DateTime @db.Date
+  value          Decimal  @db.Decimal(20, 6)
+  note           String?
+  recordedById   String?  @db.Uuid
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  indicator    Indicator    @relation(fields: [indicatorId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  recordedBy   Membership?  @relation("IndicatorValueRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@unique([indicatorId, date])
+  @@index([organisationId, indicatorId, date])
 }
 
 /// Append-only. The app role is granted INSERT and SELECT only on this table

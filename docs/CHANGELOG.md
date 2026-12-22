@@ -2,6 +2,20 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Market indicators (slice 51a)
+
+- **Market indicators** under Command: what the organisation watches outside, as
+  Economy, Sector, Competitors or Other, each with its unit, how often it is published and
+  its source.
+- Each shows its latest value, the change since the one before and **Needs updating**
+  when a new value is due, allowing for publishing delays. An indicator's page has a
+  trend chart and every value with who recorded it.
+- The Strategy Office records and corrects values, or uploads many from one sheet.
+  **Add the usual indicators** adds the naira rate, inflation, food inflation, the policy
+  rate, GDP growth, the oil price and the US policy rate, with no values filled in.
+- Migration `…_indicators`, new chapter 29 (ADR-056). Next: assumptions on initiatives
+  (slice 51b).
+
 ## 2026-12-22 — Change password, and administrators sending reset links (slice 50a)
 
 - **Change password** in the account menu: the current password, then the new one twice.

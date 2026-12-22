@@ -1155,3 +1155,33 @@ not sign in, short of asking them to use the sign-in page.
   if ignored.
 - Someone who lost access to their email cannot be helped this way; that waits for single
   sign-on (slice 50b), where Microsoft handles passwords.
+
+## ADR-056 — Market indicators are kept by the Strategy Office, typed or uploaded first
+
+**Context.** Strategy tools track whether work is on schedule, but not whether the
+conditions the plan rests on still hold. In Nigeria those conditions (the naira, inflation,
+the policy rate) move fast. To connect plans to the market, SIMS first needs the market's
+figures, with a clear record of where each came from.
+
+**Decision.**
+
+- A library of **indicators** per organisation (economy, sector, competitors, other), each
+  with a unit, publishing frequency and source, and **values by the date they describe**,
+  one per date. Recording a date again corrects it, audited with the old value.
+- Everyone reads them; the **Strategy Office and administrators** keep them, so one team
+  answers for the figures.
+- Values are **typed or uploaded from a sheet** first. Automatic feeds come later, once it
+  is clear which indicators matter: the free sources publish late and in varying formats,
+  and a wrong figure fetched silently would be worse than a late one typed with its source.
+- A **starter set** of the usual indicators for Nigeria is offered with no values; SIMS
+  never invents figures.
+- **Needs updating** allows for each frequency's publishing delay, counted from the date
+  the value describes, so monthly and quarterly figures are not flagged before they can
+  exist. Indicators that change only when announced never go stale.
+- An indicator with values cannot be deleted, only archived.
+
+**Consequences.**
+
+- Assumptions on initiatives (slice 51b) can rely on one agreed figure per date.
+- Keeping the figures current is a Strategy Office task; "needs updating" makes it visible.
+- Uploads skip identical values and refuse differing ones, so corrections stay deliberate.
