@@ -71,6 +71,10 @@ export const overdueWorkSchema = z.object({
   dueDate: isoDate,
   /** "12 days overdue". */
   detail: z.string(),
+  /** How often its due date has moved (slice 48c). */
+  dueDateMoves: z.int().min(0),
+  /** Who it has gone to for follow-up: nobody yet, those running it, or the Strategy Office. */
+  escalated: z.enum(['NONE', 'LEAD', 'OFFICE']),
 });
 export type OverdueWork = z.infer<typeof overdueWorkSchema>;
 

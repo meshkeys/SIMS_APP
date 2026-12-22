@@ -42,6 +42,11 @@ import {
   projectHealth,
   taskCounts,
 } from '../../domain/projects/project-health.js';
+import {
+  dueDateMove,
+  firstDueDateOf,
+  movedDate,
+} from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
   TenantContext,
@@ -323,6 +328,8 @@ export class ProjectsService {
             invitee: toInviteeRef(t.assigneeInvitation, now),
             startDate: toIsoDate(t.startDate),
             dueDate: toIsoDate(t.dueDate),
+            firstDueDate: toIsoDate(firstDueDateOf(t)),
+            dueDateMoves: t.dueDateMoves,
             isMilestone: t.isMilestone,
             status: t.status,
             completedAt: t.completedAt?.toISOString() ?? null,
@@ -786,14 +793,16 @@ export class ProjectsService {
         Boolean(input.assigneeInvitationId) &&
         input.assigneeInvitationId !== task.assigneeInvitationId;
       const now = this.clock.now();
+      const { dueDateReason, ...changes } = input;
       await tx.projectTask.update({
         where: { id },
         data: {
-          ...input,
+          ...changes,
           ...(input.assigneeId ? { assigneeInvitationId: null } : {}),
           ...(input.assigneeInvitationId ? { assigneeId: null } : {}),
           startDate: toDate(input.startDate),
           dueDate: toDate(input.dueDate),
+          ...dueDateMove(task, toDate(input.dueDate), { followUp: true }),
           ...(input.status
             ? {
                 completedAt:
@@ -806,11 +815,13 @@ export class ProjectsService {
         action:
           input.status === 'DONE' && task.status !== 'DONE'
             ? 'PROJECT_TASK_COMPLETED'
-            : 'PROJECT_TASK_UPDATED',
+            : dueDateReason !== undefined || movedDate(task.dueDate, input)
+              ? 'PROJECT_TASK_DUE_DATE_MOVED'
+              : 'PROJECT_TASK_UPDATED',
         entityType: 'ProjectTask',
         entityId: id,
         before: Object.fromEntries(
-          Object.keys(input).map((key) => [
+          Object.keys(changes).map((key) => [
             key,
             (task as Record<string, unknown>)[key],
           ]),

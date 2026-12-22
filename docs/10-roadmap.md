@@ -80,7 +80,7 @@ with its tests and documentation.
 | 47 | Meetings anyone in SIMS calls, for anything (a project or a committee), seen only by their chair, scheduler, attendees and action holders; attendance, typed or uploaded minutes, action items in My work (invitees emailed), optional project link; Meetings page in the sidebar; the Strategy Office's register of every meeting with a confidential tick; designations given on joining and shown beside names on action items and tasks; bulk upload from one sheet | Done |
 | 48a | Reminder emails for project tasks, meeting action items and meetings tomorrow | Done |
 | 48b | Projects and meetings in Oversight, with a department view | Done |
-| 48c | Escalation of overdue project work and action items | Planned |
+| 48c | Overdue project tasks and action items passed to those running them, then the Strategy Office; any task's due date moved, with the first date and moves kept | Done |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

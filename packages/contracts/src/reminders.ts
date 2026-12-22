@@ -25,6 +25,14 @@ export const reminderSettingsSchema = z.object({
   hour: z.int().min(0).max(23),
   /** How many days ahead "due soon" looks; 0 sends no due-soon emails. */
   dueSoonDays: z.int().min(0).max(14),
+  /**
+   * Overdue project tasks and action items: after this many days those
+   * running them (part lead and project owner, or chair and scheduler) are
+   * told; 0 is off (slice 48c).
+   */
+  overdueLeadDays: z.int().min(0).max(60),
+  /** After this many days overdue the Strategy Office is told; 0 is off. */
+  overdueOfficeDays: z.int().min(0).max(120),
   /** The organisation's time zone, for showing the hour (read-only here). */
   timezone: z.string(),
   /** Local dates the daily and weekly reminders last went out. */
@@ -34,7 +42,14 @@ export const reminderSettingsSchema = z.object({
 export type ReminderSettings = z.infer<typeof reminderSettingsSchema>;
 
 export const updateReminderSettingsSchema = reminderSettingsSchema
-  .pick({ enabled: true, day: true, hour: true, dueSoonDays: true })
+  .pick({
+    enabled: true,
+    day: true,
+    hour: true,
+    dueSoonDays: true,
+    overdueLeadDays: true,
+    overdueOfficeDays: true,
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one setting');
 export type UpdateReminderSettingsInput = z.output<

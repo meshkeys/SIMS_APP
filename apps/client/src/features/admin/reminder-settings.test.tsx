@@ -11,6 +11,8 @@ const SETTINGS: ReminderSettings = {
   day: 1,
   hour: 8,
   dueSoonDays: 3,
+  overdueLeadDays: 3,
+  overdueOfficeDays: 10,
   timezone: 'Africa/Lagos',
   lastDailyOn: '2026-12-21',
   lastWeeklyOn: null,
@@ -61,6 +63,10 @@ describe('Reminder emails (Administration)', () => {
       'Friday',
     );
     await user.selectOptions(screen.getByLabelText('At'), '07:00');
+    await user.selectOptions(
+      screen.getByLabelText(/^Tell the Strategy Office/),
+      'After 14 days overdue',
+    );
     await user.click(
       screen.getByRole('button', { name: 'Save reminder settings' }),
     );
@@ -72,7 +78,10 @@ describe('Reminder emails (Administration)', () => {
     expect(await screen.findByText('Sent 12 emails.')).toBeVisible();
     await waitFor(() =>
       expect(sent).toEqual([
-        { route: 'update', body: { day: 5, hour: 7 } },
+        {
+          route: 'update',
+          body: { day: 5, hour: 7, overdueOfficeDays: 14 },
+        },
         { route: 'run', body: { run: 'WEEKLY' } },
       ]),
     );

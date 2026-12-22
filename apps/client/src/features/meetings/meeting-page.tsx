@@ -21,6 +21,11 @@ import { download, upload } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/errors';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { splitPerson } from '@/lib/assignee';
+import {
+  MoveDueDateButton,
+  MoveDueDateDialog,
+} from '@/components/ui/move-due-date';
+import { movedNote } from '@/lib/moved-note';
 import { cn } from '@/lib/cn';
 import { formatBytes, formatDate, plural } from '@/lib/format';
 import { saveFile } from '@/lib/save-file';
@@ -417,6 +422,8 @@ function ActionRow({
   const apply = useApplyMeeting(meeting.id);
   const update = useApiMutation('updateMeetingAction', { onSuccess: apply });
   const remove = useApiMutation('deleteMeetingAction', { onSuccess: apply });
+  const [moving, setMoving] = useState(false);
+  const moved = movedNote(action);
   const who = holderLabel(action.assignee, action.invitee) ?? 'Not given yet';
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -438,13 +445,14 @@ function ActionRow({
               {action.overdue && ' · overdue'}
             </span>
           )}
+          {moved && ` · ${moved}`}
         </p>
         {action.notes && (
           <p className="text-sm whitespace-pre-line text-ink-muted">
             {action.notes}
           </p>
         )}
-        {(update.error || remove.error) && (
+        {!moving && (update.error || remove.error) && (
           <p className="text-xs text-danger">
             {errorMessage(update.error ?? remove.error)}
           </p>
@@ -475,6 +483,12 @@ function ActionRow({
           </Badge>
         )}
         {action.can.edit && (
+          <MoveDueDateButton
+            title={action.title}
+            onClick={() => setMoving(true)}
+          />
+        )}
+        {action.can.edit && (
           <Button
             variant="ghost"
             size="icon"
@@ -486,6 +500,21 @@ function ActionRow({
           </Button>
         )}
       </div>
+      {moving && (
+        <MoveDueDateDialog
+          title={action.title}
+          dueDate={action.dueDate}
+          pending={update.isPending}
+          error={update.error}
+          onClose={() => setMoving(false)}
+          onSave={(body) =>
+            update.mutate(
+              { params: { id: action.id }, body },
+              { onSuccess: () => setMoving(false) },
+            )
+          }
+        />
+      )}
     </li>
   );
 }

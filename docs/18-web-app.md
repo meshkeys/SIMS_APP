@@ -200,6 +200,15 @@ can be opened, so a reload or sign-in returns to the same step.
 Governance rules are not part of set-up: the defaults apply from sign-up, and the Strategy
 Office changes them in Administration, with MD/CEO approval.
 
+### Changing a due date
+
+On initiative tasks, project tasks and meeting action items, whoever may edit them sees a
+calendar button (**Change the due date of …**). The dialog asks for the **New due date**
+and, optionally, **Why it moved**; the reason goes to the audit log. Once a date has moved
+the row says "moved from 10 Dec 2026" (", 2 moves" after more), and Oversight's overdue
+list says "date moved once" / "date moved 2 times". People holding the work change only
+its status.
+
 ### Oversight (`/oversight`)
 
 For the Strategy Office, administrators, the MD/CEO and the Board, in the sidebar after the
@@ -723,7 +732,9 @@ the set-up wizard's strategy steps:
 
 **Reminder emails** (chapter 25): **Send reminder emails** on or off; **Weekly email on**
 (day), **At** (hour, in the organisation's time zone; daily reminders go out at the same
-hour) and **Due soon** (Off, 1–14 days ahead), with what each sends; **Save reminder
+hour) and **Due soon** (Off, 1–14 days ahead), and, under **Overdue project tasks and action
+items**, **Tell those running the work** (Never, after 1–14 days overdue) and **Tell the
+Strategy Office** (Never, after 5–60 days overdue), with what each sends; **Save reminder
 settings** sends only what changed. **Send now** says when daily and weekly reminders last
 went out and offers **Send this week's emails now** and **Send today's reminders now**,
 answering "Sent 12 emails." or "Nothing new to send…".

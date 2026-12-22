@@ -108,6 +108,8 @@ const MEETING: MeetingDetail = {
       assignee: { ...person(4, 'Kemi Ade'), jobTitle: 'Head, HR' },
       invitee: null,
       dueDate: '2027-03-10',
+      firstDueDate: null,
+      dueDateMoves: 0,
       status: 'TODO',
       completedAt: null,
       overdue: true,
@@ -399,6 +401,59 @@ describe('Meetings', () => {
         name: 'Delete Year-end party committee?',
       }),
     ).toHaveTextContent('1 action item go with it');
+  });
+
+  it('moves an action item to a new date and shows where it started', async () => {
+    const moved: MeetingDetail = {
+      ...MEETING,
+      actionItems: [
+        {
+          ...MEETING.actionItems[0]!,
+          firstDueDate: '2027-02-20',
+          dueDateMoves: 2,
+        },
+      ],
+    };
+    const { user, sent } = renderAt(`/meetings/${id(50)}`, moved);
+    const actions = await screen.findByRole('region', { name: 'Action items' });
+    expect(within(actions).getByText(/^Kemi Ade, Head, HR/)).toHaveTextContent(
+      'moved from 20 Feb 2027, 2 moves',
+    );
+    await user.click(
+      within(actions).getByRole('button', {
+        name: 'Change the due date of Get three venue quotes',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Change the due date',
+    });
+    const date = within(dialog).getByLabelText(/^New due date/);
+    expect(date).toHaveValue('2027-03-10');
+    await user.clear(date);
+    await user.type(date, '2027-03-24');
+    await user.type(
+      within(dialog).getByLabelText(/^Why it moved/),
+      'Venues closed for the holidays',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save the new date' }),
+    );
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          path: 'actionStatus',
+          body: {
+            dueDate: '2027-03-24',
+            dueDateReason: 'Venues closed for the holidays',
+          },
+        },
+      ]),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Change the due date' }),
+      ).toBeNull(),
+    );
   });
 
   it('gives the Strategy Office the register of every meeting', async () => {

@@ -195,6 +195,9 @@ export const milestoneViewSchema = z.object({
       /** Given to someone invited who has not joined yet (ADR-040). */
       invitee: inviteeRefSchema.nullable(),
       dueDate: isoDate.nullable(),
+      /** The due date first set, when it has since moved (slice 48c). */
+      firstDueDate: isoDate.nullable(),
+      dueDateMoves: z.int().min(0),
       completedAt: isoDateTime.nullable(),
     }),
   ),
@@ -547,6 +550,8 @@ export const updateTaskSchema = z
     assigneeId: z.uuid().nullable(),
     assigneeInvitationId: z.uuid().nullable(),
     dueDate: isoDate.nullable(),
+    /** Why the due date moved, kept in the audit log (slice 48c). */
+    dueDateReason: z.string().trim().max(300).optional(),
     status: z.enum(TaskStatus),
   })
   .partial()

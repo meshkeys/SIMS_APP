@@ -108,6 +108,8 @@ export const updateMeetingActionSchema = z
     assigneeId: z.uuid().nullable(),
     assigneeInvitationId: z.uuid().nullable(),
     dueDate: isoDate.nullable(),
+    /** Why the due date moved, kept in the audit log (slice 48c). */
+    dueDateReason: z.string().trim().max(300).optional(),
     notes: clearableText(2000),
     /** Whoever it is given to can change this. */
     status: z.enum(TaskStatus),
@@ -180,6 +182,9 @@ export const meetingActionViewSchema = z.object({
   assignee: personRefSchema.nullable(),
   invitee: inviteeRefSchema.nullable(),
   dueDate: isoDate.nullable(),
+  /** The due date first set, when it has since moved (slice 48c). */
+  firstDueDate: isoDate.nullable(),
+  dueDateMoves: z.int().min(0),
   status: z.enum(TaskStatus),
   completedAt: isoDateTime.nullable(),
   overdue: z.boolean(),

@@ -308,6 +308,11 @@ const KIND_WORD = {
   MEETING_ACTION: 'Action item',
 } as const;
 
+const ESCALATED_WORD = {
+  LEAD: 'Passed to its lead',
+  OFFICE: 'Passed to the Strategy Office',
+} as const;
+
 function Overdue({ overdue }: { overdue: DeliveryOversight['overdue'] }) {
   const [all, setAll] = useState(false);
   const items = all ? overdue.items : overdue.items.slice(0, FIRST);
@@ -349,10 +354,19 @@ function Overdue({ overdue }: { overdue: DeliveryOversight['overdue'] }) {
                   <p className="text-xs text-ink-muted">
                     {KIND_WORD[item.kind]} of {item.from.label}
                     {item.department && ` · ${item.department}`}
+                    {item.dueDateMoves > 0 &&
+                      ` · date moved ${item.dueDateMoves === 1 ? 'once' : `${item.dueDateMoves} times`}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-sm">
                   <span className="text-ink-muted">{holder(item.holder)}</span>
+                  {item.escalated !== 'NONE' && (
+                    <Badge
+                      tone={item.escalated === 'OFFICE' ? 'danger' : 'info'}
+                    >
+                      {ESCALATED_WORD[item.escalated]}
+                    </Badge>
+                  )}
                   <Badge tone="warning">{item.detail}</Badge>
                 </div>
               </li>

@@ -118,6 +118,8 @@ export class DeliveryOversightService {
                 status: true,
                 dueDate: true,
                 isMilestone: true,
+                dueDateMoves: true,
+                escalationLevel: true,
                 assignee: { select: memberSelect },
                 assigneeInvitation: { select: inviteeSelect },
               },
@@ -138,6 +140,8 @@ export class DeliveryOversightService {
             title: true,
             status: true,
             dueDate: true,
+            dueDateMoves: true,
+            escalationLevel: true,
             assignee: { select: memberSelect },
             assigneeInvitation: { select: inviteeSelect },
             meeting: {
@@ -212,6 +216,8 @@ export class DeliveryOversightService {
             dueDate: toIsoDate(t.dueDate),
             isMilestone: t.isMilestone,
             holder: person(t.assignee, t.assigneeInvitation),
+            dueDateMoves: t.dueDateMoves,
+            escalationLevel: t.escalationLevel,
           })),
         })),
         actions: actions.map((a) => ({
@@ -227,6 +233,8 @@ export class DeliveryOversightService {
             confidential: register && a.meeting.confidential,
           },
           holder: person(a.assignee, a.assigneeInvitation),
+          dueDateMoves: a.dueDateMoves,
+          escalationLevel: a.escalationLevel,
         })),
         meetings: register
           ? {

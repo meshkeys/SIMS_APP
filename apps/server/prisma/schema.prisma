@@ -360,6 +360,9 @@ model Organisation {
   reminderDay         Int       @default(1)
   reminderHour        Int       @default(8)
   dueSoonDays         Int       @default(3)
+  /// Overdue project tasks and action items go to those running them after this many days, and to the Strategy Office after the next; 0 is off (slice 48c).
+  overdueLeadDays     Int       @default(3)
+  overdueOfficeDays   Int       @default(10)
   /// Local dates the daily and weekly runs last went out: each runs once.
   remindersDailyOn    DateTime? @db.Date
   remindersWeeklyOn   DateTime? @db.Date
@@ -1022,6 +1025,10 @@ model Task {
   /// Given to someone invited who has not joined yet (never with assigneeId).
   assigneeInvitationId String?    @db.Uuid
   dueDate              DateTime?  @db.Date
+  /// The due date first set; kept when the date is moved (slice 48c).
+  firstDueDate         DateTime?  @db.Date
+  /// How many times the due date has been moved.
+  dueDateMoves         Int        @default(0)
   completedAt          DateTime?
   status               TaskStatus @default(TODO)
   createdAt            DateTime   @default(now())
@@ -1664,6 +1671,13 @@ model ProjectTask {
   assigneeInvitationId String?    @db.Uuid
   startDate            DateTime?  @db.Date
   dueDate              DateTime?  @db.Date
+  /// The due date first set; kept when the date is moved (slice 48c).
+  firstDueDate         DateTime?  @db.Date
+  /// How many times the due date has been moved.
+  dueDateMoves         Int        @default(0)
+  /// Overdue follow-up reached (slice 48c): 0 none, 1 those running it, 2 the Strategy Office.
+  escalationLevel      Int        @default(0)
+  escalatedAt          DateTime?
   isMilestone          Boolean    @default(false)
   status               TaskStatus @default(TODO)
   completedAt          DateTime?
@@ -1809,6 +1823,13 @@ model MeetingAction {
   /// Given to someone invited who has not joined yet (never with assigneeId).
   assigneeInvitationId String?    @db.Uuid
   dueDate              DateTime?  @db.Date
+  /// The due date first set; kept when the date is moved (slice 48c).
+  firstDueDate         DateTime?  @db.Date
+  /// How many times the due date has been moved.
+  dueDateMoves         Int        @default(0)
+  /// Overdue follow-up reached (slice 48c): 0 none, 1 those running it, 2 the Strategy Office.
+  escalationLevel      Int        @default(0)
+  escalatedAt          DateTime?
   status               TaskStatus @default(TODO)
   completedAt          DateTime?
   sortOrder            Int        @default(0)

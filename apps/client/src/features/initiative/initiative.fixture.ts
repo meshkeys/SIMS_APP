@@ -136,6 +136,8 @@ export const DIG_004: InitiativeDetail = {
           assignee: person(204, 'Ada Nwosu', 'Lead Engineer'),
           invitee: null,
           dueDate: '2026-10-25',
+          firstDueDate: null,
+          dueDateMoves: 0,
           completedAt: null,
         },
       ],

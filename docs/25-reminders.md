@@ -72,11 +72,26 @@ meeting or the strategy map. Sensitive initiatives are left out for people who m
 them. The weekly email goes out even before there is a strategic plan, for project and
 meeting work; the plan at a glance then waits for the plan.
 
+**Overdue follow-up** (daily, slice 48c, ADR-051) — overdue project tasks (of running
+projects) and meeting action items (of meetings not cancelled) climb two steps:
+
+| Step | When | Who is told |
+|---|---|---|
+| 1 · those running it | Late by `overdueLeadDays` (default 3) | The department part's lead and the project's owner; the meeting's chair and whoever scheduled it. Never the holder themselves |
+| 2 · the Strategy Office | Late by `overdueOfficeDays` (default 10) | Every Strategy Office member. Not for confidential meetings, which stop at step 1 |
+
+One email per person ("To follow up in …: N items overdue"), in sections **In work you
+run** and **Overdue N days or more**, each line saying who holds it and how late it is.
+Each item takes each step once (`escalationLevel`, `escalatedAt` on the item); moving its
+due date puts it back to step 0. 0 turns a step off. Follow-up emails go out whatever
+people's own reminder choice, as escalations do. Oversight (16.5) shows each overdue item's
+step.
+
 ## 25.4 Once only, and who gets them
 
 - Every email is recorded as a `Notification` with a `dedupeKey` (`weekly:2026-12-21`,
   `due:task:<id>:2026-12-23`, `due:project-task:<id>:…`, `due:meeting-action:<id>:…`,
-  `meeting:<id>:2026-12-23`), unique per person, before it is sent. Sending by hand (25.1)
+  `meeting:<id>:2026-12-23`, `follow-up:<kind>:<id>:<due date>:<step>`), unique per person, before it is sent. Sending by hand (25.1)
   and the timer therefore never send the same reminder twice.
 - Only active members who have not turned reminders off get them. Invitation emails,
   password resets and work requests are not reminders and always go out.

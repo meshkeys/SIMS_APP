@@ -17,6 +17,11 @@ import { Field, Input, Select } from '@/components/ui/form';
 import { PeoplePicker } from '@/components/ui/people-picker';
 import { inviteeNote, inviteeValue, splitPerson } from '@/lib/assignee';
 import { EmptyState } from '@/components/ui/states';
+import {
+  MoveDueDateButton,
+  MoveDueDateDialog,
+} from '@/components/ui/move-due-date';
+import { movedNote } from '@/lib/moved-note';
 import { errorMessage } from '@/lib/api/errors';
 import { useApiMutation } from '@/lib/api/query';
 import { formatDate } from '@/lib/format';
@@ -136,7 +141,9 @@ function TaskRow({
   const apply = useApplyDetail(initiative.id);
   const update = useApiMutation('updateTask', { onSuccess: apply });
   const remove = useApiMutation('deleteTask', { onSuccess: apply });
-  const error = update.error ?? remove.error;
+  const [moving, setMoving] = useState(false);
+  const error = moving ? remove.error : (update.error ?? remove.error);
+  const moved = movedNote(task);
 
   return (
     <li className="flex flex-col gap-1 px-3 py-2 text-sm">
@@ -158,6 +165,7 @@ function TaskRow({
                 ? inviteeNote(task.invitee)
                 : 'Unassigned'}
             {task.dueDate && ` · due ${formatDate(task.dueDate)}`}
+            {moved && ` · ${moved}`}
           </span>
         </span>
         {editable ? (
@@ -180,6 +188,10 @@ function TaskRow({
                 </option>
               ))}
             </Select>
+            <MoveDueDateButton
+              title={task.title}
+              onClick={() => setMoving(true)}
+            />
             <Button
               variant="ghost"
               size="icon"
@@ -200,6 +212,22 @@ function TaskRow({
         <p role="alert" className="text-xs text-danger">
           {errorMessage(error)}
         </p>
+      )}
+      {moving && (
+        <MoveDueDateDialog
+          title={task.title}
+          dueDate={task.dueDate}
+          followUp={false}
+          pending={update.isPending}
+          error={update.error}
+          onClose={() => setMoving(false)}
+          onSave={(body) =>
+            update.mutate(
+              { params: { id: task.id }, body },
+              { onSuccess: () => setMoving(false) },
+            )
+          }
+        />
       )}
     </li>
   );

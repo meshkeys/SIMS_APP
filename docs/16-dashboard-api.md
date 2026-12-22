@@ -121,7 +121,7 @@ have their own answer beside the plan's checks (ADR-050). It works before there 
 | `counts` | Running projects (planning, active, on hold), of those red or amber, overdue project tasks and key milestones, overdue action items |
 | `projects` | Each running project: health (the rule of 26.4), share done, owner, end date and whether it has passed with work left, open, overdue and blocked tasks, overdue key milestones, parts with no lead. Red first, then amber, then the most overdue |
 | `departments` | Each department with its project parts (and how many have no lead), open and overdue tasks and milestones in them, and the open and overdue action items held by its people (by the holder's department). Work with no known department is under "No department". Most overdue first |
-| `overdue` | Overdue project tasks, key milestones and action items, longest overdue first (at most 50; `total` counts all): what, the project or meeting, who holds it with their designation, department, "N days overdue" |
+| `overdue` | Overdue project tasks, key milestones and action items, longest overdue first (at most 50; `total` counts all): what, the project or meeting, who holds it with their designation, department, "N days overdue", how often its date has moved (`dueDateMoves`) and its follow-up step (`escalated`: `NONE`, `LEAD`, `OFFICE`; 25.3) |
 | `people` | The ten people with the most overdue, with how much they hold open in all |
 | `meetings` | For the Strategy Office and administrators only, who keep the meeting register: meetings scheduled in the next 14 days, meetings of the last 90 days with no minutes typed or uploaded, overdue action items of confidential meetings. Null for others |
 

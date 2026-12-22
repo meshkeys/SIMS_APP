@@ -151,6 +151,8 @@ const DELIVERY: DeliveryOversight = {
         department: 'Finance',
         dueDate: '2026-12-12',
         detail: '10 days overdue',
+        dueDateMoves: 2,
+        escalated: 'OFFICE',
       },
       {
         kind: 'MEETING_ACTION',
@@ -165,6 +167,8 @@ const DELIVERY: DeliveryOversight = {
         department: null,
         dueDate: '2026-12-18',
         detail: '4 days overdue',
+        dueDateMoves: 0,
+        escalated: 'NONE',
       },
     ],
   },
@@ -237,6 +241,10 @@ describe('Oversight', () => {
     ).toHaveAttribute('href', `/meetings/${id(80)}`);
     expect(within(overdue).getByText('Ada Obi, Head, Finance')).toBeVisible();
     expect(within(overdue).getByText('Nobody yet')).toBeVisible();
+    expect(
+      within(overdue).getByText('Passed to the Strategy Office'),
+    ).toBeVisible();
+    expect(within(overdue).getByText(/date moved 2 times/)).toBeVisible();
 
     const meetings = screen.getByRole('region', { name: 'Meetings' });
     expect(

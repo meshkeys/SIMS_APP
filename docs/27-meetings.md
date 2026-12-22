@@ -169,4 +169,6 @@ details is a problem.
 
 ## 27.7 Coming next
 
-Meetings and action items are in the reminder emails (chapter 25): the chair and attendees are reminded the day before, and action items appear in the due-soon email and, overdue or due that week, in the weekly email. Overdue action items, by holder and department, and the register's figures are in Oversight (16.5).
+Meetings and action items are in the reminder emails (chapter 25): the chair and attendees are reminded the day before, and action items appear in the due-soon email and, overdue or due that week, in the weekly email. Overdue action items, by holder and department, and the register's figures are in Oversight (16.5). Overdue action items go to the chair and whoever scheduled the meeting, then to the Strategy Office except for confidential meetings (25.3).
+
+The chair and whoever scheduled the meeting can move an action item's due date (the calendar button on its row), with an optional reason kept in the audit log (`MEETING_ACTION_DUE_DATE_MOVED`); its holder changes only its status. The first date and the number of moves stay on record and show on the row, and the overdue follow-up starts again from the new date.

@@ -69,6 +69,8 @@ describe('Reminders (e2e)', () => {
       day: 1,
       hour: 8,
       dueSoonDays: 3,
+      overdueLeadDays: 3,
+      overdueOfficeDays: 10,
       timezone: 'Africa/Lagos',
       lastDailyOn: null,
       lastWeeklyOn: null,
@@ -276,6 +278,128 @@ describe('Reminders (e2e)', () => {
     mailer.sent.length = 0;
     await call(AMARA, 'post', '/reminders/run', { run: 'DAILY' });
     expect(mailsTo(HASSAN)).toEqual([]);
+  });
+
+  it('passes overdue work on for follow-up, once a step, again after a move', async () => {
+    const ids = await admin.query<{ email: string; id: string }>(
+      `SELECT u.email, m.id FROM "Membership" m JOIN "User" u ON u.id = m."userId"`,
+    );
+    const member = Object.fromEntries(ids.rows.map((r) => [r.email, r.id]));
+    const FINANCE = emailFor('headFinance');
+    const departments = await call(HASSAN, 'get', '/departments');
+    const project = await call(AMARA, 'post', '/projects', {
+      name: 'Follow-up probe project',
+      ownerId: member[HASSAN],
+    });
+    const part = await call(
+      AMARA,
+      'post',
+      `/projects/${project.body.id}/workstreams`,
+      {
+        departmentId: departments.body[0].id,
+        leadId: member[FINANCE],
+      },
+    );
+    // Four days late: to the part's lead and the project's owner.
+    const added = await call(
+      AMARA,
+      'post',
+      `/projects/${project.body.id}/tasks`,
+      {
+        workstreamId: part.body.workstreams[0].id,
+        title: 'Sign the lease',
+        assigneeId: member[AMARA],
+        dueDate: '2026-10-15',
+      },
+    );
+    const taskId = added.body.workstreams[0].tasks.find(
+      (t: { title: string }) => t.title === 'Sign the lease',
+    ).id;
+    // Twelve days late: to the chair, and to the Strategy Office.
+    const meeting = await call(HASSAN, 'post', '/meetings', {
+      title: 'Follow-up probe meeting',
+      meetingDate: '2026-10-01',
+    });
+    const action = await call(
+      HASSAN,
+      'post',
+      `/meetings/${meeting.body.id}/actions`,
+      {
+        title: 'Collect the signatures',
+        assigneeId: member[FINANCE],
+        dueDate: '2026-10-07',
+      },
+    );
+    const actionId = action.body.actionItems[0].id;
+    mailer.sent.length = 0;
+
+    await call(AMARA, 'post', '/reminders/run', { run: 'DAILY' });
+    const followUp = (email: string) =>
+      mailsTo(email).find((m) => m.subject.startsWith('To follow up'));
+    const lead = followUp(FINANCE);
+    expect(lead?.text).toContain('In work you run (1)');
+    expect(lead?.text).toContain('Project task: Sign the lease');
+    expect(lead?.text).toContain('held by Amara Bello');
+    expect(lead?.text).toContain('4 days overdue');
+    expect(followUp(HASSAN)?.text).toContain(
+      'Action item: Collect the signatures',
+    );
+    expect(followUp(HASSAN)?.text).toContain('Project task: Sign the lease');
+    const office = followUp(AMARA);
+    expect(office?.text).toContain('Overdue 10 days or more (');
+    expect(office?.text).toContain('Action item: Collect the signatures');
+    expect(office?.text).toContain('12 days overdue');
+    expect(office?.text).not.toContain('Sign the lease'); // their own
+
+    const oversight = await call(AMARA, 'get', '/oversight/delivery');
+    const escalated = Object.fromEntries(
+      oversight.body.overdue.items.map(
+        (o: { title: string; escalated: string }) => [o.title, o.escalated],
+      ),
+    );
+    expect(escalated['Collect the signatures']).toBe('OFFICE');
+    expect(escalated['Sign the lease']).toBe('LEAD');
+
+    // Once a step.
+    mailer.sent.length = 0;
+    await call(AMARA, 'post', '/reminders/run', { run: 'DAILY' });
+    expect(
+      mailer.sent.filter((m) => m.subject.startsWith('To follow up')),
+    ).toEqual([]);
+
+    // Moving the date starts again, keeps the first date and counts the move.
+    const holderCannot = await call(
+      FINANCE,
+      'patch',
+      `/meeting-actions/${actionId}`,
+      { dueDate: '2026-10-30' },
+    );
+    expect(holderCannot.status).toBe(403);
+    const moved = await call(HASSAN, 'patch', `/meeting-actions/${actionId}`, {
+      dueDate: '2026-10-30',
+      dueDateReason: 'Waiting for the signatories to return',
+    });
+    expect(moved.status).toBe(200);
+    expect(moved.body.actionItems[0]).toMatchObject({
+      dueDate: '2026-10-30',
+      firstDueDate: '2026-10-07',
+      dueDateMoves: 1,
+      overdue: false,
+    });
+    const audit = await admin.query(
+      `SELECT action, after FROM "AuditEvent" WHERE action = 'MEETING_ACTION_DUE_DATE_MOVED' ORDER BY "createdAt" DESC LIMIT 1`,
+    );
+    expect(audit.rows[0].after.dueDateReason).toBe(
+      'Waiting for the signatories to return',
+    );
+    const task = await call(AMARA, 'patch', `/project-tasks/${taskId}`, {
+      dueDate: '2026-10-25',
+    });
+    expect(task.status).toBe(200);
+    const after = await call(AMARA, 'get', '/oversight/delivery');
+    expect(
+      after.body.overdue.items.map((o: { title: string }) => o.title),
+    ).not.toContain('Collect the signatures');
   });
 
   it('sends nothing while reminders are off', async () => {

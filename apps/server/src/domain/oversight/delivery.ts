@@ -53,6 +53,9 @@ export interface DeliveryProject {
     dueDate: string | null;
     isMilestone: boolean;
     holder: DeliveryPerson | null;
+    dueDateMoves: number;
+    /** 0 none, 1 those running it, 2 the Strategy Office (slice 48c). */
+    escalationLevel: number;
   }[];
 }
 
@@ -63,6 +66,8 @@ export interface DeliveryAction {
   dueDate: string | null;
   meeting: { id: string; title: string; date: string; confidential: boolean };
   holder: DeliveryPerson | null;
+  dueDateMoves: number;
+  escalationLevel: number;
 }
 
 export interface DeliverySnapshot {
@@ -92,6 +97,10 @@ const daysLate = (due: string, today: string) =>
     (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${due}T00:00:00Z`)) /
       86_400_000,
   );
+
+const ESCALATED = ['NONE', 'LEAD', 'OFFICE'] as const;
+const escalatedTo = (level: number) =>
+  ESCALATED[Math.min(Math.max(level, 0), 2)]!;
 
 const holderOf = (p: DeliveryPerson | null): DeliveryHolder | null =>
   p ? { name: p.name, jobTitle: p.jobTitle, invited: p.invited } : null;
@@ -172,6 +181,8 @@ export function overseeDelivery(
           department: parts.get(task.partId)?.department?.name ?? null,
           dueDate: task.dueDate!,
           detail: overdueWords(daysLate(task.dueDate!, today)),
+          dueDateMoves: task.dueDateMoves,
+          escalated: escalatedTo(task.escalationLevel),
           late: daysLate(task.dueDate!, today),
         });
     }
@@ -228,6 +239,8 @@ export function overseeDelivery(
         department: action.holder?.department?.name ?? null,
         dueDate: action.dueDate!,
         detail: overdueWords(daysLate(action.dueDate!, today)),
+        dueDateMoves: action.dueDateMoves,
+        escalated: escalatedTo(action.escalationLevel),
         late: daysLate(action.dueDate!, today),
       });
   }

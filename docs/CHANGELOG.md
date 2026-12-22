@@ -2,6 +2,18 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Overdue follow-up and moving due dates (slice 48c)
+
+- Overdue project tasks and meeting action items are passed on by email: after 3 days to
+  those running the work (part lead and project owner; chair and scheduler), after 10 days
+  to the Strategy Office (not for confidential meetings). Each step once; both adjustable
+  or off in Administration → Reminder emails. Oversight shows each item's step.
+- Any plan task, project task or action item can be moved to a new due date by whoever may
+  edit it, with an optional reason kept in the audit log. The first date and number of
+  moves are kept and shown ("moved from 10 Dec 2026, 2 moves"); moving restarts the
+  follow-up.
+- Migration `…_due_date_moves_and_follow_up` (ADR-051).
+
 ## 2026-12-22 — Projects and meetings in Oversight (slice 48b)
 
 - Oversight has a second view, **Projects and meetings**: running projects worst first,

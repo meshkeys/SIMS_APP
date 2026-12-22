@@ -37,6 +37,11 @@ import {
   type ProjectViewer,
   seesAllProjects,
 } from '../../domain/projects/project-access.js';
+import {
+  dueDateMove,
+  firstDueDateOf,
+  movedDate,
+} from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
   TenantContext,
@@ -510,24 +515,36 @@ export class MeetingsService {
           : input.status === 'DONE'
             ? this.clock.now()
             : null;
+      const { dueDateReason, ...changes } = input;
+      const nextDue =
+        input.dueDate === undefined
+          ? undefined
+          : (toDate(input.dueDate) ?? null);
       await tx.meetingAction.update({
         where: { id: actionId },
         data: {
-          ...input,
+          ...changes,
           assigneeId,
           assigneeInvitationId,
-          dueDate:
-            input.dueDate === undefined ? undefined : toDate(input.dueDate),
+          dueDate: nextDue,
           completedAt,
+          ...dueDateMove(action, nextDue, { followUp: true }),
         },
       });
       await recordAudit(tx, {
         action: onlyStatus
           ? 'MEETING_ACTION_STATUS_CHANGED'
-          : 'MEETING_ACTION_UPDATED',
+          : dueDateReason !== undefined || movedDate(action.dueDate, input)
+            ? 'MEETING_ACTION_DUE_DATE_MOVED'
+            : 'MEETING_ACTION_UPDATED',
         entityType: MEETING_ENTITY,
         entityId: meeting.id,
-        before: { actionId, title: action.title, status: action.status },
+        before: {
+          actionId,
+          title: action.title,
+          status: action.status,
+          dueDate: toIsoDate(action.dueDate),
+        },
         after: { actionId, ...input },
       });
       return { meeting, action };
@@ -747,6 +764,8 @@ export class MeetingsService {
           assignee: toPersonRef(a.assignee),
           invitee: toInviteeRef(a.assigneeInvitation, now),
           dueDate,
+          firstDueDate: toIsoDate(firstDueDateOf(a)),
+          dueDateMoves: a.dueDateMoves,
           status: a.status,
           completedAt: a.completedAt?.toISOString() ?? null,
           overdue: a.status !== 'DONE' && dueDate !== null && dueDate < today,

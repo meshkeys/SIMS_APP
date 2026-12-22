@@ -1042,3 +1042,25 @@ listed.
 **Consequences.** The plan's totals and the weekly email's plan overview stay about the
 plan. Project and meeting oversight works before a plan exists. Escalating overdue
 project work (slice 48c) can build on the same list.
+
+## ADR-051 — Overdue project work and action items follow up by email, not through the escalation centre; moved dates stay on record
+
+**Context.** Overdue project tasks and meeting action items needed escalating (slice 48c),
+and dates needed changing on any task as plans move. The escalation centre (ADR-007, ADR-027) works
+on initiatives: each level names a decider from the initiative's owner or sponsor, and an
+item waits for a decision. Project tasks and action items have no such people and are many;
+a decision item for each late task would swamp the centre. Changing a date silently, on
+the other hand, hides slippage from reviews.
+
+**Decision.** A two-step follow-up in the daily reminders: after `overdueLeadDays` those
+running the work are emailed (part lead and project owner; chair and scheduler), after
+`overdueOfficeDays` the Strategy Office, except for confidential meetings. The step
+reached is kept on the item, so each step happens once, and Oversight shows it. Anyone
+who may edit a task, project task or action item can move its due date with an optional
+reason (audited); the first date and the number of moves are kept and shown, and moving
+the date restarts the follow-up. Holders still change only the status.
+
+**Consequences.** Follow-up needs no decisions and stays out of the escalation centre; a
+serious case is still raised there by hand. Moving a date is easy but visible: reviews
+and Oversight see "moved from …". Organisations tune or turn off each step in
+Administration → Reminder emails.

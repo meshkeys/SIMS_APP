@@ -21,6 +21,11 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { personValue, splitPerson } from '@/lib/assignee';
+import {
+  MoveDueDateButton,
+  MoveDueDateDialog,
+} from '@/components/ui/move-due-date';
+import { movedNote } from '@/lib/moved-note';
 import { cn } from '@/lib/cn';
 import { formatDate, formatPercent } from '@/lib/format';
 import { holderLabel, holderName, PROJECT_STATUS, TASK_STATUS } from './labels';
@@ -370,6 +375,8 @@ function TaskRow({
   const update = useApiMutation('updateProjectTask', { onSuccess: apply });
   const holder = holderLabel(task.assignee, task.invitee);
   const status = TASK_STATUS[task.status];
+  const [moving, setMoving] = useState(false);
+  const moved = movedNote(task);
   return (
     <li className="flex flex-col gap-1 px-5 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -396,6 +403,7 @@ function TaskRow({
                 {task.overdue && ' · overdue'}
               </span>
             )}
+            {moved && ` · ${moved}`}
             {task.notes && ` · ${task.notes}`}
           </p>
         </div>
@@ -423,6 +431,12 @@ function TaskRow({
             <Badge tone={status.tone}>{status.label}</Badge>
           )}
           {task.can.edit && (
+            <MoveDueDateButton
+              title={task.title}
+              onClick={() => setMoving(true)}
+            />
+          )}
+          {task.can.edit && (
             <Button
               variant="ghost"
               size="icon"
@@ -434,10 +448,25 @@ function TaskRow({
           )}
         </div>
       </div>
-      {update.error && (
+      {update.error && !moving && (
         <p role="alert" className="text-xs text-danger">
           {errorMessage(update.error)}
         </p>
+      )}
+      {moving && (
+        <MoveDueDateDialog
+          title={task.title}
+          dueDate={task.dueDate}
+          pending={update.isPending}
+          error={update.error}
+          onClose={() => setMoving(false)}
+          onSave={(body) =>
+            update.mutate(
+              { params: { id: task.id }, body },
+              { onSuccess: () => setMoving(false) },
+            )
+          }
+        />
       )}
     </li>
   );

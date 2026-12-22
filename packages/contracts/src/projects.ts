@@ -119,6 +119,8 @@ export const updateProjectTaskSchema = z
     assigneeInvitationId: z.uuid().nullable(),
     startDate: isoDate.nullable(),
     dueDate: isoDate.nullable(),
+    /** Why the due date moved, kept in the audit log (slice 48c). */
+    dueDateReason: z.string().trim().max(300).optional(),
     isMilestone: z.boolean(),
     status: z.enum(TaskStatus),
   })
@@ -213,6 +215,9 @@ export const projectTaskViewSchema = z.object({
   invitee: inviteeRefSchema.nullable(),
   startDate: isoDate.nullable(),
   dueDate: isoDate.nullable(),
+  /** The due date first set, when it has since moved (slice 48c). */
+  firstDueDate: isoDate.nullable(),
+  dueDateMoves: z.int().min(0),
   isMilestone: z.boolean(),
   status: z.enum(TaskStatus),
   completedAt: isoDateTime.nullable(),

@@ -52,6 +52,7 @@ import type { RequestedWork } from '../invitations/work-request-email.js';
 import { WorkRequestsService } from '../invitations/work-requests.service.js';
 import {
   dueSoonEmail,
+  followUpEmail,
   type ReminderLine,
   type ReminderSection,
   weeklyEmail,
@@ -232,7 +233,248 @@ export class RemindersService implements OnModuleInit {
       organisation.name,
     );
     const nudged = await this.nudgeInvitees();
-    return { sent: result.sent + nudged, skipped: result.skipped };
+    const followed = await this.followUpOverdue(localDate, organisation);
+    return {
+      sent: result.sent + nudged + followed,
+      skipped: result.skipped,
+    };
+  }
+
+  /**
+   * Overdue project tasks and action items (slice 48c): once late by
+   * `overdueLeadDays`, those running the work are told (the part's lead and
+   * the project's owner; the meeting's chair and whoever scheduled it); once
+   * late by `overdueOfficeDays`, the Strategy Office. Each step happens once
+   * per item and due date: moving the date starts it again. Confidential
+   * meetings stop at the first step. Sent whatever people's reminder choice,
+   * as escalations are.
+   */
+  private async followUpOverdue(
+    today: string,
+    organisation: {
+      name: string;
+      overdueLeadDays: number;
+      overdueOfficeDays: number;
+    },
+  ): Promise<number> {
+    const { overdueLeadDays: leadDays, overdueOfficeDays: officeDays } =
+      organisation;
+    if (leadDays === 0 && officeDays === 0) return 0;
+    const before = utcDay(today);
+    const holder = {
+      assignee: { select: { user: { select: { name: true } } } },
+      assigneeInvitation: { select: { name: true, email: true } },
+    } as const;
+    const [tasks, actions] = await Promise.all([
+      this.db.client.projectTask.findMany({
+        where: {
+          status: { not: 'DONE' },
+          dueDate: { lt: before },
+          escalationLevel: { lt: 2 },
+          project: { status: { in: [...RUNNING_PROJECTS] } },
+        },
+        select: {
+          id: true,
+          title: true,
+          dueDate: true,
+          isMilestone: true,
+          escalationLevel: true,
+          assigneeId: true,
+          ...holder,
+          workstream: { select: { leadId: true, name: true } },
+          project: {
+            select: { id: true, code: true, name: true, ownerId: true },
+          },
+        },
+      }),
+      this.db.client.meetingAction.findMany({
+        where: {
+          status: { not: 'DONE' },
+          dueDate: { lt: before },
+          escalationLevel: { lt: 2 },
+          meeting: { status: { not: 'CANCELLED' } },
+        },
+        select: {
+          id: true,
+          title: true,
+          dueDate: true,
+          escalationLevel: true,
+          assigneeId: true,
+          ...holder,
+          meeting: {
+            select: {
+              id: true,
+              title: true,
+              chairId: true,
+              createdById: true,
+              confidential: true,
+            },
+          },
+        },
+      }),
+    ]);
+    const stepFor = (late: number, cap: number) =>
+      Math.min(
+        cap,
+        officeDays > 0 && late >= officeDays
+          ? 2
+          : leadDays > 0 && late >= leadDays
+            ? 1
+            : 0,
+      );
+    const holderName = (row: {
+      assignee: { user: { name: string } } | null;
+      assigneeInvitation: { name: string | null; email: string } | null;
+    }) =>
+      row.assignee?.user.name ??
+      (row.assigneeInvitation
+        ? `${row.assigneeInvitation.name ?? row.assigneeInvitation.email} (invited)`
+        : 'nobody yet');
+
+    interface Step {
+      kind: 'project-task' | 'meeting-action';
+      id: string;
+      from: number;
+      to: number;
+      due: string;
+      leads: string[];
+      line: ReminderLine;
+    }
+    const steps: Step[] = [];
+    for (const t of tasks) {
+      const due = toIsoDate(t.dueDate)!;
+      const late = daysBetween(due, today);
+      const to = stepFor(late, 2);
+      if (to <= t.escalationLevel) continue;
+      steps.push({
+        kind: 'project-task',
+        id: t.id,
+        from: t.escalationLevel,
+        to,
+        due,
+        leads: [t.workstream.leadId, t.project.ownerId].filter(
+          (m): m is string => m !== null && m !== t.assigneeId,
+        ),
+        line: {
+          label: `${t.isMilestone ? 'Key milestone' : 'Project task'}: ${t.title}`,
+          context: `${t.project.code} · ${t.project.name} · ${t.workstream.name} · held by ${holderName(t)}`,
+          detail: overdueWords(late),
+          url: `${this.appUrl}/projects/${t.project.id}`,
+        },
+      });
+    }
+    for (const a of actions) {
+      const due = toIsoDate(a.dueDate)!;
+      const late = daysBetween(due, today);
+      const to = stepFor(late, a.meeting.confidential ? 1 : 2);
+      if (to <= a.escalationLevel) continue;
+      steps.push({
+        kind: 'meeting-action',
+        id: a.id,
+        from: a.escalationLevel,
+        to,
+        due,
+        leads: [a.meeting.chairId, a.meeting.createdById].filter(
+          (m) => m !== a.assigneeId,
+        ),
+        line: {
+          label: `Action item: ${a.title}`,
+          context: `From ${a.meeting.title} · held by ${holderName(a)}`,
+          detail: overdueWords(late),
+          url: `${this.appUrl}/meetings/${a.meeting.id}`,
+        },
+      });
+    }
+    if (steps.length === 0) return 0;
+
+    const office =
+      steps.some((s) => s.to === 2) &&
+      (
+        await this.db.client.membership.findMany({
+          where: { status: 'ACTIVE', roles: { has: 'STRATEGY_OFFICE' } },
+          select: { id: true },
+        })
+      ).map((m) => m.id);
+    // Per person: the lines and keys of what they are told.
+    const told = new Map<string, { lead: Step[]; office: Step[] }>();
+    const tell = (personId: string, step: Step, as: 'lead' | 'office') => {
+      const entry = told.get(personId) ?? { lead: [], office: [] };
+      if (![...entry.lead, ...entry.office].includes(step))
+        entry[as].push(step);
+      told.set(personId, entry);
+    };
+    const now = this.clock.now();
+    for (const step of steps) {
+      // Moves only from the level read, so concurrent runs step once.
+      const where = { id: step.id, escalationLevel: step.from };
+      const data = { escalationLevel: step.to, escalatedAt: now };
+      const { count } =
+        step.kind === 'project-task'
+          ? await this.db.client.projectTask.updateMany({ where, data })
+          : await this.db.client.meetingAction.updateMany({ where, data });
+      if (count === 0) continue;
+      if (step.from < 1)
+        for (const id of new Set(step.leads)) tell(id, step, 'lead');
+      if (step.to === 2 && office)
+        for (const id of office) tell(id, step, 'office');
+    }
+
+    const people = await this.db.client.membership.findMany({
+      where: { id: { in: [...told.keys()] }, status: 'ACTIVE' },
+      select: {
+        id: true,
+        roles: true,
+        user: { select: { name: true, email: true } },
+      },
+    });
+    let sent = 0;
+    for (const m of people) {
+      const entry = told.get(m.id)!;
+      const keyOf = (s: Step, level: number) =>
+        `follow-up:${s.kind}:${s.id}:${s.due}:${level}`;
+      const sections: ReminderSection[] = [
+        {
+          title: 'In work you run',
+          lines: entry.lead.slice(0, LINES * 2).map((s) => s.line),
+          total: entry.lead.length,
+        },
+        {
+          title: `Overdue ${officeDays} days or more`,
+          lines: entry.office.slice(0, LINES * 2).map((s) => s.line),
+          total: entry.office.length,
+        },
+      ].filter((s) => s.total > 0);
+      const mail = followUpEmail({
+        organisationName: organisation.name,
+        name: m.user.name,
+        sections,
+        overview: null,
+        button: entry.office.length
+          ? {
+              label: 'Open Oversight',
+              url: `${this.appUrl}/oversight?view=delivery`,
+            }
+          : { label: 'Open My work', url: `${this.appUrl}/my-work` },
+        settingsUrl: `${this.appUrl}/my-work`,
+      });
+      await this.deliver(
+        {
+          membershipId: m.id,
+          email: m.user.email,
+          name: m.user.name,
+          roles: m.roles,
+        },
+        'FOLLOW_UP',
+        mail,
+        `${this.appUrl}/oversight?view=delivery`,
+        [
+          ...entry.lead.map((s) => keyOf(s, 1)),
+          ...entry.office.map((s) => keyOf(s, 2)),
+        ],
+      );
+      sent++;
+    }
+    return sent;
   }
 
   /**
@@ -759,6 +1001,8 @@ export class RemindersService implements OnModuleInit {
       day: o.reminderDay,
       hour: o.reminderHour,
       dueSoonDays: o.dueSoonDays,
+      overdueLeadDays: o.overdueLeadDays,
+      overdueOfficeDays: o.overdueOfficeDays,
       timezone: o.timezone,
       lastDailyOn: toIsoDate(o.remindersDailyOn),
       lastWeeklyOn: toIsoDate(o.remindersWeeklyOn),
@@ -777,6 +1021,8 @@ export class RemindersService implements OnModuleInit {
           reminderDay: true,
           reminderHour: true,
           dueSoonDays: true,
+          overdueLeadDays: true,
+          overdueOfficeDays: true,
         },
       });
       await tx.organisation.update({
@@ -786,6 +1032,8 @@ export class RemindersService implements OnModuleInit {
           reminderDay: input.day,
           reminderHour: input.hour,
           dueSoonDays: input.dueSoonDays,
+          overdueLeadDays: input.overdueLeadDays,
+          overdueOfficeDays: input.overdueOfficeDays,
         },
       });
       await recordAudit(tx, {
@@ -840,6 +1088,8 @@ export class RemindersService implements OnModuleInit {
         reminderDay: true,
         reminderHour: true,
         dueSoonDays: true,
+        overdueLeadDays: true,
+        overdueOfficeDays: true,
         remindersDailyOn: true,
         remindersWeeklyOn: true,
       },

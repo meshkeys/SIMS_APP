@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest';
 import {
   type DeliveryPerson,
   type DeliveryProject,
@@ -59,6 +58,8 @@ describe('overseeDelivery', () => {
               dueDate: '2027-01-10',
               isMilestone: false,
               holder: ada,
+              dueDateMoves: 0,
+              escalationLevel: 0,
             },
           ],
         }),
@@ -72,6 +73,8 @@ describe('overseeDelivery', () => {
               dueDate: '2026-12-12',
               isMilestone: true,
               holder: ada,
+              dueDateMoves: 0,
+              escalationLevel: 0,
             },
             {
               id: id(22),
@@ -81,6 +84,8 @@ describe('overseeDelivery', () => {
               dueDate: '2026-12-20',
               isMilestone: false,
               holder: kemi,
+              dueDateMoves: 0,
+              escalationLevel: 0,
             },
             {
               id: id(23),
@@ -90,6 +95,8 @@ describe('overseeDelivery', () => {
               dueDate: '2026-12-01',
               isMilestone: false,
               holder: kemi,
+              dueDateMoves: 0,
+              escalationLevel: 0,
             },
           ],
         }),
@@ -157,6 +164,8 @@ describe('overseeDelivery', () => {
           dueDate: '2026-12-18',
           meeting: meeting(false),
           holder: kemi,
+          dueDateMoves: 0,
+          escalationLevel: 0,
         },
         {
           id: id(41),
@@ -165,6 +174,8 @@ describe('overseeDelivery', () => {
           dueDate: '2026-12-15',
           meeting: meeting(true),
           holder: kemi,
+          dueDateMoves: 0,
+          escalationLevel: 0,
         },
         {
           id: id(42),
@@ -173,6 +184,8 @@ describe('overseeDelivery', () => {
           dueDate: null,
           meeting: meeting(false),
           holder: null,
+          dueDateMoves: 0,
+          escalationLevel: 0,
         },
       ],
       meetings: { upcoming: 2, withoutMinutes: 1 },

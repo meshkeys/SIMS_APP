@@ -207,3 +207,16 @@ export function dueSoonEmail(
     .join(' ');
   return render(subject, intro, input, 'Each item is reminded once.');
 }
+
+/** Overdue work passed on for follow-up (slice 48c). */
+export function followUpEmail(
+  input: ReminderEmailInput,
+): Omit<MailMessage, 'to'> {
+  const total = input.sections.reduce((sum, s) => sum + s.total, 0);
+  return render(
+    `To follow up in ${input.organisationName}: ${plural(total, 'item')} overdue`,
+    `${total === 1 ? 'This has' : 'These have'} passed the due date. Please follow up with whoever holds ${total === 1 ? 'it' : 'them'}, or move the date if it has changed.`,
+    input,
+    'Each item is passed on once at each step; moving its due date starts again.',
+  );
+}

@@ -17,7 +17,19 @@ import { formatDate } from '@/lib/format';
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
-type Form = Pick<ReminderSettings, 'enabled' | 'day' | 'hour' | 'dueSoonDays'>;
+type Form = Pick<
+  ReminderSettings,
+  | 'enabled'
+  | 'day'
+  | 'hour'
+  | 'dueSoonDays'
+  | 'overdueLeadDays'
+  | 'overdueOfficeDays'
+>;
+
+const LEAD_DAYS = [1, 2, 3, 5, 7, 10, 14];
+const OFFICE_DAYS = [5, 7, 10, 14, 21, 30, 45, 60];
+const after = (d: number) => (d === 1 ? 'After 1 day' : `After ${d} days`);
 
 /** Reminder emails (ADR-043): when they go out, and sending them now. */
 export function ReminderSettingsSection() {
@@ -55,6 +67,8 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
     day: settings.day,
     hour: settings.hour,
     dueSoonDays: settings.dueSoonDays,
+    overdueLeadDays: settings.overdueLeadDays,
+    overdueOfficeDays: settings.overdueOfficeDays,
   });
   const [saved, setSaved] = useState(false);
   const save = useApiMutation('updateReminderSettings', {
@@ -158,6 +172,54 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
                   {Array.from({ length: 14 }, (_, i) => i + 1).map((d) => (
                     <option key={d} value={d}>
                       {d === 1 ? '1 day ahead' : `${d} days ahead`}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </fieldset>
+
+          <fieldset className="grid gap-4 sm:grid-cols-2">
+            <legend className="mb-1 text-sm font-medium text-ink">
+              Overdue project tasks and action items
+            </legend>
+            <Field
+              label="Tell those running the work"
+              hint="The department part’s lead and the project owner, or the meeting’s chair and whoever scheduled it."
+            >
+              {(control) => (
+                <Select
+                  {...control}
+                  value={form.overdueLeadDays}
+                  onChange={(e) =>
+                    set({ overdueLeadDays: Number(e.target.value) })
+                  }
+                >
+                  <option value={0}>Never</option>
+                  {LEAD_DAYS.map((d) => (
+                    <option key={d} value={d}>
+                      {after(d)} overdue
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field
+              label="Tell the Strategy Office"
+              hint="Not for confidential meetings. Moving a due date starts both again."
+            >
+              {(control) => (
+                <Select
+                  {...control}
+                  value={form.overdueOfficeDays}
+                  onChange={(e) =>
+                    set({ overdueOfficeDays: Number(e.target.value) })
+                  }
+                >
+                  <option value={0}>Never</option>
+                  {OFFICE_DAYS.map((d) => (
+                    <option key={d} value={d}>
+                      {after(d)} overdue
                     </option>
                   ))}
                 </Select>

@@ -11,6 +11,7 @@ import { uuidv7 } from '../../common/ids/uuidv7.js';
 import { canSeeInitiative } from '../../domain/access/initiative-visibility.js';
 import { findDependencyCycle } from '../../domain/delivery/dependencies.js';
 import { canChangeMilestonePlan } from '../../domain/delivery/permissions.js';
+import { dueDateMove, movedDate } from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
   TenantContext,
@@ -346,13 +347,15 @@ export class WorkItemsService {
         input.assigneeInvitationId !== task.assigneeInvitationId;
 
       const now = this.clock.now();
+      const { dueDateReason, ...changes } = input;
       await tx.task.update({
         where: { id: taskId },
         data: {
-          ...input,
+          ...changes,
           ...(input.assigneeId ? { assigneeInvitationId: null } : {}),
           ...(input.assigneeInvitationId ? { assigneeId: null } : {}),
           dueDate: toDate(input.dueDate),
+          ...dueDateMove(task, toDate(input.dueDate), { followUp: false }),
           ...(input.status
             ? {
                 completedAt:
@@ -365,11 +368,13 @@ export class WorkItemsService {
         action:
           input.status === 'DONE' && task.status !== 'DONE'
             ? 'TASK_COMPLETED'
-            : 'TASK_UPDATED',
+            : dueDateReason !== undefined || movedDate(task.dueDate, input)
+              ? 'TASK_DUE_DATE_MOVED'
+              : 'TASK_UPDATED',
         entityType: 'Task',
         entityId: taskId,
         before: Object.fromEntries(
-          Object.keys(input).map((key) => [
+          Object.keys(changes).map((key) => [
             key,
             (task as Record<string, unknown>)[key],
           ]),

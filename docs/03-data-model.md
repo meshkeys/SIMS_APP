@@ -83,4 +83,5 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_project_creators` | `Organisation.projectCreatorRoles`: roles allowed to create projects (ADR-047) |
 | `…_meetings` | `Meeting` (optional `projectId`), `MeetingAttendee` and `MeetingAction` with row-level security; checks on meeting times and on an action item having one holder (ADR-049) |
 | `…_meeting_confidential` | `Meeting.confidential`: kept out of the Strategy Office's register reading (ADR-049) |
+| `…_due_date_moves_and_follow_up` | `firstDueDate` and `dueDateMoves` on `Task`, `ProjectTask` and `MeetingAction`; `escalationLevel` and `escalatedAt` on the last two; `Organisation.overdueLeadDays` (default 3) and `overdueOfficeDays` (default 10), checked 0–60 and 0–120 (ADR-051) |
 | `…_project_budget_resources` | `ProjectBudgetLine` and `ProjectResource` with row-level security; checks on amounts, quantity and decision dates (ADR-048) |

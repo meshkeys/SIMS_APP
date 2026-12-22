@@ -28,6 +28,7 @@ import type {
   DependencyStatus,
   Severity,
 } from '../../generated/prisma/enums.js';
+import { firstDueDateOf } from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
@@ -349,6 +350,8 @@ export class InitiativesService {
             assignee: toPersonRef(task.assignee),
             invitee: toInviteeRef(task.assigneeInvitation),
             dueDate: toIsoDate(task.dueDate),
+            firstDueDate: toIsoDate(firstDueDateOf(task)),
+            dueDateMoves: task.dueDateMoves,
             completedAt: task.completedAt?.toISOString() ?? null,
           })),
         };
