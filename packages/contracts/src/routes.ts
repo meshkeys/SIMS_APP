@@ -1,3 +1,4 @@
+import { setResponseSchema } from './responses.js';
 import { z } from 'zod';
 import {
   emailVerificationResultSchema,
@@ -1030,6 +1031,54 @@ export const API_ROUTES = {
     body: updateTaskSchema,
     status: 200,
     response: initiativeDetailSchema,
+  }),
+  setTaskResponse: route({
+    method: 'put',
+    path: '/tasks/{id}/response',
+    tag: TAGS.work,
+    summary: 'Write or clear the latest response on a task',
+    description:
+      'Replaces the task’s latest response (the earlier one stays in the audit log). Its holder and those working on the initiative may write it.',
+    access: 'member',
+    body: setResponseSchema,
+    status: 200,
+    response: initiativeDetailSchema,
+  }),
+  setInitiativeResponse: route({
+    method: 'put',
+    path: '/initiatives/{id}/response',
+    tag: TAGS.work,
+    summary: 'Write or clear the latest response on an initiative',
+    description:
+      'Replaces the initiative’s latest response. Its owner, sponsor and the Strategy Office may write it.',
+    access: 'member',
+    body: setResponseSchema,
+    status: 200,
+    response: initiativeDetailSchema,
+  }),
+  setProjectTaskResponse: route({
+    method: 'put',
+    path: '/project-tasks/{id}/response',
+    tag: TAGS.projects,
+    summary: 'Write or clear the latest response on a project task',
+    description:
+      'Its holder, its part’s lead, the project’s owner and the Strategy Office may write it.',
+    access: 'member',
+    body: setResponseSchema,
+    status: 200,
+    response: projectDetailSchema,
+  }),
+  setMeetingActionResponse: route({
+    method: 'put',
+    path: '/meeting-actions/{id}/response',
+    tag: TAGS.meetings,
+    summary: 'Write or clear the latest response on an action item',
+    description:
+      'Its holder, the meeting’s chair and whoever scheduled it may write it.',
+    access: 'member',
+    body: setResponseSchema,
+    status: 200,
+    response: meetingDetailSchema,
   }),
   deleteTask: route({
     method: 'delete',

@@ -75,6 +75,34 @@ labelled form fields with errors linked by `aria-describedby` and announced; vis
 focus everywhere; reduced-motion respected; every page sets the browser tab title. Screen
 tests run axe-core and fail on any WCAG 2.1 A/AA violation.
 
+### Error messages
+
+Every error says what to fix and where (ADR-052):
+
+- **Validation wording** is plain English for every schema, on the server and in forms
+  alike (`packages/contracts/src/zod-messages.ts`): "This is required", "Use at least 2
+  characters", "Choose one from the list", "Enter a date, like 31/12/2026". A schema's own
+  message (such as "The meeting must end after it starts") always wins.
+- **Every error box names the fields** the server refused, as people know them
+  (`errorMessage` in `lib/api/errors.ts`): "End time: The meeting must end after it
+  starts." for one, or "Please check:" and one line per field for several. Field names
+  come from a short list (`endTime` → End time, `assigneeId` → Given to, `jobTitle` →
+  Designation) or are spelled out from the name; list items say which ("Attendees (item
+  2)"). Server faults and lost connections keep their own plain messages.
+- **Forms check first and mark the field.** The schedule-meeting dialog checks the name,
+  the date and that the meeting ends after it starts before sending; the field turns red
+  with the reason under it ("Choose a time after the start (8:30 AM)") and the box at the
+  top says "Please fix the field marked below." `fieldError(error, path)` puts the
+  server's message for a field under that field too.
+
+### Latest response
+
+Beneath each plan task, project task and action item, and at the top of an initiative's
+overview, a **Latest response** box shows where the work stands in its holder's words, with
+who wrote it and when (chapter 13.11, ADR-053). Whoever may respond sees **Add a response**
+or **Update**. Each response replaces the last one. **Clear it** removes it. The holder can
+also respond from My work.
+
 ## 18.6 Commands
 
 | Command | Does |

@@ -33,11 +33,13 @@ import {
   notYourInitiative,
   toDate,
 } from './write-access.js';
+import { responseData } from './response-data.js';
 import type {
   CreateDependencyInput,
   CreateMilestoneInput,
   CreateTaskInput,
   InitiativeDetail,
+  SetResponseInput,
   UpdateDependencyInput,
   UpdateMilestoneInput,
   UpdateTaskInput,
@@ -315,6 +317,72 @@ export class WorkItemsService {
    * The initiative's owner, sponsor and the Strategy Office manage tasks;
    * the person a task is assigned to may update its status.
    */
+  /**
+   * The task's latest response (slice 49a): its holder or anyone working on
+   * the initiative replaces it; the audit log keeps the one before.
+   */
+  async setTaskResponse(
+    caller: AuthContext,
+    taskId: string,
+    input: SetResponseInput,
+  ): Promise<InitiativeDetail> {
+    const initiativeId = await this.db.transaction(async (tx) => {
+      const task = await tx.task.findUnique({
+        where: { id: taskId },
+        include: { milestone: { select: { initiativeId: true } } },
+      });
+      if (!task) throw notFound('TASK');
+      const { initiative, relation } = await loadForWrite(
+        tx,
+        caller,
+        task.milestone.initiativeId,
+        { requireRelation: false },
+      );
+      if (relation === 'NONE' && task.assigneeId !== caller.membershipId)
+        throw notYourInitiative();
+      await tx.task.update({
+        where: { id: taskId },
+        data: responseData(caller, input, this.clock.now()),
+      });
+      await recordAudit(tx, {
+        action: 'TASK_RESPONSE_WRITTEN',
+        entityType: 'Task',
+        entityId: taskId,
+        before: { response: task.response },
+        after: { response: input.response },
+      });
+      return initiative.id;
+    });
+    return this.initiatives.detail(caller, initiativeId);
+  }
+
+  /** The initiative's latest response: its owner, sponsor or the Strategy Office. */
+  async setInitiativeResponse(
+    caller: AuthContext,
+    initiativeId: string,
+    input: SetResponseInput,
+  ): Promise<InitiativeDetail> {
+    await this.db.transaction(async (tx) => {
+      await loadForWrite(tx, caller, initiativeId);
+      const before = await tx.initiative.findUniqueOrThrow({
+        where: { id: initiativeId },
+        select: { response: true },
+      });
+      await tx.initiative.update({
+        where: { id: initiativeId },
+        data: responseData(caller, input, this.clock.now()),
+      });
+      await recordAudit(tx, {
+        action: 'INITIATIVE_RESPONSE_WRITTEN',
+        entityType: 'Initiative',
+        entityId: initiativeId,
+        before,
+        after: { response: input.response },
+      });
+    });
+    return this.initiatives.detail(caller, initiativeId);
+  }
+
   async updateTask(
     caller: AuthContext,
     taskId: string,

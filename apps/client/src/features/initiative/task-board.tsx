@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, Input, Select } from '@/components/ui/form';
 import { PeoplePicker } from '@/components/ui/people-picker';
+import { ResponseNote } from '@/components/ui/response-note';
 import { inviteeNote, inviteeValue, splitPerson } from '@/lib/assignee';
 import { EmptyState } from '@/components/ui/states';
 import {
@@ -141,6 +142,7 @@ function TaskRow({
   const apply = useApplyDetail(initiative.id);
   const update = useApiMutation('updateTask', { onSuccess: apply });
   const remove = useApiMutation('deleteTask', { onSuccess: apply });
+  const respond = useApiMutation('setTaskResponse', { onSuccess: apply });
   const [moving, setMoving] = useState(false);
   const error = moving ? remove.error : (update.error ?? remove.error);
   const moved = movedNote(task);
@@ -213,6 +215,19 @@ function TaskRow({
           {errorMessage(error)}
         </p>
       )}
+      <ResponseNote
+        title={task.title}
+        response={task.response}
+        canRespond={task.canRespond}
+        pending={respond.isPending}
+        error={respond.error}
+        onSave={(response, done) =>
+          respond.mutate(
+            { params: { id: task.id }, body: { response } },
+            { onSuccess: done },
+          )
+        }
+      />
       {moving && (
         <MoveDueDateDialog
           title={task.title}

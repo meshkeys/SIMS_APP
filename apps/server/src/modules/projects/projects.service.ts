@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { SetResponseInput } from '@sims/contracts';
 import {
   ALWAYS_PROJECT_CREATORS,
   type CreateProjectInput,
@@ -55,6 +56,7 @@ import {
 } from '../../infrastructure/database/index.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { AuthContext } from '../auth/index.js';
+import { responseData } from '../delivery/response-data.js';
 import { invalidField, toDate } from '../delivery/write-access.js';
 import { WorkRequestsService } from '../invitations/work-requests.service.js';
 import {
@@ -64,6 +66,7 @@ import {
   personSelect,
   toInviteeRef,
   toPersonRef,
+  toLatestResponse,
 } from '../people/person.js';
 
 const projectNotFound = () =>
@@ -96,7 +99,11 @@ const projectInclude = {
           { dueDate: { sort: 'asc', nulls: 'last' } },
           { id: 'asc' },
         ],
-        include: { assignee: personSelect, assigneeInvitation: inviteeSelect },
+        include: {
+          assignee: personSelect,
+          assigneeInvitation: inviteeSelect,
+          respondedBy: personSelect,
+        },
       },
     },
   },
@@ -334,6 +341,7 @@ export class ProjectsService {
             status: t.status,
             completedAt: t.completedAt?.toISOString() ?? null,
             overdue: isOverdue(facts[index]!, today),
+            response: toLatestResponse(t),
             can: {
               edit: manageTasks,
               status: canChangeTaskStatus(caller, project, w, t),
@@ -831,6 +839,36 @@ export class ProjectsService {
       return project.id;
     });
     if (requested) await this.requestTask(caller, id);
+    return this.detail(caller, projectId);
+  }
+
+  /** A project task's latest response: whoever can change its status (slice 49a). */
+  async setTaskResponse(
+    caller: AuthContext,
+    id: string,
+    input: SetResponseInput,
+  ): Promise<ProjectDetail> {
+    const projectId = await this.db.transaction(async (tx) => {
+      const task = await this.findTask(tx, id);
+      const { project } = await this.loadForWrite(tx, caller, task.projectId);
+      const workstream = this.workstreamIn(project, task.workstreamId);
+      if (!canChangeTaskStatus(caller, project, workstream, task))
+        throw notAllowed(
+          'Only the person it is given to, its workstream lead, the project’s owner and the Strategy Office can respond on this task.',
+        );
+      await tx.projectTask.update({
+        where: { id },
+        data: responseData(caller, input, this.clock.now()),
+      });
+      await recordAudit(tx, {
+        action: 'PROJECT_TASK_RESPONSE_WRITTEN',
+        entityType: 'ProjectTask',
+        entityId: id,
+        before: { response: task.response },
+        after: { response: input.response },
+      });
+      return project.id;
+    });
     return this.detail(caller, projectId);
   }
 

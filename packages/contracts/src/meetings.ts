@@ -9,6 +9,7 @@ import {
 import { documentViewSchema } from './documents.js';
 import { MeetingStatus, TaskStatus } from './enums.js';
 import { IMPORT_ROW_STATUSES } from './plan-import.js';
+import { latestResponseSchema } from './responses.js';
 
 // ---------------------------------------------------------------------------
 // Meetings (ADR-049): anyone in SIMS calls one (a committee, a project review,
@@ -188,6 +189,8 @@ export const meetingActionViewSchema = z.object({
   status: z.enum(TaskStatus),
   completedAt: isoDateTime.nullable(),
   overdue: z.boolean(),
+  /** The latest response; written by whoever can change its status (slice 49a). */
+  response: latestResponseSchema.nullable(),
   can: z.object({
     /** Change or remove it (whoever runs the meeting). */
     edit: z.boolean(),

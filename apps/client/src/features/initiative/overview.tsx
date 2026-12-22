@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Meter } from '@/components/ui/meter';
+import { ResponseNote } from '@/components/ui/response-note';
 import { EmptyState } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
 import {
@@ -16,7 +17,47 @@ import {
   SEVERITY_DISPLAY,
   TRAJECTORY_DISPLAY,
 } from '@/lib/health';
+import { useApiMutation } from '@/lib/api/query';
 import { ProgressChart } from './progress-chart';
+import { useApplyDetail } from './use-apply-detail';
+
+/**
+ * Where the initiative stands, in its owner's words: one note, replaced by
+ * the next (slice 49a). Earlier ones stay in the audit log.
+ */
+export function InitiativeResponseCard({
+  initiative,
+}: {
+  initiative: InitiativeDetail;
+}) {
+  const apply = useApplyDetail(initiative.id);
+  const save = useApiMutation('setInitiativeResponse', { onSuccess: apply });
+  if (!initiative.response && !initiative.can.respond) return null;
+  return (
+    <Card aria-labelledby="initiative-response">
+      <CardHeader
+        titleId="initiative-response"
+        title="Latest response"
+        description="Where it stands now, from those running it. Each update replaces the last."
+      />
+      <CardBody className="pt-0">
+        <ResponseNote
+          title={initiative.title}
+          response={initiative.response}
+          canRespond={initiative.can.respond}
+          pending={save.isPending}
+          error={save.error}
+          onSave={(response, done) =>
+            save.mutate(
+              { params: { id: initiative.id }, body: { response } },
+              { onSuccess: done },
+            )
+          }
+        />
+      </CardBody>
+    </Card>
+  );
+}
 
 /** Execution against plan: verified progress, with the planned mark. */
 export function ExecutionCard({

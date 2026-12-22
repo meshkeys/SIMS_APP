@@ -35,6 +35,7 @@ import type { AuthContext } from '../auth/index.js';
 import {
   inviteeSelect,
   personSelect,
+  toLatestResponse,
   toInviteeRef,
   toPersonRef,
 } from '../people/person.js';
@@ -85,6 +86,7 @@ export class InitiativesService {
         benefitsOwner: personSelect,
         overrideBy: personSelect,
         reviewedBy: personSelect,
+        respondedBy: personSelect,
         department: { select: { id: true, name: true } },
         objectiveLinks: {
           orderBy: [{ isPrimary: 'desc' }, { contributionWeight: 'desc' }],
@@ -102,6 +104,7 @@ export class InitiativesService {
             tasks: {
               orderBy: [{ dueDate: 'asc' }, { createdAt: 'asc' }],
               include: {
+                respondedBy: personSelect,
                 assignee: personSelect,
                 assigneeInvitation: inviteeSelect,
               },
@@ -245,10 +248,12 @@ export class InitiativesService {
       changeObjectives: relation === 'OFFICE',
       planMilestones: canChangeMilestonePlan(relation, initiative.status),
       manageWork: canWorkOnInitiative(relation),
+      respond: relation !== 'NONE',
     };
 
     return {
       can,
+      response: toLatestResponse(initiative),
       id: initiative.id,
       code: initiative.code,
       title: initiative.title,
@@ -353,6 +358,8 @@ export class InitiativesService {
             firstDueDate: toIsoDate(firstDueDateOf(task)),
             dueDateMoves: task.dueDateMoves,
             completedAt: task.completedAt?.toISOString() ?? null,
+            response: toLatestResponse(task),
+            canRespond: can.respond || task.assigneeId === viewer.membershipId,
           })),
         };
       }),

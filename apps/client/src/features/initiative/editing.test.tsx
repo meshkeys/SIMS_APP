@@ -24,6 +24,7 @@ const OWNER: InitiativeDetail['can'] = {
   changeObjectives: false,
   planMilestones: false,
   manageWork: true,
+  respond: false,
 };
 
 /** The Strategy Office on an approved initiative: the plan is still open. */
@@ -322,6 +323,7 @@ describe('Editing an initiative', () => {
           changeObjectives: false,
           planMilestones: false,
           manageWork: false,
+          respond: false,
         },
       },
       `/initiatives/${DIG_004_ID}?tab=milestones`,

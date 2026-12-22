@@ -15,6 +15,7 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
+import { setResponseSchema, type SetResponseInput } from '@sims/contracts';
 import {
   type AddMeetingActionInput,
   addMeetingActionSchema,
@@ -168,6 +169,15 @@ export class MeetingsController {
     input: UpdateMeetingActionInput,
   ): Promise<MeetingDetail> {
     return this.meetings.updateAction(caller, actionId, input);
+  }
+
+  @Put('meeting-actions/:id/response')
+  setActionResponse(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) actionId: string,
+    @Body(new ZodValidationPipe(setResponseSchema)) input: SetResponseInput,
+  ): Promise<MeetingDetail> {
+    return this.meetings.setActionResponse(caller, actionId, input);
   }
 
   @Delete('meeting-actions/:id')

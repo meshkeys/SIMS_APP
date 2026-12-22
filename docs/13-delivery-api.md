@@ -23,6 +23,8 @@ detail**, proposing and changing initiatives, health recalculation and status ov
 | `PATCH` / `DELETE /api/v1/milestones/:id` | see 13.8 | Change or remove a milestone |
 | `POST /api/v1/milestones/:id/tasks` | Office, sponsor, owner | Add a task (to a member, or to someone invited: 13.10) |
 | `PATCH` / `DELETE /api/v1/tasks/:id` | Office, sponsor, owner; assignee (status only) | Change or remove a task |
+| `PUT /api/v1/tasks/:id/response` | its holder; Office, sponsor, owner | Write the task's latest response (13.11) |
+| `PUT /api/v1/initiatives/:id/response` | Office, sponsor, owner | Write the initiative's latest response (13.11) |
 | `POST /api/v1/initiatives/:id/dependencies` | Office, sponsor, owner | Record what it waits on |
 | `PATCH` / `DELETE /api/v1/dependencies/:id` | Office, sponsor, owner | Change or remove a dependency |
 
@@ -193,6 +195,8 @@ Review replaces approval. Every initiative carries `reviewedAt` and `reviewedBy`
 | Baseline (dates, budget) and milestone plan (add/remove, weights, baseline dates, critical) | before activation | before activation | before activation | — |
 | Milestone titles, forecasts, order; tasks; dependencies | ✓ | ✓ | ✓ | — |
 | Task status | ✓ | ✓ | ✓ | the assignee |
+| Latest response on a task | ✓ | ✓ | ✓ | the assignee |
+| Latest response on the initiative | ✓ | ✓ | ✓ | — |
 
 - Not accountable → `403 NOT_ACCOUNTABLE`; a field above your level →
   `403 FIELDS_NOT_PERMITTED` listing the fields; a locked baseline →
@@ -232,3 +236,23 @@ yet** (ADR-040):
   A bulk set-up (12.8) sends each invitee one email listing all the work given to them.
 - Joining hands the work over; re-inviting moves it to the new invitation; revoking frees
   it (chapter 5.6).
+
+## 13.11 Latest response
+
+A status says how far along something is; the **latest response** says where it stands in
+its holder's words: what is done, what is blocking it, what happens next (ADR-053). Plan
+tasks, project tasks (chapter 26), meeting action items (chapter 27) and initiatives each
+carry one.
+
+- `PUT …/response` with `{ "response": "…" }` (up to 2,000 characters, trimmed). An empty
+  string or `null` clears it.
+- There is one note at a time: each response replaces the last. Views carry `response`
+  as `{ text, at, by }` (or `null`), with who wrote it and when.
+- Each write is audited with the text before and after (`TASK_RESPONSE_WRITTEN`,
+  `INITIATIVE_RESPONSE_WRITTEN`, `PROJECT_TASK_RESPONSE_WRITTEN`,
+  `MEETING_ACTION_RESPONSE_WRITTEN`), so earlier responses are never lost.
+- On a plan task the holder may respond even though they cannot edit the task. The task
+  view's `canRespond` says whether the caller may, and the detail's `can.respond` covers
+  the initiative itself.
+- `GET /me/work` carries the response on each task, project task and action item. Its
+  holder writes it there or on the item's page.

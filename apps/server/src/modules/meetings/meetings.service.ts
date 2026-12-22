@@ -8,6 +8,7 @@ import {
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
+import type { SetResponseInput } from '@sims/contracts';
 import type {
   AddMeetingActionInput,
   CreateMeetingInput,
@@ -56,6 +57,7 @@ import {
 } from '../../infrastructure/storage/index.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { AuthContext } from '../auth/index.js';
+import { responseData } from '../delivery/response-data.js';
 import { invalidField, toDate } from '../delivery/write-access.js';
 import {
   canDeleteDocument,
@@ -74,6 +76,7 @@ import {
   personSelect,
   toInviteeRef,
   toPersonRef,
+  toLatestResponse,
 } from '../people/person.js';
 
 const MB = 1_048_576;
@@ -120,7 +123,11 @@ const meetingInclude = {
   },
   actions: {
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-    include: { assignee: personSelect, assigneeInvitation: inviteeSelect },
+    include: {
+      assignee: personSelect,
+      assigneeInvitation: inviteeSelect,
+      respondedBy: personSelect,
+    },
   },
 } satisfies Prisma.MeetingInclude;
 type LoadedMeeting = Prisma.MeetingGetPayload<{
@@ -564,6 +571,38 @@ export class MeetingsService {
     return this.detail(caller, meeting.id);
   }
 
+  /** An action item's latest response: whoever can change its status (slice 49a). */
+  async setActionResponse(
+    caller: AuthContext,
+    actionId: string,
+    input: SetResponseInput,
+  ): Promise<MeetingDetail> {
+    const meetingId = await this.db.transaction(async (tx) => {
+      const { meeting, action } = await this.visibleAction(
+        tx,
+        caller,
+        actionId,
+      );
+      if (!canChangeActionStatus(caller, meeting, action))
+        throw notAllowed(
+          'Only whoever it is given to, the meeting’s chair and whoever scheduled it can respond on it.',
+        );
+      await tx.meetingAction.update({
+        where: { id: actionId },
+        data: responseData(caller, input, this.clock.now()),
+      });
+      await recordAudit(tx, {
+        action: 'MEETING_ACTION_RESPONSE_WRITTEN',
+        entityType: MEETING_ENTITY,
+        entityId: meeting.id,
+        before: { actionId, response: action.response },
+        after: { actionId, response: input.response },
+      });
+      return meeting.id;
+    });
+    return this.detail(caller, meetingId);
+  }
+
   async removeAction(
     caller: AuthContext,
     actionId: string,
@@ -769,6 +808,7 @@ export class MeetingsService {
           status: a.status,
           completedAt: a.completedAt?.toISOString() ?? null,
           overdue: a.status !== 'DONE' && dueDate !== null && dueDate < today,
+          response: toLatestResponse(a),
           can: {
             edit: runs,
             status: canChangeActionStatus(caller, meeting, a),

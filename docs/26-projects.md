@@ -58,6 +58,7 @@ Worked out from the tasks every time a project is read, never stored:
 | `PATCH` / `DELETE /api/v1/workstreams/{id}` | owner, Strategy Office | Rename, change lead; remove only when empty (`409 WORKSTREAM_NOT_EMPTY`) |
 | `POST /api/v1/projects/{id}/tasks` | owner, Strategy Office, the workstream's lead | Add a task: `workstreamId`, title, assignee, start, due, `isMilestone`, notes |
 | `PATCH` / `DELETE /api/v1/project-tasks/{id}` | as above; the assignee for `status` only | Edit, move to another workstream, complete, remove |
+| `PUT /api/v1/project-tasks/{id}/response` | whoever may change its status | Write the task's latest response; empty clears it (chapter 13.11) |
 | `GET /api/v1/projects/{id}/import/template` | owner, Strategy Office | The one-sheet Excel template, the project's workstreams filled in |
 | `POST /api/v1/projects/{id}/import/preview` | owner, Strategy Office | Check a filled-in sheet; changes nothing |
 | `POST /api/v1/projects/{id}/import` | owner, Strategy Office | Add every row at once, or nothing (`422 IMPORT_HAS_ERRORS`) |
@@ -65,7 +66,7 @@ Worked out from the tasks every time a project is read, never stored:
 `GET /me/work` lists the caller's open **project tasks** and the **projects they own**. Every
 change is audited (`PROJECT_CREATED`, `PROJECT_UPDATED`, `PROJECT_STATUS_CHANGED`,
 `PROJECT_DELETED`, `WORKSTREAM_ADDED`/`CHANGED`/`REMOVED`, `PROJECT_TASK_ADDED`/`UPDATED`/
-`COMPLETED`/`REMOVED`, `PROJECT_IMPORTED`).
+`COMPLETED`/`REMOVED`, `PROJECT_TASK_RESPONSE_WRITTEN`, `PROJECT_IMPORTED`).
 
 ## 26.4 Bulk upload from one sheet
 

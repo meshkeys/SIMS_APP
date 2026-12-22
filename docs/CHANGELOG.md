@@ -2,6 +2,26 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — A latest response on tasks, action items and initiatives (slice 49a)
+
+- Plan tasks, project tasks, meeting action items and initiatives each have a **Latest
+  response** box. Their holder, or whoever runs them, writes where things stand. Each
+  response shows who wrote it and when, and replaces the one before.
+- A plan task's assignee may respond without being able to edit the task. Responses can
+  also be written from My work.
+- Earlier responses are kept in the audit log.
+- Migration `…_latest_response` (ADR-053).
+
+## 2026-12-22 — Error messages that say what to fix (slice 48d)
+
+- Every error box now names the fields to fix and why, for example "End time: The meeting
+  must end after it starts.", or a list under "Please check:" when there are several.
+- Validation messages are plain English everywhere ("This is required", "Use at least 2
+  characters", "Choose one from the list"), on the server and in forms.
+- Scheduling a meeting checks the name, date and times before sending, and marks the
+  field to fix with the reason under it.
+- ADR-052. No schema change.
+
 ## 2026-12-22 — Overdue follow-up and moving due dates (slice 48c)
 
 - Overdue project tasks and meeting action items are passed on by email: after 3 days to

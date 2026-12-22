@@ -6,8 +6,10 @@ import {
   HttpStatus,
   Param,
   Patch,
+  Put,
   Post,
 } from '@nestjs/common';
+import { setResponseSchema, type SetResponseInput } from '@sims/contracts';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { type AuthContext, CurrentAuth } from '../auth/index.js';
 import { WorkItemsService } from './work-items.service.js';
@@ -70,6 +72,24 @@ export class WorkItemsController {
     @Body(new ZodValidationPipe(updateTaskSchema)) input: UpdateTaskInput,
   ): Promise<InitiativeDetail> {
     return this.work.updateTask(caller, taskId, input);
+  }
+
+  @Put('tasks/:id/response')
+  setTaskResponse(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) taskId: string,
+    @Body(new ZodValidationPipe(setResponseSchema)) input: SetResponseInput,
+  ): Promise<InitiativeDetail> {
+    return this.work.setTaskResponse(caller, taskId, input);
+  }
+
+  @Put('initiatives/:id/response')
+  setInitiativeResponse(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) initiativeId: string,
+    @Body(new ZodValidationPipe(setResponseSchema)) input: SetResponseInput,
+  ): Promise<InitiativeDetail> {
+    return this.work.setInitiativeResponse(caller, initiativeId, input);
   }
 
   @Delete('tasks/:id')

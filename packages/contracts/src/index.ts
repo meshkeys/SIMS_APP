@@ -4,6 +4,8 @@
  * and its responses must match them; the web app uses the same schemas for
  * forms and the same types for data.
  */
+// First: plain-English validation messages for every schema below.
+export * from './zod-messages.js';
 export * from './enums.js';
 export * from './common.js';
 export * from './roles.js';
@@ -13,6 +15,7 @@ export * from './invitations.js';
 export * from './people.js';
 export * from './strategy.js';
 export * from './kpis.js';
+export * from './responses.js';
 export * from './delivery.js';
 export * from './reporting.js';
 export * from './governance.js';

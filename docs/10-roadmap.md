@@ -81,6 +81,9 @@ with its tests and documentation.
 | 48a | Reminder emails for project tasks, meeting action items and meetings tomorrow | Done |
 | 48b | Projects and meetings in Oversight, with a department view | Done |
 | 48c | Overdue project tasks and action items passed to those running them, then the Strategy Office; any task's due date moved, with the first date and moves kept | Done |
+| 48d | Error messages that name the field and say what to fix, everywhere | Done |
+| 49a | A latest response, written by the holder, on plan tasks, project tasks, action items and initiatives | Done |
+| 49b | Alerts, in the app and by email, to everyone on a task, action item, project or initiative when it changes | Next |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

@@ -23,6 +23,7 @@ import {
   TaskStatus,
   Trajectory,
 } from './enums.js';
+import { latestResponseSchema } from './responses.js';
 import { healthCountsSchema } from './strategy.js';
 
 const HEALTH_VALUES = Object.values(Health) as [Health, ...Health[]];
@@ -199,6 +200,10 @@ export const milestoneViewSchema = z.object({
       firstDueDate: isoDate.nullable(),
       dueDateMoves: z.int().min(0),
       completedAt: isoDateTime.nullable(),
+      /** The latest response (slice 49a). */
+      response: latestResponseSchema.nullable(),
+      /** Write the response: its holder, and those working on the initiative. */
+      canRespond: z.boolean(),
     }),
   ),
 });
@@ -360,7 +365,11 @@ export const initiativeDetailSchema = z.object({
     planMilestones: z.boolean(),
     /** Tasks, forecasts, milestone titles and dependencies. */
     manageWork: z.boolean(),
+    /** Write its latest response (owner, sponsor, Strategy Office). */
+    respond: z.boolean(),
   }),
+  /** The latest response from its owner, sponsor or the Strategy Office (slice 49a). */
+  response: latestResponseSchema.nullable(),
 });
 export type InitiativeDetail = z.infer<typeof initiativeDetailSchema>;
 
@@ -601,6 +610,8 @@ export const myWorkSchema = z.object({
         code: z.string(),
         title: z.string(),
       }),
+      /** The latest response (slice 49a). */
+      response: latestResponseSchema.nullable(),
     }),
   ),
   /** Initiatives the caller owns that are not closed or cancelled. */
@@ -623,6 +634,8 @@ export const myWorkSchema = z.object({
       isMilestone: z.boolean(),
       workstream: z.string(),
       project: z.object({ id: z.uuid(), code: z.string(), name: z.string() }),
+      /** The latest response (slice 49a). */
+      response: latestResponseSchema.nullable(),
     }),
   ),
   /** Projects the caller owns that are not completed or cancelled. */
@@ -661,6 +674,8 @@ export const myWorkSchema = z.object({
         title: z.string(),
         meetingDate: isoDate,
       }),
+      /** The latest response (slice 49a). */
+      response: latestResponseSchema.nullable(),
     }),
   ),
   /** Whether the caller gets reminder emails (ADR-043). */

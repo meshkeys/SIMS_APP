@@ -113,6 +113,7 @@ const MEETING: MeetingDetail = {
       status: 'TODO',
       completedAt: null,
       overdue: true,
+      response: null,
       can: { edit: true, status: true },
     },
   ],
@@ -401,6 +402,38 @@ describe('Meetings', () => {
         name: 'Delete Year-end party committee?',
       }),
     ).toHaveTextContent('1 action item go with it');
+  });
+
+  it('points at the field to fix before scheduling', async () => {
+    const { user, sent } = renderAt('/meetings');
+    await user.click(
+      await screen.findByRole('button', { name: 'Schedule a meeting' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Schedule a meeting',
+    });
+    await user.type(
+      within(dialog).getByLabelText(/^Meeting name/),
+      'GMC meeting',
+    );
+    await user.type(within(dialog).getByLabelText(/^Date/), '2027-01-05');
+    await user.type(within(dialog).getByLabelText(/^Starts/), '08:30');
+    await user.type(within(dialog).getByLabelText(/^Ends/), '00:04');
+    await user.click(within(dialog).getByRole('button', { name: 'Schedule' }));
+    expect(
+      within(dialog).getByText('Please fix the field marked below.'),
+    ).toBeVisible();
+    const ends = within(dialog).getByLabelText(/^Ends/);
+    expect(ends).toHaveAttribute('aria-invalid', 'true');
+    expect(ends).toHaveAccessibleDescription(
+      /^Choose a time after the start \(0?8:30/,
+    );
+    expect(sent).toEqual([]);
+
+    // Fixing it clears the message.
+    await user.clear(ends);
+    await user.type(ends, '10:00');
+    expect(ends).not.toHaveAttribute('aria-invalid');
   });
 
   it('moves an action item to a new date and shows where it started', async () => {

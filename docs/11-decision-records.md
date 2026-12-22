@@ -1064,3 +1064,39 @@ the date restarts the follow-up. Holders still change only the status.
 serious case is still raised there by hand. Moving a date is easy but visible: reviews
 and Oversight see "moved from …". Organisations tune or turn off each step in
 Administration → Reminder emails.
+
+## ADR-052 — Every error names the field and says what to fix
+
+**Context.** A person scheduling a meeting whose end time was before its start was told
+only "Some fields are missing or invalid." The server already returned each refused
+field and why (RFC 9457 `errors`), but the screens showed only the summary, and zod's
+default wording ("Too small: expected string to have >=2 characters") is not written for
+people.
+
+**Decision.** Plain-English validation messages are set once for every schema in the
+contracts package, so the server and forms share them. The web app's `errorMessage`, used
+by every error box, lists each refused field by the name people see, with its reason.
+Forms check what they can before sending and mark the field, with the reason under it.
+
+**Consequences.** All existing forms improve at once without being rewritten; new forms
+get the same by using `errorMessage`, and `fieldError` to place a message under its field.
+A schema's own message should be written for people ("The meeting must end after it
+starts"), since it is shown as is. Field labels for new request fields can be added to the
+list in `lib/api/errors.ts` when the spelled-out name reads badly.
+
+## ADR-053 — One latest response per item, its history in the audit log
+
+**Context.** Tasks, project tasks, action items and initiatives showed only a status. Most
+work needs the holder to say where it stands: what is done, what is waiting on whom.
+Comment threads were considered and set aside. The Strategy Office wants one current
+answer to read, not a conversation to piece together.
+
+**Decision.** Each item keeps one response, with who wrote it and when. A new response
+replaces the old one, and clearing it removes it. Every write is audited with the text
+before and after. The holder may respond even where they may not edit the item, so a plan
+task's assignee responds as freely as they set its status. On project tasks and action
+items, whoever may change the status may respond.
+
+**Consequences.** Screens and emails show one short, current answer. Earlier responses are
+in the audit log, not on the item. Alerts when an item changes (slice 49b) can name the
+response as the change.

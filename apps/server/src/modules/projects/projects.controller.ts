@@ -14,6 +14,7 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
+import { setResponseSchema, type SetResponseInput } from '@sims/contracts';
 import {
   type CreateProjectInput,
   createProjectSchema,
@@ -159,6 +160,15 @@ export class ProjectsController {
     input: UpdateProjectTaskInput,
   ): Promise<ProjectDetail> {
     return this.projects.updateTask(caller, taskId, input);
+  }
+
+  @Put('project-tasks/:id/response')
+  setTaskResponse(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) taskId: string,
+    @Body(new ZodValidationPipe(setResponseSchema)) input: SetResponseInput,
+  ): Promise<ProjectDetail> {
+    return this.projects.setTaskResponse(caller, taskId, input);
   }
 
   @Delete('project-tasks/:id')

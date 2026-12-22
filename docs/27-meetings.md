@@ -96,6 +96,7 @@ meeting's action items, on project tasks and in attendee lists.
 | `PUT /api/v1/meetings/{id}/attendees` | chair, scheduler | Replace the whole list. Each person has `attended`: true, false or null. |
 | `POST /api/v1/meetings/{id}/actions` | chair, scheduler | Add an action item: title, assignee or invitee, due date, notes |
 | `PATCH /api/v1/meeting-actions/{id}` | chair, scheduler; its holder for `status` only | Change an action item |
+| `PUT /api/v1/meeting-actions/{id}/response` | its holder, chair, scheduler | Write the action item's latest response; empty clears it (chapter 13.11) |
 | `DELETE /api/v1/meeting-actions/{id}` | chair, scheduler | Remove an action item |
 | `POST /api/v1/meetings/{id}/files` | chair, scheduler | Upload minutes (multipart field `file`) |
 | `GET /api/v1/meeting-files/{id}/download` | whoever can read the meeting | Download a file |
@@ -111,7 +112,7 @@ Audit actions:
   `MEETING_RESCHEDULED`, `MEETING_MINUTES_RECORDED`
 - `MEETING_ATTENDEES_SET`
 - `MEETING_ACTION_ADDED`, `MEETING_ACTION_UPDATED`, `MEETING_ACTION_STATUS_CHANGED`,
-  `MEETING_ACTION_REMOVED`
+  `MEETING_ACTION_REMOVED`, `MEETING_ACTION_RESPONSE_WRITTEN`
 - `MEETING_FILE_UPLOADED`, `MEETING_FILE_REMOVED`
 - `MEETING_DELETED`, `MEETINGS_IMPORTED`
 - `MEMBER_DESIGNATION_CHANGED`, when someone changes their own designation

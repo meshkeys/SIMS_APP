@@ -25,6 +25,7 @@ import { INITIATIVE_TABS, type InitiativeTab, STATUS_LABELS } from './labels';
 import {
   ActivityCard,
   ExecutionCard,
+  InitiativeResponseCard,
   ImpactCard,
   MilestonesCard,
   MilestonesTable,
@@ -156,6 +157,7 @@ function Detail({ initiative }: { initiative: InitiativeDetail }) {
                 <ExecutionCard initiative={initiative} />
                 <ImpactCard initiative={initiative} />
               </div>
+              <InitiativeResponseCard initiative={initiative} />
               {initiative.status === 'ACTIVE' && (
                 <WhyThisStatus
                   initiative={initiative}

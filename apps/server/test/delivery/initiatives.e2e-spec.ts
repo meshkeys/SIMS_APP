@@ -354,6 +354,7 @@ describe('Initiatives (e2e)', () => {
         changeObjectives: true,
         planMilestones: false,
         manageWork: true,
+        respond: true,
       });
     });
 
@@ -375,6 +376,7 @@ describe('Initiatives (e2e)', () => {
         changeObjectives: false,
         planMilestones: false,
         manageWork: true,
+        respond: true,
       });
     });
 
@@ -389,6 +391,7 @@ describe('Initiatives (e2e)', () => {
         changeObjectives: false,
         planMilestones: false,
         manageWork: true,
+        respond: true,
       });
     });
 
@@ -403,6 +406,7 @@ describe('Initiatives (e2e)', () => {
         changeObjectives: false,
         planMilestones: false,
         manageWork: false,
+        respond: false,
       });
     });
 

@@ -1,4 +1,4 @@
-import { type MyWork, TaskStatus } from '@sims/contracts';
+import { type LatestResponse, type MyWork, TaskStatus } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Alert } from '@/components/ui/alert';
@@ -7,6 +7,7 @@ import { Select } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
+import { ResponseNote } from '@/components/ui/response-note';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { formatDate } from '@/lib/format';
 import { STATUS_LABELS } from '../initiative/labels';
@@ -228,6 +229,9 @@ function Tasks({ items }: { items: MyWork['tasks'] }) {
                   </option>
                 ))}
               </Select>
+              <div className="basis-full">
+                <TaskResponse item={task} />
+              </div>
             </li>
           ))}
         </ul>
@@ -392,6 +396,9 @@ function ProjectTasks({ items }: { items: MyWork['projectTasks'] }) {
                   </option>
                 ))}
               </Select>
+              <div className="basis-full">
+                <ProjectTaskResponse item={task} />
+              </div>
             </li>
           ))}
         </ul>
@@ -457,10 +464,86 @@ function MeetingActions({ items }: { items: MyWork['meetingActions'] }) {
                   </option>
                 ))}
               </Select>
+              <div className="basis-full">
+                <ActionResponse item={action} />
+              </div>
             </li>
           ))}
         </ul>
       </CardBody>
     </Card>
+  );
+}
+
+type Respondable = {
+  id: string;
+  title: string;
+  response: LatestResponse | null;
+};
+
+/** The latest response on a plan task, written here by its holder (slice 49a). */
+function TaskResponse({ item }: { item: Respondable }) {
+  const queryClient = useQueryClient();
+  const save = useApiMutation('setTaskResponse', {
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  return (
+    <ResponseNote
+      title={item.title}
+      response={item.response}
+      canRespond
+      pending={save.isPending}
+      error={save.error}
+      onSave={(response, done) =>
+        save.mutate(
+          { params: { id: item.id }, body: { response } },
+          { onSuccess: done },
+        )
+      }
+    />
+  );
+}
+
+function ProjectTaskResponse({ item }: { item: Respondable }) {
+  const queryClient = useQueryClient();
+  const save = useApiMutation('setProjectTaskResponse', {
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  return (
+    <ResponseNote
+      title={item.title}
+      response={item.response}
+      canRespond
+      pending={save.isPending}
+      error={save.error}
+      onSave={(response, done) =>
+        save.mutate(
+          { params: { id: item.id }, body: { response } },
+          { onSuccess: done },
+        )
+      }
+    />
+  );
+}
+
+function ActionResponse({ item }: { item: Respondable }) {
+  const queryClient = useQueryClient();
+  const save = useApiMutation('setMeetingActionResponse', {
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  return (
+    <ResponseNote
+      title={item.title}
+      response={item.response}
+      canRespond
+      pending={save.isPending}
+      error={save.error}
+      onSave={(response, done) =>
+        save.mutate(
+          { params: { id: item.id }, body: { response } },
+          { onSuccess: done },
+        )
+      }
+    />
   );
 }

@@ -10,6 +10,7 @@ import type {
   DesignationInput,
 } from '@sims/contracts';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
+import { responseSelect, toLatestResponse } from './person.js';
 import type { AuthContext } from '../auth/index.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
@@ -136,6 +137,7 @@ export class PeopleService {
         },
         select: {
           id: true,
+          ...responseSelect,
           title: true,
           status: true,
           dueDate: true,
@@ -174,6 +176,7 @@ export class PeopleService {
         },
         select: {
           id: true,
+          ...responseSelect,
           title: true,
           status: true,
           dueDate: true,
@@ -227,6 +230,7 @@ export class PeopleService {
         where: { assigneeId: caller.membershipId, status: { not: 'DONE' } },
         select: {
           id: true,
+          ...responseSelect,
           title: true,
           status: true,
           dueDate: true,
@@ -250,6 +254,7 @@ export class PeopleService {
         dueDate: day(task.dueDate),
         milestone: task.milestone.title,
         initiative: task.milestone.initiative,
+        response: toLatestResponse(task),
       })),
       initiatives: initiatives.map((initiative) => ({
         id: initiative.id,
@@ -266,6 +271,7 @@ export class PeopleService {
         isMilestone: task.isMilestone,
         workstream: task.workstream.name,
         project: task.project,
+        response: toLatestResponse(task),
       })),
       projects: projects.map((project) => ({
         id: project.id,
@@ -293,6 +299,7 @@ export class PeopleService {
           title: action.meeting.title,
           meetingDate: day(action.meeting.meetingDate)!,
         },
+        response: toLatestResponse(action),
       })),
       emailReminders: me.emailReminders,
     };

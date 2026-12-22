@@ -70,6 +70,7 @@ const DETAIL: ProjectDetail = {
           status: 'TODO',
           completedAt: null,
           overdue: true,
+          response: null,
           can: { edit: true, status: true },
         },
         {
@@ -91,6 +92,7 @@ const DETAIL: ProjectDetail = {
           status: 'DONE',
           completedAt: '2027-02-01T09:00:00.000Z',
           overdue: false,
+          response: null,
           can: { edit: true, status: true },
         },
       ],

@@ -12,7 +12,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/form';
 import { PeoplePicker } from '@/components/ui/people-picker';
 import { SearchPicker } from '@/components/ui/search-picker';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
-import { errorMessage } from '@/lib/api/errors';
+import { errorMessage, fieldError } from '@/lib/api/errors';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { formatDate, plural } from '@/lib/format';
 import { useDebounced } from '@/lib/use-debounced';
@@ -333,6 +333,12 @@ export function ScheduleMeetingDialog({
     meeting?.confidential ?? false,
   );
   const error = create.error ?? save.error;
+  // Checked here first, so people see what to fix before anything is sent.
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const problem = (field: string) =>
+    problems[field] ?? fieldError(error, field);
+  const fix = (field: string) =>
+    setProblems(({ [field]: _gone, ...rest }) => rest);
   // A meeting's project stays listed even if the caller cannot see it.
   const fixed =
     project ??
@@ -340,6 +346,20 @@ export function ScheduleMeetingDialog({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    const found: Record<string, string> = {};
+    if (title.trim().length < 2)
+      found.title = title.trim()
+        ? 'Use at least 2 characters'
+        : 'Give the meeting a name';
+    if (!meetingDate) found.meetingDate = 'Choose the date';
+    if (startTime && endTime && endTime <= startTime)
+      found.endTime = `Choose a time after the start (${new Date(
+        `1970-01-01T${startTime}:00`,
+      ).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })})`;
+    if (endTime && !startTime)
+      found.startTime = 'Add the start time, or clear the end time';
+    setProblems(found);
+    if (Object.keys(found).length > 0) return;
     const fields = {
       title,
       meetingDate,
@@ -391,53 +411,80 @@ export function ScheduleMeetingDialog({
         onSubmit={submit}
         className="flex flex-col gap-4"
       >
-        {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
+        {Object.keys(problems).length > 0 ? (
+          <Alert tone="danger">
+            {Object.keys(problems).length === 1
+              ? 'Please fix the field marked below.'
+              : `Please fix the ${Object.keys(problems).length} fields marked below.`}
+          </Alert>
+        ) : (
+          error && <Alert tone="danger">{errorMessage(error)}</Alert>
+        )}
         <Field
           label="Meeting name"
           required
           hint="e.g. Year-end party committee, Weekly launch review"
+          error={problem('title')}
         >
           {(c) => (
             <Input
               {...c}
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                fix('title');
+              }}
             />
           )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Date" required>
+          <Field label="Date" required error={problem('meetingDate')}>
             {(c) => (
               <Input
                 {...c}
                 type="date"
                 value={meetingDate}
-                onChange={(e) => setMeetingDate(e.target.value)}
+                onChange={(e) => {
+                  setMeetingDate(e.target.value);
+                  fix('meetingDate');
+                }}
               />
             )}
           </Field>
-          <Field label="Starts">
+          <Field label="Starts" error={problem('startTime')}>
             {(c) => (
               <Input
                 {...c}
                 type="time"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => {
+                  setStartTime(e.target.value);
+                  fix('startTime');
+                  fix('endTime');
+                }}
               />
             )}
           </Field>
-          <Field label="Ends">
+          <Field label="Ends" error={problem('endTime')}>
             {(c) => (
               <Input
                 {...c}
                 type="time"
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
+                onChange={(e) => {
+                  setEndTime(e.target.value);
+                  fix('endTime');
+                  fix('startTime');
+                }}
               />
             )}
           </Field>
         </div>
-        <Field label="Where" hint="A room, an address or a video link">
+        <Field
+          label="Where"
+          hint="A room, an address or a video link"
+          error={problem('location')}
+        >
           {(c) => (
             <Input
               {...c}
@@ -463,7 +510,7 @@ export function ScheduleMeetingDialog({
         {!meeting && (
           <AttendeesField value={attendees} onChange={setAttendees} />
         )}
-        <Field label="Agenda">
+        <Field label="Agenda" error={problem('agenda')}>
           {(c) => (
             <Textarea
               {...c}

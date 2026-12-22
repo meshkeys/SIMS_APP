@@ -18,6 +18,7 @@ const WORK: MyWork = {
       dueDate: '2027-01-29',
       milestone: 'Delivery',
       initiative: { id: id(10), code: 'DIG-002', title: 'Mobile Banking 2.0' },
+      response: null,
     },
   ],
   initiatives: [
@@ -38,6 +39,7 @@ const WORK: MyWork = {
       isMilestone: true,
       workstream: 'Finance',
       project: { id: id(40), code: 'PRJ-001', name: 'Lagos launch' },
+      response: null,
     },
   ],
   projects: [
@@ -80,6 +82,11 @@ const WORK: MyWork = {
         title: 'Year-end party committee',
         meetingDate: '2027-03-22',
       },
+      response: {
+        text: 'Two quotes in; the third is due Friday.',
+        at: '2027-03-24T09:00:00.000Z',
+        by: { membershipId: id(70), name: 'Nkechi Ibe', jobTitle: null },
+      },
     },
   ],
   emailReminders: true,
@@ -103,6 +110,10 @@ function renderMyWork(work: MyWork = WORK) {
       },
       [`PATCH /api/v1/tasks/${id(1)}`]: (init) => {
         sent.push(JSON.parse(String(init.body)));
+        return json(200, {});
+      },
+      [`PUT /api/v1/project-tasks/${id(30)}/response`]: (init) => {
+        sent.push({ response: JSON.parse(String(init.body)) });
         return json(200, {});
       },
       'PUT /api/v1/me/email-preferences': (init) => {
@@ -166,6 +177,34 @@ describe('My work', () => {
     );
     await waitFor(() =>
       expect(sent).toEqual([{ project: { status: 'DONE' } }]),
+    );
+  });
+
+  it('lets them write the latest response on what they hold, and shows the last one', async () => {
+    const { user, sent } = renderMyWork();
+    // The last response on the action item, with who wrote it.
+    expect(
+      await screen.findByText('Two quotes in; the third is due Friday.'),
+    ).toBeVisible();
+    expect(screen.getByText(/Nkechi Ibe/)).toBeVisible();
+
+    const tasks = screen.getByRole('region', { name: 'Your project tasks' });
+    await user.click(
+      within(tasks).getByRole('button', { name: 'Add a response' }),
+    );
+    await user.type(
+      within(tasks).getByRole('textbox', {
+        name: 'Latest response on Open the business bank accounts',
+      }),
+      '  Waiting on the bank to confirm.  ',
+    );
+    await user.click(
+      within(tasks).getByRole('button', { name: 'Save response' }),
+    );
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { response: { response: 'Waiting on the bank to confirm.' } },
+      ]),
     );
   });
 

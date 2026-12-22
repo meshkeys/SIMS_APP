@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { TenantTransactionClient } from '../../infrastructure/database/index.js';
-import type { InviteeRef, PersonRef } from '@sims/contracts';
+import type { InviteeRef, LatestResponse, PersonRef } from '@sims/contracts';
 
 /** Prisma `select` that yields everything `toPersonRef` needs. */
 export const personSelect = {
@@ -138,4 +138,28 @@ export async function assertPendingInvitations(
       errors,
     });
   }
+}
+
+/** Prisma fields that yield everything `toLatestResponse` needs (slice 49a). */
+export const responseSelect = {
+  response: true,
+  respondedAt: true,
+  respondedBy: personSelect,
+} as const;
+
+export function toLatestResponse(row: {
+  response: string | null;
+  respondedAt: Date | null;
+  respondedBy: {
+    id: string;
+    jobTitle: string | null;
+    user: { name: string };
+  } | null;
+}): LatestResponse | null {
+  if (!row.response || !row.respondedAt) return null;
+  return {
+    text: row.response,
+    at: row.respondedAt.toISOString(),
+    by: toPersonRef(row.respondedBy),
+  };
 }

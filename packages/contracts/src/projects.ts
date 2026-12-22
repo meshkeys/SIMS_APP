@@ -8,6 +8,7 @@ import {
 } from './common.js';
 import { Health, ProjectStatus, Role, TaskStatus } from './enums.js';
 import { IMPORT_ROW_STATUSES } from './plan-import.js';
+import { latestResponseSchema } from './responses.js';
 
 // ---------------------------------------------------------------------------
 // Projects (ADR-046): work delivered outside the strategic plan, such as a
@@ -222,6 +223,8 @@ export const projectTaskViewSchema = z.object({
   status: z.enum(TaskStatus),
   completedAt: isoDateTime.nullable(),
   overdue: z.boolean(),
+  /** The latest response; written by whoever can change its status (slice 49a). */
+  response: latestResponseSchema.nullable(),
   can: z.object({
     /** Change anything about it, or remove it. */
     edit: z.boolean(),

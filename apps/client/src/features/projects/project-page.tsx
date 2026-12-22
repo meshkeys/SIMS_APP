@@ -21,6 +21,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { personValue, splitPerson } from '@/lib/assignee';
+import { ResponseNote } from '@/components/ui/response-note';
 import {
   MoveDueDateButton,
   MoveDueDateDialog,
@@ -373,6 +374,9 @@ function TaskRow({
 }) {
   const apply = useApplyProject(projectId);
   const update = useApiMutation('updateProjectTask', { onSuccess: apply });
+  const respond = useApiMutation('setProjectTaskResponse', {
+    onSuccess: apply,
+  });
   const holder = holderLabel(task.assignee, task.invitee);
   const status = TASK_STATUS[task.status];
   const [moving, setMoving] = useState(false);
@@ -453,6 +457,19 @@ function TaskRow({
           {errorMessage(update.error)}
         </p>
       )}
+      <ResponseNote
+        title={task.title}
+        response={task.response}
+        canRespond={task.can.status}
+        pending={respond.isPending}
+        error={respond.error}
+        onSave={(response, done) =>
+          respond.mutate(
+            { params: { id: task.id }, body: { response } },
+            { onSuccess: done },
+          )
+        }
+      />
       {moving && (
         <MoveDueDateDialog
           title={task.title}

@@ -21,6 +21,7 @@ import { download, upload } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/errors';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { splitPerson } from '@/lib/assignee';
+import { ResponseNote } from '@/components/ui/response-note';
 import {
   MoveDueDateButton,
   MoveDueDateDialog,
@@ -422,12 +423,15 @@ function ActionRow({
   const apply = useApplyMeeting(meeting.id);
   const update = useApiMutation('updateMeetingAction', { onSuccess: apply });
   const remove = useApiMutation('deleteMeetingAction', { onSuccess: apply });
+  const respond = useApiMutation('setMeetingActionResponse', {
+    onSuccess: apply,
+  });
   const [moving, setMoving] = useState(false);
   const moved = movedNote(action);
   const who = holderLabel(action.assignee, action.invitee) ?? 'Not given yet';
   return (
-    <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
+    <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p
           className={cn(
             'font-medium text-ink',
@@ -457,6 +461,19 @@ function ActionRow({
             {errorMessage(update.error ?? remove.error)}
           </p>
         )}
+        <ResponseNote
+          title={action.title}
+          response={action.response}
+          canRespond={action.can.status}
+          pending={respond.isPending}
+          error={respond.error}
+          onSave={(response, done) =>
+            respond.mutate(
+              { params: { id: action.id }, body: { response } },
+              { onSuccess: done },
+            )
+          }
+        />
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {action.can.status ? (

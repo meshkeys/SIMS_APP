@@ -139,6 +139,8 @@ export const DIG_004: InitiativeDetail = {
           firstDueDate: null,
           dueDateMoves: 0,
           completedAt: null,
+          response: null,
+          canRespond: true,
         },
       ],
     }),
@@ -224,6 +226,7 @@ export const DIG_004: InitiativeDetail = {
       actor: person(201, 'Hassan Danjuma', 'Head, Digital Business'),
     },
   ],
+  response: null,
   can: {
     changeStatus: ['ON_HOLD', 'CLOSED', 'CANCELLED'],
     review: false,
@@ -247,6 +250,7 @@ export const DIG_004: InitiativeDetail = {
     changeObjectives: true,
     planMilestones: false,
     manageWork: true,
+    respond: true,
   },
 };
 

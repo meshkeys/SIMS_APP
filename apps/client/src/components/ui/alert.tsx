@@ -33,7 +33,12 @@ export function Alert({
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <div className="min-w-0">
         {title && <p className="font-medium">{title}</p>}
-        {children && <div className={cn(title && 'mt-0.5')}>{children}</div>}
+        {children && (
+          // Line breaks in a message (a list of fields to check) are kept.
+          <div className={cn('whitespace-pre-line', title && 'mt-0.5')}>
+            {children}
+          </div>
+        )}
       </div>
     </div>
   );

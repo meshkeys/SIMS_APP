@@ -84,6 +84,7 @@ const READ_ONLY: InitiativeDetail['can'] = {
   changeObjectives: false,
   planMilestones: false,
   manageWork: false,
+  respond: false,
 };
 
 beforeEach(() => setSession(null));
