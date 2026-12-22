@@ -87,9 +87,9 @@ with its tests and documentation.
 | 50a | Change password while signed in (other devices signed out, this one kept); administrators email a member a 24-hour reset link from Users & roles | Done |
 | 50b | Sign in with Microsoft work accounts (Microsoft Entra ID, OpenID Connect) | Later, when the organisation is ready |
 | 51a | Market indicators: the economy, the sector and competitors, with values by date, trend, needs updating, a starter set for Nigeria, and upload from a sheet | Done |
-| 51b | Assumptions on initiatives against market indicators; a broken assumption alerts the owner and sponsor and asks for a decision | Next |
-| 51c | Benefits and KPIs after inflation, and KPIs against the sector and competitors | Planned |
-| 51d | Early warning of slipping work, before health turns red | Planned |
+| 51b | Assumptions on initiatives against market indicators; a broken assumption alerts the owner and sponsor and asks for a decision | Done |
+| 51c | Realised benefits after inflation, in the plan's starting prices; KPIs compared with the sector and competitors | Done |
+| 51d | Early warning of slipping work, before health turns red | Next |
 | 51e | Quarterly realignment review: priorities and continue, speed up, pause or stop | Planned |
 | 51f | Decision rights: who approves what, by amount and size of change | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |

@@ -84,6 +84,7 @@ const SHEET: InitiativeBenefits = {
     realisedToDate: 50_000_000,
     awaitingVerification: 10_000_000,
   },
+  real: null,
   planQuarters: [
     { periodEnd: '2026-09-30', label: 'Q3 2026' },
     { periodEnd: '2026-12-31', label: 'Q4 2026' },

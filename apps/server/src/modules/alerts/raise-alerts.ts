@@ -222,6 +222,34 @@ export async function alertInitiative(
 }
 
 /**
+ * An initiative's assumption broke or holds again (slice 51b): its owner and
+ * sponsor hear, pointed at the Assumptions tab.
+ */
+export async function alertAssumption(
+  tx: TenantTransactionClient,
+  initiativeId: string,
+  change: string,
+): Promise<number> {
+  const initiative = await tx.initiative.findUnique({
+    where: { id: initiativeId },
+    select: { code: true, title: true, ownerId: true, sponsorId: true },
+  });
+  if (!initiative) return 0;
+  return write(
+    tx,
+    {
+      subject: 'INITIATIVE',
+      subjectId: initiativeId,
+      title: initiative.title,
+      context: initiative.code,
+      link: `/initiatives/${initiativeId}?tab=assumptions`,
+      people: [initiative.ownerId, initiative.sponsorId],
+    },
+    change,
+  );
+}
+
+/**
  * A project task changed: its holder, its part's lead and the project's
  * owner and sponsor hear.
  */

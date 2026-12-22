@@ -81,6 +81,8 @@ default the current year, clamped to the plan; a year outside the plan is a
 | `scorecard` | Every KPI: pillar, baseline, the year's target, latest reading, trajectory and up to six verified readings (oldest first) for the trend line |
 | `can.recordKpiActuals` | True for the Strategy Office and anyone who owns a KPI |
 | `currency` | The organisation's currency, for the money figures |
+| `benefits.real` | The year's realised value in the plan's starting prices, prices up % since, and % of the YTD expectation; null without an inflation measure (chapter 29.9) |
+| `scorecard[].benchmark` | The sector or competitor indicator a KPI is compared with, its value at the KPI's latest reading, the gap and ahead/behind; null when not compared |
 
 Amounts are whole currency units (the web app formats them, e.g. "₦4.2bn"). Benefits and
 initiatives follow the viewer's visibility: sensitive initiatives count only for those who
@@ -108,6 +110,8 @@ answers with the whole sheet (`InitiativeBenefits`), so the page updates at once
   (`409 BENEFIT_ACTUAL_VERIFIED`). The Office's own figures count at once.
 - **Only verified value counts**: in the benefit's realised to date, the initiative's
   totals and Performance and benefits (20.4). Waiting figures show separately.
+- `real` gives the verified money realised in the plan's starting prices, when an
+  inflation measure is chosen (chapter 29.9).
 - Cancelled initiatives are read-only except for the Office. Audit events:
   `BENEFIT_ADDED`, `BENEFIT_CHANGED` (with `reforecast`), `BENEFIT_REMOVED`,
   `BENEFIT_REALISED_RECORDED`, `BENEFIT_REALISED_VERIFIED`.

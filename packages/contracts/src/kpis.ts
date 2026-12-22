@@ -66,6 +66,11 @@ export const updateKpiSchema = z
     ...kpiFields,
     /** Move to another element (same plan, on a level that allows KPIs). */
     elementId: z.uuid(),
+    /**
+     * A sector or competitor indicator in the same unit to compare with
+     * (slice 51c); null stops comparing.
+     */
+    benchmarkIndicatorId: z.uuid({ message: 'Choose an indicator' }).nullable(),
   })
   .partial()
   .refine((kpi) => Object.keys(kpi).length > 0, 'Nothing to update');

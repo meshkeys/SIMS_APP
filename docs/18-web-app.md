@@ -437,7 +437,16 @@ From `GET /initiatives/:id` (chapter 13.3). The open tab is in the URL (`?tab=ri
   those allowed; the milestones table (weight, baseline, forecast/actual, verified,
   contribution, evidence; total row); the **planned vs actual** chart; risks and issues;
   dependencies (blocked by / enables, linked); activity and audit trail.
-- **Tabs:** Milestones & tasks · Benefits · Risks & issues · Dependencies · Change requests.
+- **Tabs:** Milestones & tasks · Benefits · Risks & issues · Assumptions · Dependencies ·
+  Change requests.
+- **Assumptions** (`?tab=assumptions`, chapter 29.8): a card per assumption, titled with
+  its sentence ("Naira per US dollar stays at or below 1,600 ₦ per $") and a **Holds**,
+  **Broken** or **No value yet** badge, showing the latest value and date (**Needs
+  updating** when due), the escalation's severity if it breaks, the benefit at risk,
+  *Broken by … on …*, the escalation's reference linking to Risks & escalations, and a
+  link to the indicator. A red notice heads the tab while any is broken. **Add
+  assumption**, **Change** and **Remove** appear for the owner, sponsor and Strategy
+  Office; the threshold is marked when the latest value already breaks it.
 - **Benefits** (`?tab=benefits`, chapter 20.5): money totals (expected, forecast, realised
   and verified, waiting for verification), then a card per benefit with its figures, a
   realised-of-expected bar, the quarter table (expected, forecast, realised) and the
@@ -585,7 +594,11 @@ the period picker lists the plan's years, the current one as "FY2026 YTD".
   link to review the business case. (The "Request benefits review" workflow is slice 9b.)
 - **Strategic KPI scorecard:** KPI, pillar, baseline, the year's target, latest verified
   reading, a trend line of the last six readings (described in words for screen readers)
-  and the trajectory badge.
+  and the trajectory badge. Once any KPI is compared with an indicator, an **Against the
+  market** column shows **Ahead**, **Behind** or **Level** and the gap (chapter 29.9).
+- **After inflation:** with an inflation measure chosen, *Value captured* adds the year's
+  realised value in the prices of the plan's start, how far prices are up and the share
+  of what was expected by now. The initiative's Benefits tab adds the same line.
 - **Record KPI actuals** appears for the Strategy Office and KPI owners.
 
 ### Market indicators (`/indicators`, `/indicators/$id`, `/indicators/bulk`)
@@ -606,7 +619,12 @@ for screen readers with the latest and earliest values, and the **Values** table
 carries every figure with who recorded it. The Strategy Office records a value (date,
 value, note); choosing a date already recorded says the value there will be replaced, and
 the button reads **Correct it**. They can also remove a value, change details, archive or
-restore the indicator, and delete one that has no values.
+restore the indicator, and delete one that has no values. On a `%` indicator they can
+**Use for inflation** (shown as **Inflation measure** on the list and the page). **KPIs
+compared with it** lists each KPI's latest reading, gap and Ahead/Behind, with **Compare
+a KPI** and **Stop comparing** for the Strategy Office. **Initiatives that depend on
+it** lists the initiatives whose assumptions rest on the indicator, each with its
+assumption and state, linking to the initiative's Assumptions tab.
 
 **Upload values** follows the other uploads: download the template, upload it, check
 every row, then add.

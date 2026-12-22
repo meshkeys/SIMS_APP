@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input } from '@/components/ui/form';
+import { Field, Input, Select } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { ApiError, errorMessage } from '@/lib/api/errors';
@@ -22,6 +22,9 @@ import { formatDate, formatInstantDate } from '@/lib/format';
 import { IndicatorChart } from './indicator-chart';
 import { IndicatorDialog } from './indicator-dialog';
 import {
+  ASSUMPTION_STATE_DISPLAY,
+  assumptionSentence,
+  BENCHMARK_DISPLAY,
   describeIndicatorChange,
   formatIndicatorChange,
   formatIndicatorValue,
@@ -78,6 +81,12 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
       )}
       {archive.isError && (
         <Alert tone="danger">{errorMessage(archive.error)}</Alert>
+      )}
+      {indicator.usedForInflation && (
+        <Alert tone="info" title="The inflation measure">
+          Realised benefits are also shown after inflation, in the prices of
+          the plan's start, using this rate.
+        </Alert>
       )}
 
       <Card>
@@ -161,6 +170,15 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
         <RecordValue indicator={indicator} />
       )}
 
+      {indicator.dependents.length > 0 && (
+        <Dependents indicator={indicator} />
+      )}
+
+      {(indicator.comparedKpis.length > 0 ||
+        (can.manage && !indicator.archived)) && (
+        <ComparedKpis indicator={indicator} />
+      )}
+
       <Values indicator={indicator} />
 
       {can.manage && (
@@ -180,6 +198,22 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
           >
             {indicator.archived ? 'Watch it again' : 'Archive'}
           </Button>
+          {unit.trim() === '%' && !indicator.archived && (
+            <Button
+              variant="secondary"
+              loading={archive.isPending}
+              onClick={() =>
+                archive.mutate({
+                  params: { id: indicator.id },
+                  body: { usedForInflation: !indicator.usedForInflation },
+                })
+              }
+            >
+              {indicator.usedForInflation
+                ? 'Stop using for inflation'
+                : 'Use for inflation'}
+            </Button>
+          )}
           {can.delete && (
             <Button variant="ghost" onClick={() => setDeleting(true)}>
               Delete
@@ -324,6 +358,181 @@ function RecordValue({ indicator }: { indicator: IndicatorDetail }) {
           </Alert>
         )}
       </CardBody>
+    </Card>
+  );
+}
+
+/** Units match when they read the same, ignoring case and spaces. */
+const sameUnit = (a: string, b: string) =>
+  a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
+
+/**
+ * KPIs compared with this indicator (slice 51c): where each stands at its
+ * latest reading. The Strategy Office adds and removes them.
+ */
+function ComparedKpis({ indicator }: { indicator: IndicatorDetail }) {
+  const queryClient = useQueryClient();
+  const manage = indicator.can.manage && !indicator.archived;
+  // The current plan's KPIs, with their units.
+  const kpis = useApiQuery('getPerformance', { query: {} }, { enabled: manage });
+  const [kpiId, setKpiId] = useState('');
+  const link = useApiMutation('updateKpi', {
+    onSuccess: async () => {
+      setKpiId('');
+      await queryClient.invalidateQueries();
+    },
+  });
+  const compared = new Set(indicator.comparedKpis.map((k) => k.id));
+  const choices = (kpis.data?.scorecard ?? []).filter(
+    (k) => sameUnit(k.unit, indicator.unit) && !compared.has(k.id),
+  );
+  return (
+    <Card aria-labelledby="compared-title">
+      <CardHeader
+        titleId="compared-title"
+        title="KPIs compared with it"
+        description={`Each KPI's latest reading against this indicator on the same date. Only KPIs measured in ${indicator.unit} can be compared.`}
+      />
+      {indicator.comparedKpis.length > 0 && (
+        <ul className="divide-y divide-border border-b border-border">
+          {indicator.comparedKpis.map((k) => (
+            <li
+              key={k.id}
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"
+            >
+              <div className="min-w-0">
+                <p className="font-medium text-ink">
+                  {k.code} · {k.name}
+                </p>
+                <p className="text-ink-muted">
+                  {k.latest
+                    ? `${formatIndicatorValue(k.latest.value, indicator.unit)} on ${formatDate(k.latest.date)}`
+                    : 'No verified reading yet'}
+                  {k.gap !== null &&
+                    ` · ${formatIndicatorChange(k.gap, indicator.unit)} against it`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {k.position && (
+                  <Badge tone={BENCHMARK_DISPLAY[k.position].tone}>
+                    {BENCHMARK_DISPLAY[k.position].label}
+                  </Badge>
+                )}
+                {manage && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    loading={
+                      link.isPending && link.variables.params.id === k.id
+                    }
+                    onClick={() =>
+                      link.mutate({
+                        params: { id: k.id },
+                        body: { benchmarkIndicatorId: null },
+                      })
+                    }
+                  >
+                    Stop comparing<span className="sr-only"> {k.name}</span>
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {manage && (
+        <CardBody>
+          <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (kpiId)
+                link.mutate({
+                  params: { id: kpiId },
+                  body: { benchmarkIndicatorId: indicator.id },
+                });
+            }}
+          >
+            <Field label="Compare a KPI" className="min-w-64 flex-1">
+              {(c) => (
+                <Select
+                  {...c}
+                  value={kpiId}
+                  onChange={(e) => setKpiId(e.target.value)}
+                  disabled={choices.length === 0}
+                >
+                  <option value="">
+                    {kpis.isPending
+                      ? 'Loading KPIs…'
+                      : choices.length === 0
+                        ? `No other KPIs measured in ${indicator.unit}`
+                        : 'Choose…'}
+                  </option>
+                  {choices.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.code} · {k.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={!kpiId}
+              loading={link.isPending && !!kpiId}
+            >
+              Compare
+            </Button>
+          </form>
+          {link.error && (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              {errorMessage(link.error)}
+            </p>
+          )}
+        </CardBody>
+      )}
+    </Card>
+  );
+}
+
+/** The initiatives whose assumptions rest on this indicator (slice 51b). */
+function Dependents({ indicator }: { indicator: IndicatorDetail }) {
+  return (
+    <Card aria-labelledby="dependents-title">
+      <CardHeader
+        titleId="dependents-title"
+        title="Initiatives that depend on it"
+        description="Each is checked whenever a value is recorded, corrected or removed."
+      />
+      <ul className="divide-y divide-border">
+        {indicator.dependents.map((d) => {
+          const state = ASSUMPTION_STATE_DISPLAY[d.state];
+          return (
+            <li
+              key={d.assumptionId}
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"
+            >
+              <div className="min-w-0">
+                <Link
+                  to="/initiatives/$id"
+                  params={{ id: d.initiative.id }}
+                  search={{ tab: 'assumptions' }}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {d.initiative.code} · {d.initiative.title}
+                </Link>
+                <p className="text-ink-muted">
+                  {assumptionSentence({ ...d, indicator })}
+                </p>
+              </div>
+              <Badge tone={state.tone} dot>
+                {state.label}
+              </Badge>
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }

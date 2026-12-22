@@ -2,6 +2,35 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — After inflation, and against the market (slice 51c)
+
+- On a market indicator in %, the Strategy Office can choose **Use for inflation**. One
+  indicator is the organisation's inflation measure.
+- **Performance & benefits** and each initiative's **Benefits** tab then also show
+  realised money **after inflation**, in the prices of the plan's start, with how far
+  prices have risen since. Expected benefits were agreed then, so this shows whether the
+  value delivered is really keeping up.
+- A KPI can be **compared with a sector or competitor indicator** in the same unit, from
+  the indicator's page. The KPI scorecard shows **Ahead**, **Behind** or **Level** and the
+  gap at the KPI's latest reading.
+- Migration `…_real_terms_benchmarks`, chapter 29.9 (ADR-058). Next: early warning of
+  slipping work (slice 51d).
+
+## 2026-12-22 — Assumptions on initiatives (slice 51b)
+
+- An initiative's new **Assumptions** tab says what it depends on in the market, against a
+  market indicator: "the naira stays at or below 1,600 ₦ per $", with how serious a break
+  would be, the benefit at risk and why it matters. The owner, sponsor and Strategy Office
+  keep them.
+- Every recorded, corrected, removed or uploaded value is checked against them. When one
+  **breaks**, the owner and sponsor are alerted and SIMS opens an **escalation** asking the
+  right person to decide: go on, change course or pause. When it **holds again**, they are
+  told, and the escalation stays open for the decision.
+- An assumption already broken when stated is refused, naming the value that breaks it.
+- An indicator's page lists the **initiatives that depend on it**.
+- Migration `…_assumptions`, chapter 29.8 (ADR-057). Next: benefits and KPIs after
+  inflation, and against the sector (slice 51c).
+
 ## 2026-12-22 — Market indicators (slice 51a)
 
 - **Market indicators** under Command: what the organisation watches outside, as

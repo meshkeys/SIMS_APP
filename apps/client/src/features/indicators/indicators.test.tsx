@@ -24,6 +24,7 @@ const FX: IndicatorDetail = {
   change: 22.25,
   stale: false,
   valueCount: 2,
+  usedForInflation: false,
   values: [
     {
       id: id(11),
@@ -42,6 +43,8 @@ const FX: IndicatorDetail = {
       recordedAt: '2026-12-18T15:00:00.000Z',
     },
   ],
+  dependents: [],
+  comparedKpis: [],
   can: { manage: true, delete: false },
 };
 
@@ -60,6 +63,7 @@ const CPI = {
   change: -0.4,
   stale: true,
   valueCount: 2,
+  usedForInflation: false,
 };
 
 const PEER = {
@@ -75,6 +79,7 @@ const PEER = {
   change: null,
   stale: true,
   valueCount: 0,
+  usedForInflation: false,
 };
 
 const { values: _values, can: _can, ...FX_SUMMARY } = FX;
@@ -186,6 +191,68 @@ describe('Market indicators', () => {
       },
     ]);
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('marks a % indicator as the inflation measure and compares a KPI with it', async () => {
+    const CPI_DETAIL: IndicatorDetail = {
+      ...FX,
+      id: CPI.id,
+      name: CPI.name,
+      unit: '%',
+      comparedKpis: [
+        {
+          id: id(801),
+          code: 'K01',
+          name: 'Non-interest income share',
+          latest: { date: '2026-09-30', value: 23 },
+          gap: -9.7,
+          position: 'BEHIND',
+        },
+      ],
+    };
+    const { user, sent } = renderAt(`/indicators/${CPI.id}`, {
+      routes: {
+        [`GET /api/v1/indicators/${CPI.id}`]: () =>
+          json(200, { ...CPI_DETAIL, can: { manage: true, delete: false } }),
+        [`PATCH /api/v1/indicators/${CPI.id}`]: (init) => {
+          sent.push({ route: 'mark', body: JSON.parse(String(init.body)) });
+          return json(200, { ...CPI_DETAIL, usedForInflation: true });
+        },
+        'GET /api/v1/performance': () =>
+          json(200, {
+            scorecard: [
+              { id: id(801), code: 'K01', name: 'Non-interest income share', unit: '%' },
+              { id: id(802), code: 'K02', name: 'Cost-to-income ratio', unit: ' % ' },
+              { id: id(803), code: 'K03', name: 'Active digital users', unit: 'users' },
+            ],
+          }),
+        [`PATCH /api/v1/kpis/${id(802)}`]: (init) => {
+          sent.push({ route: 'compare', body: JSON.parse(String(init.body)) });
+          return json(200, {});
+        },
+      },
+    });
+
+    const card = await screen.findByRole('region', { name: 'KPIs compared with it' });
+    expect(within(card).getByText('K01 · Non-interest income share')).toBeVisible();
+    expect(within(card).getByText('Behind')).toBeVisible();
+    expect(within(card).getAllByRole('listitem')[0]).toHaveTextContent(
+      /23% on 30 Sept? 2026 · −9\.7 pts against itBehind/,
+    );
+    // Only KPIs in % not already compared are offered.
+    const select = within(card).getByLabelText('Compare a KPI');
+    expect(
+      await within(select).findByRole('option', { name: 'K02 · Cost-to-income ratio' }),
+    ).toBeInTheDocument();
+    expect(within(select).queryByRole('option', { name: /K01|K03/ })).toBeNull();
+    await user.selectOptions(select, id(802));
+    await user.click(within(card).getByRole('button', { name: 'Compare' }));
+
+    await user.click(screen.getByRole('button', { name: 'Use for inflation' }));
+    expect(sent).toEqual([
+      { route: 'compare', body: { benchmarkIndicatorId: CPI.id } },
+      { route: 'mark', body: { usedForInflation: true } },
+    ]);
   });
 
   it('shows the figures read-only to everyone else', async () => {

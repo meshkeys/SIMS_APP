@@ -29,6 +29,7 @@ import {
 } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
 import type { IncomingFile } from '../documents/documents.service.js';
+import { AssumptionsService } from './assumptions.service.js';
 import { cellValue } from '../strategy/plan-import-workbook.js';
 
 const SHEET = 'Indicator values';
@@ -52,6 +53,7 @@ const HOW_TO = [
 export class IndicatorImportService {
   constructor(
     private readonly db: TenantPrismaService,
+    private readonly assumptions: AssumptionsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -160,6 +162,8 @@ export class IndicatorImportService {
           entityId: organisationId,
           after: { created: values.length, skipped: preview.existing },
         });
+        for (const indicatorId of new Set(values.map((v) => v.indicatorId)))
+          await this.assumptions.checkIndicator(tx, indicatorId, 'uploaded values');
         return values.length;
       },
       { timeout: 120_000 },

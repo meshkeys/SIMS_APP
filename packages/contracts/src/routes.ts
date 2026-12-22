@@ -6,6 +6,10 @@ import {
   markAlertsReadSchema,
 } from './alerts.js';
 import {
+  assumptionViewSchema,
+  createAssumptionSchema,
+  initiativeAssumptionsSchema,
+  updateAssumptionSchema,
   createIndicatorSchema,
   indicatorDetailSchema,
   indicatorImportPreviewSchema,
@@ -2104,6 +2108,51 @@ export const API_ROUTES = {
     uploadField: 'file',
     status: 201,
     response: indicatorImportResultSchema,
+  }),
+  listInitiativeAssumptions: route({
+    method: 'get',
+    path: '/initiatives/{id}/assumptions',
+    tag: TAGS.indicators,
+    summary: 'What an initiative depends on in the market, and whether it still holds',
+    description:
+      'Each assumption against a market indicator, checked against its latest value (slice 51b). Its owner, sponsor and the Strategy Office add and change them.',
+    access: 'member',
+    status: 200,
+    response: initiativeAssumptionsSchema,
+  }),
+  addInitiativeAssumption: route({
+    method: 'post',
+    path: '/initiatives/{id}/assumptions',
+    tag: TAGS.indicators,
+    summary: 'State something the initiative depends on',
+    description:
+      'Refused with `400` naming `threshold` when the latest value already breaks it: an assumption should hold when it is stated.',
+    access: 'member',
+    body: createAssumptionSchema,
+    status: 201,
+    response: assumptionViewSchema,
+  }),
+  updateAssumption: route({
+    method: 'patch',
+    path: '/assumptions/{id}',
+    tag: TAGS.indicators,
+    summary: 'Change an assumption, e.g. its threshold after a decision',
+    description:
+      'Checked again at once: a change that breaks it opens an escalation, one that makes it hold again says so.',
+    access: 'member',
+    body: updateAssumptionSchema,
+    status: 200,
+    response: assumptionViewSchema,
+  }),
+  removeAssumption: route({
+    method: 'delete',
+    path: '/assumptions/{id}',
+    tag: TAGS.indicators,
+    summary: 'Remove an assumption the initiative no longer depends on',
+    description: 'An escalation it opened stays, for whoever must decide.',
+    access: 'member',
+    status: 204,
+    response: null,
   }),
   updateEmailPreferences: route({
     method: 'put',

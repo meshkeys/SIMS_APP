@@ -217,6 +217,9 @@ function IndicatorRow({ indicator }: { indicator: IndicatorSummary }) {
             </span>
           )}
           {indicator.stale && <Badge tone="warning">Needs updating</Badge>}
+          {indicator.usedForInflation && (
+            <Badge tone="info">Inflation measure</Badge>
+          )}
         </span>
       </Link>
     </li>

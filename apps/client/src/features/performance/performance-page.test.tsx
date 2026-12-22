@@ -189,6 +189,60 @@ describe('KPIs & benefits realisation', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('shows benefits after inflation and KPIs against the market', async () => {
+    const [first, ...rest] = PERFORMANCE.scorecard;
+    renderApp({
+      performance: {
+        ...PERFORMANCE,
+        benefits: {
+          ...PERFORMANCE.benefits,
+          real: {
+            indicator: { id: K05, name: 'Headline inflation' },
+            since: '2024-01-01',
+            pricesUpPct: 87.3,
+            realisedToDate: 1_106_000_000,
+            realisedPctOfExpected: 41,
+          },
+        },
+        scorecard: [
+          {
+            ...first!,
+            benchmark: {
+              indicator: {
+                id: K13,
+                name: 'Banking sector non-interest income share',
+                category: 'SECTOR',
+                unit: '%',
+              },
+              value: { date: '2026-09-30', value: 21 },
+              gap: 2,
+              position: 'AHEAD',
+            },
+          },
+          ...rest,
+        ],
+      },
+    });
+    expect(
+      await screen.findByText(/in the prices of 1 Jan 2024, when the plan began/),
+    ).toHaveTextContent(
+      'After inflation: ₦1.1bn in the prices of 1 Jan 2024, when the plan began. Prices are up 87.3% since, by Headline inflation; that is 41% of what was expected by now.',
+    );
+    const scorecard = screen.getByRole('table', { name: /Strategic KPIs/ });
+    expect(
+      within(scorecard).getByRole('columnheader', { name: 'Against the market' }),
+    ).toBeVisible();
+    const k01 = within(scorecard).getByRole('row', {
+      name: /Non-interest income share/,
+    });
+    expect(within(k01).getByText('Ahead')).toBeVisible();
+    expect(
+      within(k01).getByText(
+        '+2 pts against Banking sector non-interest income share',
+      ),
+    ).toBeVisible();
+  });
+
   it('switches the year through the URL', async () => {
     const { user, calls } = renderApp();
     const period = await screen.findByRole('combobox', { name: 'Period' });

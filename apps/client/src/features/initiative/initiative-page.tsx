@@ -17,6 +17,7 @@ import {
 } from './edit-dialogs';
 import { ChangeRequestDialog } from './change-request-dialog';
 import { ChangeRequests } from './change-requests';
+import { AssumptionsTab } from './assumptions';
 import { BenefitsTab } from './benefits';
 import { AddDependencyDialog, DependenciesCard } from './dependencies';
 import { TaskBoard } from './task-board';
@@ -214,6 +215,10 @@ function Detail({ initiative }: { initiative: InitiativeDetail }) {
               <RiskList risks={initiative.risks} />
             </CardBody>
           </Card>
+        </Tabs.Content>
+
+        <Tabs.Content value="assumptions" className="mt-5 outline-none">
+          <AssumptionsTab initiativeId={initiative.id} />
         </Tabs.Content>
 
         <Tabs.Content value="dependencies" className="mt-5 outline-none">

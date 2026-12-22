@@ -16,6 +16,12 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  type AssumptionView,
+  type CreateAssumptionInput,
+  createAssumptionSchema,
+  type InitiativeAssumptions,
+  type UpdateAssumptionInput,
+  updateAssumptionSchema,
   type CreateIndicatorInput,
   createIndicatorSchema,
   idSchema,
@@ -39,6 +45,7 @@ import { type AuthContext, CurrentAuth, Roles } from '../auth/index.js';
 import { attachment } from '../documents/documents.controller.js';
 import type { IncomingFile } from '../documents/documents.service.js';
 import { SingleFileUploadInterceptor } from '../documents/single-file-upload.interceptor.js';
+import { AssumptionsService } from './assumptions.service.js';
 import { IndicatorImportService } from './indicator-import.service.js';
 import { IndicatorsService } from './indicators.service.js';
 
@@ -50,6 +57,7 @@ export class IndicatorsController {
   constructor(
     private readonly indicators: IndicatorsService,
     private readonly imports: IndicatorImportService,
+    private readonly assumptions: AssumptionsService,
   ) {}
 
   @Get('indicators')
@@ -158,5 +166,45 @@ export class IndicatorsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   removeValue(@Param('id', id) valueId: string): Promise<void> {
     return this.indicators.removeValue(valueId);
+  }
+
+  // Assumptions (slice 51b): who may change them is decided per initiative.
+
+  @Get('initiatives/:id/assumptions')
+  listAssumptions(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) initiativeId: string,
+  ): Promise<InitiativeAssumptions> {
+    return this.assumptions.list(caller, initiativeId);
+  }
+
+  @Post('initiatives/:id/assumptions')
+  @HttpCode(HttpStatus.CREATED)
+  addAssumption(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) initiativeId: string,
+    @Body(new ZodValidationPipe(createAssumptionSchema))
+    input: CreateAssumptionInput,
+  ): Promise<AssumptionView> {
+    return this.assumptions.add(caller, initiativeId, input);
+  }
+
+  @Patch('assumptions/:id')
+  updateAssumption(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) assumptionId: string,
+    @Body(new ZodValidationPipe(updateAssumptionSchema))
+    input: UpdateAssumptionInput,
+  ): Promise<AssumptionView> {
+    return this.assumptions.update(caller, assumptionId, input);
+  }
+
+  @Delete('assumptions/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeAssumption(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) assumptionId: string,
+  ): Promise<void> {
+    return this.assumptions.remove(caller, assumptionId);
   }
 }

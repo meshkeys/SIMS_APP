@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/ui/states';
 import { cn } from '@/lib/cn';
 import { formatKpiValue } from '@/lib/format';
 import { TRAJECTORY_DISPLAY } from '@/lib/health';
+import { BENCHMARK_DISPLAY, benchmarkWords } from '../indicators/labels';
 
 /** Every strategic KPI: where it started, where it must get to, and how it is moving. */
 export function KpiScorecard({
@@ -20,6 +21,8 @@ export function KpiScorecard({
   const targetHeading =
     rows.find((r) => r.targetLabel)?.targetLabel ?? `FY${year}`;
   const trendLength = Math.max(0, ...rows.map((r) => r.trend.length));
+  // The column shows once any KPI is compared with the market (slice 51c).
+  const compared = rows.some((r) => r.benchmark);
   return (
     <Card aria-labelledby="scorecard-title">
       <CardHeader
@@ -42,7 +45,9 @@ export function KpiScorecard({
           <table className="w-full min-w-[52rem] text-sm">
             <caption className="sr-only">
               Strategic KPIs with baseline, {targetHeading} target, latest
-              verified reading, trend and trajectory
+              verified reading, trend
+              {compared && ', against the sector or competitors'} and
+              trajectory
             </caption>
             <thead className="bg-surface-muted">
               <tr>
@@ -64,6 +69,11 @@ export function KpiScorecard({
                 <th scope="col" className={th}>
                   {trendLength > 1 ? `${trendLength}-month trend` : 'Trend'}
                 </th>
+                {compared && (
+                  <th scope="col" className={th}>
+                    Against the market
+                  </th>
+                )}
                 <th scope="col" className={cn(th, 'pr-5')}>
                   Trajectory
                 </th>
@@ -96,6 +106,28 @@ export function KpiScorecard({
                     <td className="px-3 py-3">
                       <Sparkline row={row} />
                     </td>
+                    {compared && (
+                      <td className="px-3 py-3">
+                        {row.benchmark ? (
+                          <div className="flex flex-col items-start gap-1">
+                            {row.benchmark.position && (
+                              <Badge
+                                tone={
+                                  BENCHMARK_DISPLAY[row.benchmark.position].tone
+                                }
+                              >
+                                {BENCHMARK_DISPLAY[row.benchmark.position].label}
+                              </Badge>
+                            )}
+                            <span className="text-xs text-ink-muted">
+                              {benchmarkWords(row.benchmark)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-ink-subtle">—</span>
+                        )}
+                      </td>
+                    )}
                     <td className="px-3 py-3 pr-5">
                       <Badge tone={trajectory.tone}>{trajectory.label}</Badge>
                     </td>

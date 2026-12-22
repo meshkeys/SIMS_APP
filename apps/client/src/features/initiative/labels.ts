@@ -39,6 +39,7 @@ export const INITIATIVE_TABS = {
   milestones: 'Milestones & tasks',
   benefits: 'Benefits',
   risks: 'Risks & issues',
+  assumptions: 'Assumptions',
   dependencies: 'Dependencies',
   changes: 'Change requests',
 } as const;

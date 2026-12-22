@@ -8,6 +8,7 @@ import { toIsoDate, toNumber } from '../../common/data/numbers.js';
 import { isUniqueViolation } from '../../common/data/prisma-errors.js';
 import type { FieldError } from '../../common/http/problem-details.filter.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
+import { sameUnit } from '../../domain/indicators/benchmarks.js';
 import { canSeeInitiative } from '../../domain/access/initiative-visibility.js';
 import {
   nextKpiCode,
@@ -286,6 +287,37 @@ export class KpisService {
           }
         }
         await assertActiveMembers(tx, { ownerId: changes.ownerId });
+
+        // A benchmark reads in the KPI's unit, so the gap means something.
+        const benchmarkId =
+          changes.benchmarkIndicatorId !== undefined
+            ? changes.benchmarkIndicatorId
+            : changes.unit !== undefined
+              ? current.benchmarkIndicatorId
+              : null;
+        if (benchmarkId) {
+          const indicator = await tx.indicator.findUnique({
+            where: { id: benchmarkId },
+            select: { unit: true, archivedAt: true },
+          });
+          const unit = changes.unit ?? current.unit;
+          if (!indicator || indicator.archivedAt)
+            throw validationFailed([
+              {
+                path: 'benchmarkIndicatorId',
+                message: 'Choose an indicator being watched',
+                code: 'custom',
+              },
+            ]);
+          if (!sameUnit(indicator.unit, unit))
+            throw validationFailed([
+              {
+                path: 'benchmarkIndicatorId',
+                message: `Choose an indicator measured in ${unit}, like this KPI`,
+                code: 'custom',
+              },
+            ]);
+        }
 
         const { baselineDate, ...rest } = changes;
         await tx.kpi.update({

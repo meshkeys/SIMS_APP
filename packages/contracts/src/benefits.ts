@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isoDate, personRefSchema } from './common.js';
 import { InitiativeStatus, PeriodStatus } from './enums.js';
+import { realTermsSchema } from './indicators.js';
 
 // ---------------------------------------------------------------------------
 // Benefits entry (slice 9b, ADR-044)
@@ -145,6 +146,8 @@ export const initiativeBenefitsSchema = z.object({
     realisedToDate: z.number(),
     awaitingVerification: z.number(),
   }),
+  /** Verified money realised, in the plan's starting prices (slice 51c). */
+  real: realTermsSchema.nullable(),
   /** The plan's quarters, for the expected profile. */
   planQuarters: z.array(z.object({ periodEnd: isoDate, label: z.string() })),
   /** Reporting periods realised value may be recorded in, newest first. */

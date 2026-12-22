@@ -242,7 +242,8 @@ export const EscalationSource = {
   MISSED_UPDATE: 'MISSED_UPDATE',
   MISSING_KPI_ACTUALS: 'MISSING_KPI_ACTUALS',
   RESOURCE_CONFLICT: 'RESOURCE_CONFLICT',
-  MANUAL: 'MANUAL'
+  MANUAL: 'MANUAL',
+  BROKEN_ASSUMPTION: 'BROKEN_ASSUMPTION'
 } as const
 
 export type EscalationSource = (typeof EscalationSource)[keyof typeof EscalationSource]

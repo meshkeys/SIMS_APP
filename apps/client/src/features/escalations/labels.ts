@@ -15,6 +15,8 @@ export function escalationKind(item: EscalationItem): string {
       return 'Update overdue';
     case 'DEPENDENCY':
       return 'Blocked dependency';
+    case 'BROKEN_ASSUMPTION':
+      return `Broken assumption · ${severity}`;
     default:
       return `Raised · ${severity}`;
   }

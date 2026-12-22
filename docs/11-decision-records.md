@@ -1185,3 +1185,68 @@ figures, with a clear record of where each came from.
 - Assumptions on initiatives (slice 51b) can rely on one agreed figure per date.
 - Keeping the figures current is a Strategy Office task; "needs updating" makes it visible.
 - Uploads skip identical values and refuse differing ones, so corrections stay deliberate.
+
+## ADR-057 — A broken assumption raises an escalation, not just an alert
+
+**Context.** An initiative's business case rests on conditions outside the company: the
+exchange rate, inflation, the policy rate. When those move, the plan may no longer make
+sense, yet nothing in a delivery tool says so until the figures go red months later. With
+market indicators in SIMS (ADR-056), the conditions can be stated and checked.
+
+**Decision.**
+
+- An initiative states **assumptions** against indicators: at or below, or at or above, a
+  threshold, with the severity of a break, the benefit at risk and why it matters. The
+  owner, sponsor and Strategy Office keep them; whoever can see the initiative sees them.
+- Each is checked against its indicator's **latest value by date**, whenever a value is
+  recorded, corrected, removed or uploaded and whenever the assumption changes, in the
+  same transaction as the change.
+- A **break** does two things: it alerts the owner and sponsor, and it raises an
+  **escalation** (source `BROKEN_ASSUMPTION`, raised by no one) that starts on the ladder
+  from the assumption's severity. A break needs a decision from someone with the
+  authority to change course; an alert alone is easily read and ignored. An open
+  escalation from the same assumption is reused rather than duplicated.
+- **Holding again** is told, but the escalation stays open: the market recovering is
+  not a decision, and the decider may still want to change course.
+- An assumption already broken when stated is refused, so a break always means the
+  market moved after the plan was made.
+- Closed and cancelled initiatives are not checked.
+
+**Consequences.**
+
+- The ladder, alerts and decision record now carry market events as well as delivery
+  ones, with no new screens for the decider.
+- Keeping indicator values current matters more: a late value delays a break. "Needs
+  updating" shows on each assumption as well as on the indicator.
+- Thresholds are single bounds. Ranges, rates of change and combined conditions can come
+  later if teams need them.
+
+## ADR-058 — Real terms from one annual rate, at the plan's starting prices; benchmarks in the same unit
+
+**Context.** In Nigeria inflation has run between 15% and 35% a year. A benefit of ₦500m
+agreed in a 2024 business case and realised in 2026 is worth much less than ₦500m of 2024
+money, so "realised against expected" flatters delivery. KPIs also mean more beside the
+market: deposit growth of 20% is weak if the sector grew 30%.
+
+**Decision.**
+
+- **One inflation measure per organisation**: an indicator in `%`, read as an annual
+  year-on-year rate, chosen by the Strategy Office. Those rates are what the National
+  Bureau of Statistics publishes and what people quote; a price index can come later.
+- **Prices built month by month** from the plan's start: each month compounds one
+  twelfth of the rate in force at its end. Simple to explain and check by hand, and close
+  enough for decisions; it is not an official deflator.
+- **The plan's start is the base**, because expected benefits were agreed then. Realised
+  amounts are shown both as recorded and in those prices; nothing stored is changed.
+- **Only money benefits** are adjusted. KPIs in money and non-money benefits are not, as
+  their units vary.
+- **A KPI is compared with one indicator in the same unit**, at the date of its latest
+  verified reading, as a gap in that unit with Ahead/Behind by the KPI's direction. No
+  unit conversion is attempted; mismatched units are refused.
+
+**Consequences.**
+
+- The inflation figures are only as current as the measure's values ("Needs updating"
+  applies). With no measure chosen, nothing changes.
+- Benchmarks rely on the Strategy Office keeping sector and competitor values; the
+  comparison is at one date, not a trend.

@@ -217,6 +217,7 @@ enum EscalationSource {
   MISSING_KPI_ACTUALS
   RESOURCE_CONFLICT
   MANUAL
+  BROKEN_ASSUMPTION
 }
 
 enum EscalationStatus {
@@ -415,6 +416,7 @@ model Organisation {
   alerts             Alert[]
   indicators         Indicator[]
   indicatorValues    IndicatorValue[]
+  assumptions        InitiativeAssumption[]
   auditEvents        AuditEvent[]
   projects           Project[]
   projectWorkstreams ProjectWorkstream[]
@@ -542,6 +544,7 @@ model Membership {
   alertsCaused            Alert[]                 @relation("AlertActor")
   indicatorsAdded         Indicator[]             @relation("IndicatorCreatedBy")
   indicatorValuesRecorded IndicatorValue[]        @relation("IndicatorValueRecordedBy")
+  assumptionsAdded        InitiativeAssumption[]  @relation("AssumptionCreatedBy")
   ownedProjects           Project[]               @relation("ProjectOwner")
   sponsoredProjects       Project[]               @relation("ProjectSponsor")
   ledWorkstreams          ProjectWorkstream[]     @relation("WorkstreamLead")
@@ -788,22 +791,24 @@ model CustomFieldDefinition {
 // ---------------------------------------------------------------------
 
 model Kpi {
-  id             String       @id @default(uuid(7)) @db.Uuid
-  organisationId String       @db.Uuid
-  elementId      String       @db.Uuid
-  code           String
-  name           String
-  unit           String /// "%", "NGN", "days", "score"...
-  direction      KpiDirection @default(HIGHER_IS_BETTER)
-  frequency      Frequency    @default(MONTHLY)
-  baseline       Decimal?     @db.Decimal(20, 4)
-  baselineDate   DateTime?    @db.Date
-  target         Decimal?     @db.Decimal(20, 4) /// end-of-plan target
+  id                   String       @id @default(uuid(7)) @db.Uuid
+  organisationId       String       @db.Uuid
+  elementId            String       @db.Uuid
+  code                 String
+  name                 String
+  unit                 String /// "%", "NGN", "days", "score"...
+  direction            KpiDirection @default(HIGHER_IS_BETTER)
+  frequency            Frequency    @default(MONTHLY)
+  baseline             Decimal?     @db.Decimal(20, 4)
+  baselineDate         DateTime?    @db.Date
+  target               Decimal?     @db.Decimal(20, 4) /// end-of-plan target
   /// Lower/upper bound when direction = WITHIN_RANGE.
-  rangeLow       Decimal?     @db.Decimal(20, 4)
-  rangeHigh      Decimal?     @db.Decimal(20, 4)
-  ownerId        String?      @db.Uuid
-  customFields   Json?
+  rangeLow             Decimal?     @db.Decimal(20, 4)
+  rangeHigh            Decimal?     @db.Decimal(20, 4)
+  ownerId              String?      @db.Uuid
+  /// A sector or competitor indicator in the same unit to compare with (slice 51c).
+  benchmarkIndicatorId String?      @db.Uuid
+  customFields         Json?
 
   // Latest position, recalculated when an actual is verified.
   latestValue Decimal?   @db.Decimal(20, 4)
@@ -813,16 +818,18 @@ model Kpi {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  organisation    Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  element         StrategyElement     @relation(fields: [elementId, organisationId], references: [id, organisationId], onDelete: Cascade)
-  owner           Membership?         @relation("KpiOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  targets         KpiTarget[]
-  actuals         KpiActual[]
-  initiativeLinks InitiativeKpiLink[]
+  organisation       Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  element            StrategyElement     @relation(fields: [elementId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  owner              Membership?         @relation("KpiOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  benchmarkIndicator Indicator?          @relation("KpiBenchmark", fields: [benchmarkIndicatorId], references: [id], onDelete: SetNull)
+  targets            KpiTarget[]
+  actuals            KpiActual[]
+  initiativeLinks    InitiativeKpiLink[]
 
   @@unique([organisationId, code])
   @@unique([id, organisationId])
   @@index([elementId])
+  @@index([benchmarkIndicatorId])
 }
 
 /// Interim targets (e.g. FY2026 = 30%), used to judge trajectory.
@@ -935,6 +942,7 @@ model Initiative {
   respondedById     String?                   @db.Uuid
   respondedBy       Membership?               @relation("InitiativeResponder", fields: [respondedById], references: [id], onDelete: SetNull)
   organisation      Organisation              @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  assumptions       InitiativeAssumption[]
   plan              StrategicPlan             @relation(fields: [planId, organisationId], references: [id, organisationId], onDelete: NoAction)
   owner             Membership?               @relation("InitiativeOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   ownerInvitation   Invitation?               @relation("InitiativeOwnerInvitee", fields: [ownerInvitationId], references: [id], onDelete: SetNull)
@@ -1179,6 +1187,7 @@ model Escalation {
   updatedAt        DateTime         @updatedAt
 
   organisation Organisation            @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  assumptions  InitiativeAssumption[]
   initiative   Initiative?             @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
   riskIssue    RiskIssue?              @relation(fields: [riskIssueId], references: [id], onDelete: SetNull)
   dependency   Dependency?             @relation(fields: [dependencyId], references: [id], onDelete: SetNull)
@@ -1627,30 +1636,75 @@ model Alert {
 /// result (slice 51a, ADR-056). Initiatives state assumptions against them
 /// (slice 51b).
 model Indicator {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  organisationId   String    @db.Uuid
+  name             String
+  /// ECONOMY, SECTOR, PEER or OTHER
+  category         String
+  /// How values read, e.g. "%", "₦ per $", "$ per barrel".
+  unit             String
+  /// DAILY, WEEKLY, MONTHLY, QUARTERLY, YEARLY or WHEN_CHANGED
+  frequency        String
+  /// Who publishes it, e.g. "Central Bank of Nigeria".
+  source           String?
+  sourceUrl        String?
+  description      String?
+  archivedAt       DateTime?
+  /// The annual inflation rate benefits are shown after (slice 51c, ADR-058); one per organisation.
+  usedForInflation Boolean   @default(false)
+  createdById      String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organisation Organisation           @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  createdBy    Membership?            @relation("IndicatorCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  values       IndicatorValue[]
+  assumptions  InitiativeAssumption[]
+  benchmarkFor Kpi[]                  @relation("KpiBenchmark")
+
+  @@unique([organisationId, name])
+  @@unique([id, organisationId])
+  @@unique([organisationId], map: "Indicator_one_inflation_measure", where: raw("\"usedForInflation\""))
+}
+
+/// What an initiative depends on, against a market indicator (slice 51b,
+/// ADR-057): "the naira stays at or below 1,600 to the dollar". Checked
+/// against the indicator's latest value whenever its values change; a break
+/// alerts the owner and sponsor and opens an escalation.
+model InitiativeAssumption {
   id             String    @id @default(uuid(7)) @db.Uuid
   organisationId String    @db.Uuid
-  name           String
-  /// ECONOMY, SECTOR, PEER or OTHER
-  category       String
-  /// How values read, e.g. "%", "₦ per $", "$ per barrel".
-  unit           String
-  /// DAILY, WEEKLY, MONTHLY, QUARTERLY, YEARLY or WHEN_CHANGED
-  frequency      String
-  /// Who publishes it, e.g. "Central Bank of Nigeria".
-  source         String?
-  sourceUrl      String?
-  description    String?
-  archivedAt     DateTime?
+  initiativeId   String    @db.Uuid
+  indicatorId    String    @db.Uuid
+  /// AT_MOST (the value stays at or below the threshold) or AT_LEAST
+  direction      String
+  threshold      Decimal   @db.Decimal(20, 6)
+  /// How serious a break is: the escalation starts on the ladder from it.
+  severity       Severity  @default(HIGH)
+  /// Expected benefit at risk if it breaks, in the organisation's currency.
+  benefitAtRisk  Decimal?  @db.Decimal(18, 2)
+  /// Why it matters, in the owner's words.
+  impact         String?
+  /// HOLDS, BROKEN or NO_DATA, as of the last check.
+  state          String    @default("NO_DATA")
+  stateSince     DateTime  @default(now())
+  /// The value and date that broke it, while broken.
+  brokenValue    Decimal?  @db.Decimal(20, 6)
+  brokenOn       DateTime? @db.Date
+  /// The escalation opened by the latest break.
+  escalationId   String?   @db.Uuid
   createdById    String?   @db.Uuid
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  organisation Organisation     @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  createdBy    Membership?      @relation("IndicatorCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  values       IndicatorValue[]
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  initiative   Initiative   @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+  indicator    Indicator    @relation(fields: [indicatorId, organisationId], references: [id, organisationId], onDelete: Restrict)
+  escalation   Escalation?  @relation(fields: [escalationId], references: [id], onDelete: SetNull)
+  createdBy    Membership?  @relation("AssumptionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
-  @@unique([organisationId, name])
-  @@unique([id, organisationId])
+  @@index([organisationId, indicatorId])
+  @@index([initiativeId])
 }
 
 /// One value of an indicator, for the date it describes (the end of the

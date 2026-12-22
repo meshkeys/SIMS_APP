@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isoDate, isoDateTime, personRefSchema } from './common.js';
+import { Severity } from './enums.js';
 import { IMPORT_ROW_STATUSES } from './plan-import.js';
 
 // ---------------------------------------------------------------------------
@@ -87,6 +88,11 @@ export const updateIndicatorSchema = z
     description: optionalText(1000),
     /** Archived indicators stay with their values, out of the list. */
     archived: z.boolean(),
+    /**
+     * The annual inflation rate (in %) benefits are shown after (slice 51c,
+     * ADR-058). Setting it moves the mark from any other indicator.
+     */
+    usedForInflation: z.boolean(),
   })
   .partial()
   .refine((input) => Object.keys(input).length > 0, 'Change at least one thing');
@@ -135,6 +141,8 @@ export const indicatorSummarySchema = z.object({
   /** The latest value is older than its frequency allows (ADR-056). */
   stale: z.boolean(),
   valueCount: z.int().min(0),
+  /** The organisation's inflation measure (slice 51c). */
+  usedForInflation: z.boolean(),
 });
 export type IndicatorSummary = z.infer<typeof indicatorSummarySchema>;
 
@@ -157,6 +165,10 @@ export type IndicatorValue = z.infer<typeof indicatorValueSchema>;
 export const indicatorDetailSchema = indicatorSummarySchema.extend({
   /** Newest first. */
   values: z.array(indicatorValueSchema),
+  /** Initiatives whose assumptions rest on it (slice 51b). */
+  dependents: z.array(z.lazy(() => indicatorDependentSchema)),
+  /** KPIs compared with it (slice 51c), with where each stands. */
+  comparedKpis: z.array(z.lazy(() => comparedKpiSchema)),
   can: z.object({ manage: z.boolean(), delete: z.boolean() }),
 });
 export type IndicatorDetail = z.infer<typeof indicatorDetailSchema>;
@@ -196,3 +208,137 @@ export const indicatorImportResultSchema = z.object({
 export type IndicatorImportResult = z.infer<
   typeof indicatorImportResultSchema
 >;
+
+// ---------------------------------------------------------------------------
+// Assumptions (slice 51b, ADR-057): what an initiative depends on, against an
+// indicator. A break alerts the owner and sponsor and opens an escalation.
+// ---------------------------------------------------------------------------
+
+/** AT_MOST: the value stays at or below the threshold; AT_LEAST: at or above. */
+export const ASSUMPTION_DIRECTIONS = ['AT_MOST', 'AT_LEAST'] as const;
+export const assumptionDirectionSchema = z.enum(ASSUMPTION_DIRECTIONS);
+export type AssumptionDirection = z.infer<typeof assumptionDirectionSchema>;
+
+export const ASSUMPTION_STATES = ['HOLDS', 'BROKEN', 'NO_DATA'] as const;
+export type AssumptionState = (typeof ASSUMPTION_STATES)[number];
+
+const thresholdSchema = z
+  .number({ message: 'Enter a number' })
+  .refine(Number.isFinite, 'Enter a number')
+  .refine((v) => Math.abs(v) < 1e14, 'Enter a smaller number');
+const benefitAtRiskSchema = z
+  .number({ message: 'Enter an amount' })
+  .min(0, 'Enter an amount of 0 or more')
+  .max(1e15, 'Enter a smaller amount')
+  .nullable();
+
+export const createAssumptionSchema = z.object({
+  indicatorId: z.uuid({ message: 'Choose an indicator' }),
+  direction: assumptionDirectionSchema,
+  threshold: thresholdSchema,
+  severity: z.enum(Severity).default('HIGH'),
+  benefitAtRisk: benefitAtRiskSchema.default(null),
+  impact: optionalText(1000).default(null),
+});
+export type CreateAssumptionInput = z.output<typeof createAssumptionSchema>;
+
+export const updateAssumptionSchema = z
+  .object({
+    direction: assumptionDirectionSchema,
+    threshold: thresholdSchema,
+    severity: z.enum(Severity),
+    benefitAtRisk: benefitAtRiskSchema,
+    impact: optionalText(1000),
+  })
+  .partial()
+  .refine((input) => Object.keys(input).length > 0, 'Change at least one thing');
+export type UpdateAssumptionInput = z.output<typeof updateAssumptionSchema>;
+
+export const assumptionViewSchema = z.object({
+  id: z.uuid(),
+  indicator: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    unit: z.string(),
+    latest: point.nullable(),
+    stale: z.boolean(),
+  }),
+  direction: assumptionDirectionSchema,
+  threshold: z.number(),
+  severity: z.enum(Severity),
+  benefitAtRisk: z.number().nullable(),
+  impact: z.string().nullable(),
+  state: z.enum(ASSUMPTION_STATES),
+  stateSince: isoDateTime,
+  /** The value that broke it, while broken. */
+  broken: point.nullable(),
+  /** The escalation opened by the latest break, if any. */
+  escalation: z
+    .object({ id: z.uuid(), reference: z.string(), status: z.string() })
+    .nullable(),
+  can: z.object({ edit: z.boolean() }),
+});
+export type AssumptionView = z.infer<typeof assumptionViewSchema>;
+
+export const initiativeAssumptionsSchema = z.object({
+  items: z.array(assumptionViewSchema),
+  /** The organisation's currency, for the benefit at risk. */
+  currency: z.string(),
+  can: z.object({ add: z.boolean() }),
+});
+export type InitiativeAssumptions = z.infer<typeof initiativeAssumptionsSchema>;
+
+/** On an indicator's page: the initiatives that depend on it (those the viewer may see). */
+export const indicatorDependentSchema = z.object({
+  assumptionId: z.uuid(),
+  initiative: z.object({ id: z.uuid(), code: z.string(), title: z.string() }),
+  direction: assumptionDirectionSchema,
+  threshold: z.number(),
+  state: z.enum(ASSUMPTION_STATES),
+});
+export type IndicatorDependent = z.infer<typeof indicatorDependentSchema>;
+
+// ---------------------------------------------------------------------------
+// Benchmarks and real terms (slice 51c, ADR-058)
+// ---------------------------------------------------------------------------
+
+export const BENCHMARK_POSITIONS = ['AHEAD', 'BEHIND', 'LEVEL'] as const;
+export type BenchmarkPosition = (typeof BENCHMARK_POSITIONS)[number];
+
+/** A KPI against the sector or competitor indicator it is compared with. */
+export const kpiBenchmarkSchema = z.object({
+  indicator: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    category: indicatorCategorySchema,
+    unit: z.string(),
+  }),
+  /** The indicator's value on or before the KPI's latest reading (else its latest). */
+  value: point.nullable(),
+  /** KPI minus benchmark, in their shared unit; null without both. */
+  gap: z.number().nullable(),
+  /** By the KPI's direction; null for a KPI kept within a range. */
+  position: z.enum(BENCHMARK_POSITIONS).nullable(),
+});
+export type KpiBenchmark = z.infer<typeof kpiBenchmarkSchema>;
+
+export const comparedKpiSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  name: z.string(),
+  latest: point.nullable(),
+  gap: z.number().nullable(),
+  position: z.enum(BENCHMARK_POSITIONS).nullable(),
+});
+export type ComparedKpi = z.infer<typeof comparedKpiSchema>;
+
+/** Realised money in the prices of a base date, after inflation. */
+export const realTermsSchema = z.object({
+  indicator: z.object({ id: z.uuid(), name: z.string() }),
+  /** The base date: the plan's start. */
+  since: isoDate,
+  /** How far prices have risen since then, %. */
+  pricesUpPct: z.number(),
+  realisedToDate: z.number(),
+});
+export type RealTerms = z.infer<typeof realTermsSchema>;

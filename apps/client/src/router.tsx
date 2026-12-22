@@ -320,6 +320,7 @@ const initiativeRoute = createRoute({
         'milestones',
         'benefits',
         'risks',
+        'assumptions',
         'dependencies',
         'changes',
       ])

@@ -36,6 +36,8 @@ import {
 import type { AuthContext } from '../auth/index.js';
 import { invalidField } from '../delivery/write-access.js';
 import { personSelect, toPersonRef } from '../people/person.js';
+import { AssumptionsService } from './assumptions.service.js';
+import { kpiBenchmark, loadBenchmarks } from './market-figures.js';
 
 const notFound = () =>
   new NotFoundException({
@@ -65,6 +67,7 @@ type Row = {
   sourceUrl: string | null;
   description: string | null;
   archivedAt: Date | null;
+  usedForInflation: boolean;
 };
 
 export const canManageIndicators = (caller: AuthContext) =>
@@ -81,6 +84,7 @@ export const canManageIndicators = (caller: AuthContext) =>
 export class IndicatorsService {
   constructor(
     private readonly db: TenantPrismaService,
+    private readonly assumptions: AssumptionsService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -183,7 +187,25 @@ export class IndicatorsService {
     return this.db.transaction(async (tx) => {
       const before = await this.find(tx, id);
       if (input.name !== undefined) await this.assertNameFree(tx, input.name, id);
-      const { archived, ...fields } = input;
+      const { archived, usedForInflation, ...fields } = input;
+      if (usedForInflation) {
+        const unit = fields.unit ?? before.unit;
+        if (unit.trim() !== '%')
+          throw invalidField(
+            'usedForInflation',
+            'Use an annual inflation rate, in %',
+          );
+        if (archived ?? before.archivedAt)
+          throw invalidField(
+            'usedForInflation',
+            'Watch the indicator again before using it for inflation',
+          );
+        // One measure per organisation: the mark moves here.
+        await tx.indicator.updateMany({
+          where: { usedForInflation: true, id: { not: id } },
+          data: { usedForInflation: false },
+        });
+      }
       try {
         await tx.indicator.update({
           where: { id },
@@ -192,6 +214,9 @@ export class IndicatorsService {
             ...(archived === undefined
               ? {}
               : { archivedAt: archived ? (before.archivedAt ?? new Date()) : null }),
+            ...(usedForInflation === undefined ? {} : { usedForInflation }),
+            // An archived indicator is no longer the inflation measure.
+            ...(archived ? { usedForInflation: false } : {}),
           },
         });
       } catch (error) {
@@ -274,6 +299,11 @@ export class IndicatorsService {
           : undefined,
         after: { date: input.date, value, note: input.note },
       });
+      await this.assumptions.checkIndicator(
+        tx,
+        id,
+        before ? 'corrected a value' : 'recorded a value',
+      );
       return this.detail(tx, caller, id);
     });
   }
@@ -298,6 +328,11 @@ export class IndicatorsService {
           note: row.note,
         },
       });
+      await this.assumptions.checkIndicator(
+        tx,
+        row.indicatorId,
+        'removed a value',
+      );
     });
   }
 
@@ -338,6 +373,8 @@ export class IndicatorsService {
         recordedBy: toPersonRef(v.recordedBy),
         recordedAt: v.updatedAt.toISOString(),
       })),
+      dependents: await this.assumptions.dependents(tx, caller, id),
+      comparedKpis: await this.comparedKpis(tx, id),
       can: { manage, delete: manage && values.length === 0 },
     };
   }
@@ -366,7 +403,37 @@ export class IndicatorsService {
         latest && previous ? roundValue(latest.value - previous.value) : null,
       stale: row.archivedAt === null && isStale(frequency, latest?.date ?? null, today),
       valueCount,
+      usedForInflation: row.usedForInflation,
     };
+  }
+
+  /** KPIs compared with this indicator, and where each stands (slice 51c). */
+  private async comparedKpis(tx: TenantTransactionClient, id: string) {
+    const kpis = await tx.kpi.findMany({
+      where: { benchmarkIndicatorId: id },
+      orderBy: { code: 'asc' },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        direction: true,
+        latestValue: true,
+        latestAt: true,
+      },
+    });
+    if (kpis.length === 0) return [];
+    const benchmark = (await loadBenchmarks(tx, [id])).get(id)!;
+    return kpis.map((kpi) => {
+      const latest =
+        kpi.latestValue !== null && kpi.latestAt
+          ? { date: toIsoDate(kpi.latestAt), value: toNumber(kpi.latestValue) }
+          : null;
+      const { gap, position } = kpiBenchmark(
+        { direction: kpi.direction, latest },
+        benchmark,
+      );
+      return { id: kpi.id, code: kpi.code, name: kpi.name, latest, gap, position };
+    });
   }
 
   /** The two newest values of each indicator, newest first. */

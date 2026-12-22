@@ -16,7 +16,12 @@ import { Meter } from '@/components/ui/meter';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
-import { formatKpiValue, formatMoney } from '@/lib/format';
+import {
+  formatDate,
+  formatKpiValue,
+  formatMoney,
+  formatPercent,
+} from '@/lib/format';
 
 type Sheet = InitiativeBenefits;
 
@@ -183,6 +188,17 @@ function Totals({ sheet }: { sheet: Sheet }) {
           Money benefits only. Verified figures count on Performance &amp;
           benefits.
         </p>
+        {sheet.real && (
+          <p className="text-sm text-ink sm:col-span-4">
+            After inflation, what has been realised is worth{' '}
+            <span className="tabular font-semibold">
+              {formatMoney(sheet.real.realisedToDate, currency)}
+            </span>{' '}
+            in the prices of {formatDate(sheet.real.since)}, when the plan
+            began: prices are up {formatPercent(sheet.real.pricesUpPct, 1)}{' '}
+            since, by {sheet.real.indicator.name}.
+          </p>
+        )}
       </CardBody>
     </Card>
   );

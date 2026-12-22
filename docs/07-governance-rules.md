@@ -31,6 +31,10 @@ enforced by the database.
 The ladder is fully configurable: **1 to 10 levels**, each with a name, a description, who
 decides, and when unresolved items arrive automatically.
 
+Escalations are raised by people, or by SIMS itself when an initiative's assumption
+against a market indicator breaks (source *Broken assumption*, chapter 29.8). Either way
+the severity sets where it starts.
+
 | Field | Meaning |
 |---|---|
 | `level` | Position, numbered 1, 2, 3… without gaps |

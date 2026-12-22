@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { CLOCK, type Clock } from '../../common/clock/clock.js';
 import { toIsoDate, toNumber } from '../../common/data/numbers.js';
+import { loadInflation, realTerms } from '../indicators/market-figures.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import { isBaselineLocked } from '../../domain/delivery/lifecycle.js';
 import {
@@ -583,6 +584,24 @@ export class BenefitsService {
     });
 
     const financial = views.filter((b) => b.type === 'FINANCIAL');
+    const inflation = await loadInflation(tx);
+    const real = inflation
+      ? realTerms(
+          inflation,
+          toIsoDate(plan.startDate),
+          today,
+          benefits
+            .filter((b) => b.type === 'FINANCIAL')
+            .flatMap((b) =>
+              b.actuals
+                .filter((a) => a.verifiedAt)
+                .map((a) => ({
+                  on: toIsoDate(a.period.endDate),
+                  amount: toNumber(a.realisedValue),
+                })),
+            ),
+        )
+      : null;
     const add = (pick: (b: BenefitView) => number) =>
       financial.reduce((sum, b) => sum + pick(b), 0);
 
@@ -601,6 +620,7 @@ export class BenefitsService {
         realisedToDate: add((b) => b.realisedToDate),
         awaitingVerification: add((b) => b.awaitingVerification),
       },
+      real,
       planQuarters: quarterEndsBetween(
         toIsoDate(plan.startDate),
         toIsoDate(plan.endDate),

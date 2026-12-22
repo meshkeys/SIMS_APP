@@ -15,6 +15,12 @@ import {
 import type { AuthContext } from '../auth/index.js';
 import { loadActiveRules } from '../delivery/element-rollups.js';
 import { visibleInitiativeWhere } from '../delivery/visibility.js';
+import {
+  kpiBenchmark,
+  loadBenchmarks,
+  loadInflation,
+  realTerms,
+} from '../indicators/market-figures.js';
 import { topLevelResolver } from '../kpis/kpi-view.js';
 import { PlansService } from '../strategy/plans.service.js';
 import type {
@@ -173,11 +179,38 @@ export class PerformanceService {
       asAt,
     );
 
+    const market = await this.db.transaction(async (tx) => ({
+      inflation: await loadInflation(tx),
+      benchmarks: await loadBenchmarks(
+        tx,
+        kpis.map((k) => k.benchmarkIndicatorId),
+      ),
+    }));
+    const yearRealised = benefits.flatMap((b) =>
+      b.actuals
+        .map((a) => ({
+          on: toIsoDate(a.period.endDate),
+          amount: toNumber(a.realisedValue),
+        }))
+        .filter((a) => a.on.startsWith(`${year}-`)),
+    );
+    const real = market.inflation
+      ? realTerms(
+          market.inflation,
+          toIsoDate(plan.startDate),
+          asAt < yearEnd ? asAt : yearEnd,
+          yearRealised,
+        )
+      : null;
+
     const topLevelOf = topLevelResolver(elements);
     const scorecard = kpis.map((kpi): ScorecardRow => {
       const due = kpi.targets.find(
         (t) => toIsoDate(t.targetDate) >= `${year}-01-01`,
       );
+      const benchmark = kpi.benchmarkIndicatorId
+        ? market.benchmarks.get(kpi.benchmarkIndicatorId)
+        : undefined;
       return {
         id: kpi.id,
         code: kpi.code,
@@ -198,6 +231,21 @@ export class PerformanceService {
             value: toNumber(a.value),
           }))
           .reverse(),
+        benchmark: benchmark
+          ? kpiBenchmark(
+              {
+                direction: kpi.direction,
+                latest:
+                  kpi.latestValue !== null && kpi.latestAt
+                    ? {
+                        date: toIsoDate(kpi.latestAt),
+                        value: toNumber(kpi.latestValue),
+                      }
+                    : null,
+              },
+              benchmark,
+            )
+          : null,
       };
     });
     const countOf = (trajectory: ScorecardRow['trajectory']) =>
@@ -235,6 +283,15 @@ export class PerformanceService {
         realisedToDate: benefitFigures.realisedToDate,
         realisedPctOfExpected: benefitFigures.realisedPctOfExpected,
         quarters: benefitFigures.quarters,
+        real: real && {
+          ...real,
+          realisedPctOfExpected:
+            benefitFigures.expectedToDate > 0
+              ? Math.round(
+                  (real.realisedToDate / benefitFigures.expectedToDate) * 100,
+                )
+              : null,
+        },
       },
       kpis: {
         total: scorecard.length,

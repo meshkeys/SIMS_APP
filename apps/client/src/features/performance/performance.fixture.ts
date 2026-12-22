@@ -58,6 +58,7 @@ const scorecardRow = (
     latest - 0.5,
     latest,
   ]),
+  benchmark: null,
 });
 
 export const PERFORMANCE: Performance = {
@@ -109,6 +110,7 @@ export const PERFORMANCE: Performance = {
         captureRate: null,
       },
     ],
+    real: null,
   },
   kpis: {
     total: 18,

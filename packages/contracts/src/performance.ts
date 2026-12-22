@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { elementRefSchema, isoDate } from './common.js';
 import { Health, InitiativeStatus, KpiDirection, Trajectory } from './enums.js';
+import { kpiBenchmarkSchema, realTermsSchema } from './indicators.js';
 
 // ---------------------------------------------------------------------------
 // Request
@@ -62,6 +63,8 @@ export const scorecardRowSchema = z.object({
   trend: z.array(
     z.object({ period: z.string(), periodEnd: isoDate, value: z.number() }),
   ),
+  /** Against the sector or a competitor, when compared (slice 51c). */
+  benchmark: kpiBenchmarkSchema.nullable(),
 });
 export type ScorecardRow = z.infer<typeof scorecardRowSchema>;
 
@@ -81,6 +84,13 @@ export const performanceSchema = z.object({
     realisedToDate: z.number(),
     realisedPctOfExpected: z.number().nullable(),
     quarters: z.array(benefitQuarterSchema),
+    /**
+     * The year's realised value in the plan's starting prices, when an
+     * inflation measure is chosen (slice 51c, ADR-058).
+     */
+    real: realTermsSchema
+      .extend({ realisedPctOfExpected: z.number().nullable() })
+      .nullable(),
   }),
   kpis: z.object({
     total: z.int().min(0),

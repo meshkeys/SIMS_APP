@@ -68,6 +68,8 @@ import {
   alertListSchema,
 } from './alerts.js';
 import {
+  assumptionViewSchema,
+  initiativeAssumptionsSchema,
   indicatorDetailSchema,
   indicatorImportPreviewSchema,
   indicatorImportResultSchema,
@@ -214,6 +216,8 @@ const named: [string, z.ZodType][] = [
   ['EmailPreferences', emailPreferencesSchema],
   ['AlertList', alertListSchema],
   ['IndicatorList', indicatorListSchema],
+  ['AssumptionView', assumptionViewSchema],
+  ['InitiativeAssumptions', initiativeAssumptionsSchema],
   ['IndicatorDetail', indicatorDetailSchema],
   ['IndicatorStarterResult', indicatorStarterResultSchema],
   ['IndicatorImportPreview', indicatorImportPreviewSchema],

@@ -319,6 +319,82 @@ export class EscalationsService {
     return this.get(caller, id);
   }
 
+  /**
+   * Raised by SIMS itself, inside the caller's transaction (slice 51b: a
+   * broken assumption). No one raised it, so raisedById is null; it starts on
+   * the ladder from its severity like any other.
+   */
+  async raiseAutomatic(
+    tx: TenantTransactionClient,
+    input: {
+      initiativeId: string;
+      source: 'BROKEN_ASSUMPTION';
+      title: string;
+      description: string | null;
+      severity: Prisma.EscalationCreateInput['severity'];
+    },
+  ): Promise<{ id: string; reference: string }> {
+    const id = uuidv7();
+    const now = this.clock.now();
+    const initiative = await tx.initiative.findUniqueOrThrow({
+      where: { id: input.initiativeId },
+      select: { ownerId: true, sponsorId: true },
+    });
+    const rules = await loadActiveRules(tx);
+    const ladder = rules.config.escalation;
+    const start = startLevel(input.severity, ladder);
+    const decider = await this.deciderAt(tx, ladder, start.level, initiative);
+    const existing = await tx.escalation.findMany({
+      select: { reference: true },
+    });
+    const reference = nextReference(
+      'ESC',
+      existing.map((e) => e.reference),
+    );
+    await tx.escalation.create({
+      data: {
+        id,
+        organisationId: TenantContext.require().organisationId,
+        reference,
+        source: input.source,
+        title: input.title,
+        description: input.description,
+        severity: input.severity,
+        initiativeId: input.initiativeId,
+        level: start.level,
+        raisedById: null,
+        ...decider,
+        raisedAt: now,
+        levelChangedAt: now,
+      },
+    });
+    await this.logChange(tx, {
+      escalationId: id,
+      fromLevel: null,
+      toLevel: start.level,
+      ladder,
+      rulesetVersion: rules.version,
+      reason: start.reason,
+      note: null,
+      actorId: null,
+      at: now,
+    });
+    await recordAudit(tx, {
+      action: 'ESCALATION_RAISED',
+      entityType: 'Escalation',
+      entityId: id,
+      after: {
+        reference,
+        title: input.title,
+        severity: input.severity,
+        level: start.level,
+        initiativeId: input.initiativeId,
+        source: input.source,
+      },
+    });
+    return { id, reference };
+  }
+
   escalate(
     caller: AuthContext,
     escalationId: string,

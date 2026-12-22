@@ -12,7 +12,7 @@ import { heroSelect, statTileFrame } from '@/components/ui/styles';
 import { ErrorState, Skeleton } from '@/components/ui/states';
 import { useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
-import { formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, formatPercent } from '@/lib/format';
 import { BenefitsChart } from './benefits-chart';
 import { KpiScorecard } from './kpi-scorecard';
 import { LowValuePanel } from './low-value-panel';
@@ -224,6 +224,20 @@ function ValueCapture({ data }: { data: Performance }) {
         <p className="mt-2 text-xs text-sidebar-muted">
           The white tick marks what was expected by now:{' '}
           {formatMoney(benefits.expectedToDate, currency)} ({due}% of the year).
+        </p>
+      )}
+      {benefits.real && (
+        <p className="mt-2 text-xs text-sidebar-muted">
+          After inflation:{' '}
+          <span className="tabular font-semibold text-white">
+            {formatMoney(benefits.real.realisedToDate, currency)}
+          </span>{' '}
+          in the prices of {formatDate(benefits.real.since)}, when the plan
+          began. Prices are up {formatPercent(benefits.real.pricesUpPct, 1)}{' '}
+          since, by {benefits.real.indicator.name}
+          {benefits.real.realisedPctOfExpected !== null &&
+            `; that is ${benefits.real.realisedPctOfExpected}% of what was expected by now`}
+          .
         </p>
       )}
     </div>
