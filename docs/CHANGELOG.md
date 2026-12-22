@@ -2,6 +2,21 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Project budget and resources (slice 46)
+- Each project page has a **Budget & resources** section: budget lines by category with
+  what was budgeted and spent, and tiles for budgeted, spent, committed, remaining and
+  waiting for approval.
+- The owner and workstream leads **request resources** (people, equipment, software,
+  funding, space, services) with quantity, cost, needed-by date and the budget line that
+  pays for it.
+- The **Strategy Office approves or declines** each request, with a note; the requester
+  then **marks it secured**.
+- Remaining budget counts approved requests as committed; a line or project that goes
+  **over budget** is shown in red. Late requests are flagged.
+- Project cards show the share of the budget used and requests waiting for approval.
+- **Budget upload from one sheet**: download the template, fill a row per budget line or
+  resource, check the preview, add everything at once.
+
 ## 2026-12-22 — Who can create projects (slice 45b)
 - **Administration → Projects**: tick the roles that may create projects. The Strategy
   Office and administrators are always allowed.

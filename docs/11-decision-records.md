@@ -942,3 +942,26 @@ every project from the moment it is created, and the project shows who created i
 **Consequences.** Giving or changing the owner and sponsor after creation stays with the
 Strategy Office. Changes to the setting apply at once and are audited.
 
+## ADR-048 — Project budgets and resource requests
+
+**Status:** Accepted · 2026-12-22
+
+**Context.** A new business or other project needs money and things (people, equipment,
+software, space) before it can deliver. Owners need to ask for them, the Strategy Office
+needs to control what is approved, and everyone needs to see how much of the budget is
+left.
+
+**Decision.** A project has budget lines, one per category, with an amount budgeted and the
+amount spent so far, kept by the owner and the Strategy Office. Resources are requests:
+the owner and the Strategy Office request for any workstream, a workstream lead for their
+own. Only the Strategy Office approves or declines. Approved resources count as committed
+until the requester marks them secured; remaining is budgeted − spent − committed. Spend is
+recorded per line as a running figure, not as individual transactions. Budget lines and
+resources can be uploaded from one sheet, all or nothing, and uploaded resources wait for
+approval like any other.
+
+**Consequences.** A decided request cannot be changed, only which budget line pays for it;
+to change it, withdraw (while waiting) and request again. Secured resources stop counting
+as committed: their cost is expected to show up in the line's spend. Over budget is a
+warning, not a block. Amounts are in the organisation's currency; there is no per-project
+currency.

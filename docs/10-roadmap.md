@@ -76,7 +76,7 @@ with its tests and documentation.
 | 44 | Design refresh, part 5: Oversight (navy header, icon tiles), gold context line on every page header, gold marker in the Administration menu, navy checkboxes, escalations table no longer cut off | Done |
 | 45 | Projects outside the strategic plan: the Strategy Office creates a project and gives it an owner; a workstream per department with its lead; tasks and key milestones; health and progress; project work in My work and for invitees; bulk upload from one sheet | Done |
 | 45b | Who can create projects: a tick per role in Administration → Projects (Strategy Office and administrators always), creators own and see what they start, created-by on each project | Done |
-| 46 | Projects: budget lines, resource requests with approval, spend against budget; bulk upload | Planned |
+| 46 | Projects: budget lines with spend, resource requests approved by the Strategy Office and marked secured, committed and remaining against budget, over-budget warning; bulk upload from one sheet | Done |
 | 47 | Meetings: named meetings, attendees from SIMS people, minutes upload, action items managed as tasks; bulk upload | Planned |
 | 48 | Projects monitoring: projects in Oversight and the reminder emails, department view, escalation of overdue project work | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |

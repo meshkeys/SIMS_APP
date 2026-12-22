@@ -365,6 +365,15 @@ const projectBulkRoute = createRoute({
     'ProjectBulkPage',
   ),
 });
+/** A project's budget lines and resource requests from one sheet. */
+const projectBudgetBulkRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects/$id/budget-bulk',
+  component: lazyRouteComponent(
+    () => import('@/features/projects/project-budget-bulk-page'),
+    'ProjectBudgetBulkPage',
+  ),
+});
 
 const reportsRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -425,6 +434,7 @@ const routeTree = rootRoute.addChildren([
     projectsRoute,
     projectRoute,
     projectBulkRoute,
+    projectBudgetBulkRoute,
     reportsRoute,
     myWorkRoute,
     myUpdatesRoute,

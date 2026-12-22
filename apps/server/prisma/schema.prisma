@@ -160,6 +160,25 @@ enum ProjectStatus {
   CANCELLED
 }
 
+/// What a project needs (ADR-048).
+enum ResourceType {
+  PEOPLE
+  EQUIPMENT
+  SOFTWARE
+  FUNDING
+  SPACE
+  SERVICES
+  OTHER
+}
+
+/// Requested → approved or declined (by the Strategy Office) → secured.
+enum ResourceStatus {
+  REQUESTED
+  APPROVED
+  DECLINED
+  SECURED
+}
+
 enum RiskType {
   RISK
   ISSUE
@@ -388,6 +407,8 @@ model Organisation {
   projects           Project[]
   projectWorkstreams ProjectWorkstream[]
   projectTasks       ProjectTask[]
+  projectBudgetLines ProjectBudgetLine[]
+  projectResources   ProjectResource[]
 }
 
 /// Billing for the SaaS tier. One active subscription per organisation.
@@ -504,6 +525,8 @@ model Membership {
   sponsoredProjects     Project[]               @relation("ProjectSponsor")
   ledWorkstreams        ProjectWorkstream[]     @relation("WorkstreamLead")
   projectTasks          ProjectTask[]           @relation("ProjectTaskAssignee")
+  requestedResources    ProjectResource[]       @relation("ResourceRequester")
+  decidedResources      ProjectResource[]       @relation("ResourceDecider")
 
   @@unique([organisationId, userId])
   @@unique([id, organisationId])
@@ -1578,6 +1601,8 @@ model Project {
   sponsor         Membership?         @relation("ProjectSponsor", fields: [sponsorId], references: [id], onDelete: SetNull)
   workstreams     ProjectWorkstream[]
   tasks           ProjectTask[]
+  budgetLines     ProjectBudgetLine[]
+  resources       ProjectResource[]
 
   @@unique([organisationId, code])
   @@unique([id, organisationId])
@@ -1598,11 +1623,12 @@ model ProjectWorkstream {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organisation Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  project      Project       @relation(fields: [projectId, organisationId], references: [id, organisationId], onDelete: Cascade)
-  department   Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  lead         Membership?   @relation("WorkstreamLead", fields: [leadId], references: [id], onDelete: SetNull)
+  organisation Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  project      Project           @relation(fields: [projectId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  department   Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  lead         Membership?       @relation("WorkstreamLead", fields: [leadId], references: [id], onDelete: SetNull)
   tasks        ProjectTask[]
+  resources    ProjectResource[]
 
   @@unique([projectId, name])
   @@unique([id, organisationId])
@@ -1640,4 +1666,63 @@ model ProjectTask {
   @@index([workstreamId])
   @@index([assigneeInvitationId])
   @@index([organisationId, assigneeId, status])
+}
+
+/// A project's budget by category, and what has been spent (ADR-048).
+model ProjectBudgetLine {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organisationId String   @db.Uuid
+  projectId      String   @db.Uuid
+  category       String
+  description    String?
+  budgeted       Decimal  @db.Decimal(18, 2)
+  spent          Decimal  @default(0) @db.Decimal(18, 2)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  project      Project           @relation(fields: [projectId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  resources    ProjectResource[]
+
+  @@unique([projectId, category])
+  @@unique([id, organisationId])
+  @@index([organisationId])
+}
+
+/// Something a project needs, requested by its owner or a lead and approved
+/// by the Strategy Office (ADR-048).
+model ProjectResource {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organisationId String         @db.Uuid
+  projectId      String         @db.Uuid
+  workstreamId   String?        @db.Uuid
+  budgetLineId   String?        @db.Uuid
+  name           String
+  type           ResourceType
+  quantity       Int            @default(1)
+  /// The whole request, not per unit.
+  estimatedCost  Decimal?       @db.Decimal(18, 2)
+  neededBy       DateTime?      @db.Date
+  justification  String?
+  status         ResourceStatus @default(REQUESTED)
+  requestedById  String         @db.Uuid
+  decidedById    String?        @db.Uuid
+  decidedAt      DateTime?
+  decisionNote   String?
+  securedAt      DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organisation Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  project      Project            @relation(fields: [projectId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  workstream   ProjectWorkstream? @relation(fields: [workstreamId], references: [id], onDelete: SetNull)
+  budgetLine   ProjectBudgetLine? @relation(fields: [budgetLineId], references: [id], onDelete: SetNull)
+  requestedBy  Membership         @relation("ResourceRequester", fields: [requestedById], references: [id], onDelete: NoAction)
+  decidedBy    Membership?        @relation("ResourceDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([organisationId, status])
+  @@index([workstreamId])
+  @@index([budgetLineId])
 }

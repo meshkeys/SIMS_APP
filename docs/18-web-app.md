@@ -600,12 +600,12 @@ packs only (Board members: the Board's packs).
 - Rows per page come from the contract (`PACK_ROWS_PER_PAGE`), shared with the server's
   estimates and renderers, so the preview always paginates like the files.
 
-### Projects (`/projects`, `/projects/$id`, `/projects/$id/bulk`)
+### Projects (`/projects`, `/projects/$id`, `/projects/$id/bulk`, `/projects/$id/budget-bulk`)
 
 "Projects" in the sidebar, for everyone (chapter 26). The list opens with four tiles
 (running, delayed, overdue tasks, completed) and a card per project: code, name, stage,
-health, a progress bar, owner, end date, tasks done and overdue, and the next key
-milestone. The Strategy Office, and the roles it allows in Administration → Projects, have a
+health, a progress bar, owner, end date, tasks done and overdue, the next key
+milestone, the share of the budget used and requests waiting for approval. The Strategy Office, and the roles it allows in Administration → Projects, have a
 **New project** button (name, what it delivers, owner, including people invited, sponsor,
 dates; left empty, someone other than the Strategy Office owns it themselves). The
 project header shows who created it.
@@ -616,6 +616,13 @@ workstream shows its lead, progress and tasks; key milestones carry a gold flag 
 overdue dates are red. Status menus appear for whoever may change a task; edit buttons
 only for those who manage it. **Bulk upload** follows the plan's bulk set-up: download the
 template, upload, check the rows, add.
+
+Below the workstreams, **Budget & resources** shows five tiles (budgeted, spent, committed,
+remaining, waiting for approval), a bar for the budget used, a table of budget lines
+(remaining in red when over) and the resources requested, each with its status. The owner
+and the Strategy Office see **Add budget line** and **Upload budget sheet**; whoever may
+request sees **Request a resource**. The Strategy Office has **Decide** (approve or decline
+with a note) on waiting requests; the requester has **Mark secured** once approved.
 
 ### Administration (`/admin`)
 

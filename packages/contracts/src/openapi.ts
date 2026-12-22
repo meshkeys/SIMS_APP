@@ -131,6 +131,13 @@ import {
   projectTaskViewSchema,
   workstreamViewSchema,
 } from './projects.js';
+import {
+  budgetImportPreviewSchema,
+  budgetImportResultSchema,
+  budgetLineViewSchema,
+  projectBudgetSchema,
+  resourceViewSchema,
+} from './project-budget.js';
 
 /**
  * Named response shapes: each becomes `#/components/schemas/<id>` and is
@@ -161,6 +168,11 @@ const named: [string, z.ZodType][] = [
   ['Benefit', benefitViewSchema],
   ['ProjectList', projectListSchema],
   ['ProjectSettings', projectSettingsSchema],
+  ['ProjectBudget', projectBudgetSchema],
+  ['BudgetLine', budgetLineViewSchema],
+  ['ProjectResource', resourceViewSchema],
+  ['BudgetImportPreview', budgetImportPreviewSchema],
+  ['BudgetImportResult', budgetImportResultSchema],
   ['ProjectSummary', projectSummarySchema],
   ['ProjectDetail', projectDetailSchema],
   ['Workstream', workstreamViewSchema],

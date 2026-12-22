@@ -1,4 +1,6 @@
 import {
+  type ProjectBudget,
+  projectBudgetSchema,
   type ProjectDetail,
   projectDetailSchema,
   type ProjectList,
@@ -34,6 +36,13 @@ const DETAIL: ProjectDetail = {
   endDate: '2027-12-31',
   tasks: counts,
   nextMilestone: { title: 'Open the bank accounts', dueDate: '2027-03-01' },
+  finance: {
+    budgeted: 50_000_000,
+    spent: 10_000_000,
+    committed: 14_000_000,
+    overBudget: false,
+  },
+  resourcesWaiting: 1,
   description: 'Stand up the new microfinance business.',
   createdBy: person(5, 'Amara Bello'),
   createdAt: '2027-01-02T09:00:00.000Z',
@@ -99,12 +108,67 @@ const LIST: ProjectList = {
   can: { create: true },
 };
 
-function renderAt(path: string, detail: ProjectDetail = DETAIL) {
+const BUDGET: ProjectBudget = {
+  project: { id: id(1), code: 'PRJ-001', name: DETAIL.name, status: 'ACTIVE' },
+  currency: 'NGN',
+  totals: {
+    budgeted: 50_000_000,
+    spent: 10_000_000,
+    committed: 14_000_000,
+    remaining: 26_000_000,
+    awaitingDecision: 8_000_000,
+    overBudget: false,
+  },
+  lines: [
+    {
+      id: id(40),
+      category: 'Technology',
+      description: 'Core banking and laptops',
+      budgeted: 50_000_000,
+      spent: 10_000_000,
+      committed: 14_000_000,
+      remaining: 26_000_000,
+      overBudget: false,
+      resources: 2,
+    },
+  ],
+  resources: [
+    {
+      id: id(50),
+      name: 'Laptops',
+      type: 'EQUIPMENT',
+      quantity: 10,
+      estimatedCost: 8_000_000,
+      neededBy: '2027-03-01',
+      justification: 'For the tellers.',
+      status: 'REQUESTED',
+      workstream: { id: id(10), name: 'Finance' },
+      budgetLine: { id: id(40), category: 'Technology' },
+      requestedBy: person(3, 'Funmi Adeyemi'),
+      requestedAt: '2027-02-01T09:00:00.000Z',
+      decidedBy: null,
+      decidedAt: null,
+      decisionNote: null,
+      securedAt: null,
+      late: true,
+      can: { edit: true, remove: true, decide: true, secure: false },
+    },
+  ],
+  workstreams: [{ id: id(10), name: 'Finance' }],
+  can: { editBudget: true, request: true, decide: true },
+};
+
+function renderAt(
+  path: string,
+  detail: ProjectDetail = DETAIL,
+  budget: ProjectBudget = BUDGET,
+) {
   setSession(null);
   window.history.replaceState(null, '', path);
   const sent: { path: string; body: unknown }[] = [];
   const record = (path: string) => (init: RequestInit) => {
     sent.push({ path, body: JSON.parse(String(init.body)) });
+    if (path.startsWith('POST decision')) return json(200, budget);
     return json(path.startsWith('POST /projects') ? 201 : 200, detail);
   };
   const api = fakeApi({
@@ -112,6 +176,9 @@ function renderAt(path: string, detail: ProjectDetail = DETAIL) {
     routes: {
       'GET /api/v1/projects': () => json(200, LIST),
       [`GET /api/v1/projects/${id(1)}`]: () => json(200, detail),
+      [`GET /api/v1/projects/${id(1)}/budget`]: () => json(200, budget),
+      [`POST /api/v1/project-resources/${id(50)}/decision`]:
+        record('POST decision'),
       'POST /api/v1/projects': record('POST /projects'),
       [`PATCH /api/v1/project-tasks/${id(20)}`]: record('PATCH task'),
     },
@@ -123,6 +190,7 @@ describe('Projects', () => {
   it('uses fixtures that satisfy the contract', () => {
     expect(projectDetailSchema.safeParse(DETAIL).success).toBe(true);
     expect(projectListSchema.safeParse(LIST).success).toBe(true);
+    expect(projectBudgetSchema.safeParse(BUDGET).success).toBe(true);
   });
 
   it('lists projects with health and progress, and creates one', async () => {
@@ -133,6 +201,8 @@ describe('Projects', () => {
     expect(card).toHaveAttribute('href', `/projects/${id(1)}`);
     expect(within(card).getByText('Delayed')).toBeVisible();
     expect(within(card).getByText(/1 of 2 done/)).toBeVisible();
+    expect(within(card).getByText('48% used')).toBeVisible();
+    expect(within(card).getByText('1 waiting for approval')).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
 
     await user.click(screen.getByRole('button', { name: 'New project' }));
@@ -192,11 +262,61 @@ describe('Projects', () => {
         })),
       })),
     };
-    renderAt(`/projects/${id(1)}`, readOnly);
+    renderAt(`/projects/${id(1)}`, readOnly, {
+      ...BUDGET,
+      resources: BUDGET.resources.map((r) => ({
+        ...r,
+        can: { edit: false, remove: false, decide: false, secure: false },
+      })),
+      workstreams: [],
+      can: { editBudget: false, request: false, decide: false },
+    });
     await screen.findByRole('heading', { level: 1 });
+    await screen.findByText('Laptops');
+    expect(screen.queryByRole('button', { name: /budget line/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Request/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Decide' })).toBeNull();
     expect(screen.queryByRole('link', { name: /Bulk upload/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add workstream' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add task' })).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('shows the budget and resources, and lets the Strategy Office decide', async () => {
+    const { user, sent, container } = renderAt(`/projects/${id(1)}`);
+    const section = await screen.findByRole('region', {
+      name: 'Budget & resources',
+    });
+    expect(await within(section).findByText('Technology')).toBeVisible();
+    expect(within(section).getAllByText(/^₦26m$/i).length).toBeGreaterThan(0);
+    expect(within(section).getByText('Laptops')).toBeVisible();
+    expect(
+      within(section).getByText(/Needed by 1 Mar 2027 · late/),
+    ).toBeVisible();
+    expect(
+      within(section).getByText('Waiting for approval', { selector: 'span' }),
+    ).toBeVisible();
+    expect(
+      within(section).getByRole('link', { name: /Upload budget sheet/ }),
+    ).toHaveAttribute('href', `/projects/${id(1)}/budget-bulk`);
+    expect(await axeViolations(container)).toEqual([]);
+
+    await user.click(within(section).getByRole('button', { name: 'Decide' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Decide: Laptops',
+    });
+    await user.type(
+      within(dialog).getByLabelText(/Note for the requester/),
+      'Fine.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          path: 'POST decision',
+          body: { decision: 'APPROVED', note: 'Fine.' },
+        },
+      ]),
+    );
   });
 });

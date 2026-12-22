@@ -81,3 +81,4 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_email_verification_tokens` | `EmailVerificationToken` (user data, no RLS): hashed "confirm your email" links |
 | `…_projects` | `Project`, `ProjectWorkstream`, `ProjectTask` with row-level security and date and one-holder checks (chapter 26) |
 | `…_project_creators` | `Organisation.projectCreatorRoles`: roles allowed to create projects (ADR-047) |
+| `…_project_budget_resources` | `ProjectBudgetLine` and `ProjectResource` with row-level security; checks on amounts, quantity and decision dates (ADR-048) |

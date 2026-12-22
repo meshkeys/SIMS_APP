@@ -21,7 +21,8 @@ import {
   type UpdateWorkstreamInput,
 } from '@sims/contracts';
 import { CLOCK, type Clock } from '../../common/clock/clock.js';
-import { toIsoDate } from '../../common/data/numbers.js';
+import { toIsoDate, toNumber } from '../../common/data/numbers.js';
+import { budgetTotals } from '../../domain/projects/project-budget.js';
 import { isUniqueViolation } from '../../common/data/prisma-errors.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import {
@@ -94,6 +95,10 @@ const projectInclude = {
       },
     },
   },
+  budgetLines: { select: { id: true, budgeted: true, spent: true } },
+  resources: {
+    select: { status: true, estimatedCost: true, budgetLineId: true },
+  },
 } satisfies Prisma.ProjectInclude;
 type LoadedProject = Prisma.ProjectGetPayload<{
   include: typeof projectInclude;
@@ -108,7 +113,42 @@ const summaryInclude = {
   tasks: {
     select: { title: true, status: true, dueDate: true, isMilestone: true },
   },
+  budgetLines: { select: { id: true, budgeted: true, spent: true } },
+  resources: {
+    select: { status: true, estimatedCost: true, budgetLineId: true },
+  },
 } satisfies Prisma.ProjectInclude;
+
+type Money = Pick<LoadedProject, 'budgetLines' | 'resources'>;
+
+/** Budget used, for the card; null until the project has a budget. */
+const financeOf = (project: Money) => {
+  const resources = project.resources.map((r) => ({
+    budgetLineId: r.budgetLineId,
+    status: r.status,
+    estimatedCost: toNumber(r.estimatedCost),
+  }));
+  const totals = budgetTotals(
+    project.budgetLines.map((l) => ({
+      id: l.id,
+      budgeted: toNumber(l.budgeted),
+      spent: toNumber(l.spent),
+    })),
+    resources,
+  );
+  return {
+    finance: project.budgetLines.length
+      ? {
+          budgeted: totals.budgeted,
+          spent: totals.spent,
+          committed: totals.committed,
+          overBudget: totals.overBudget,
+        }
+      : null,
+    resourcesWaiting: project.resources.filter((r) => r.status === 'REQUESTED')
+      .length,
+  };
+};
 
 const taskFacts = (
   tasks: {
@@ -211,6 +251,8 @@ export class ProjectsService {
       | 'owner'
       | 'ownerInvitation'
       | 'sponsor'
+      | 'budgetLines'
+      | 'resources'
     >,
     workstreams: number,
     tasks: ReturnType<typeof taskFacts>,
@@ -238,6 +280,7 @@ export class ProjectsService {
       tasks: counts,
       workstreams,
       nextMilestone: nextMilestone(tasks),
+      ...financeOf(project),
     };
   }
 

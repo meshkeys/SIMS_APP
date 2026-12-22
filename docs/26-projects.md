@@ -86,15 +86,84 @@ Each row is shown as **Will be added**, **Already there** (same task name in the
 workstream, left as it is) or **Problem**, with the problems in plain words. At most 1,000
 rows at a time.
 
-## 26.5 Data
+## 26.5 Budget and resources
+
+Each project has a **Budget & resources** section below its workstreams (ADR-048).
+
+- **Budget lines**: one per category (Staffing, Technology, Premises…), with the amount
+  budgeted and what has been spent so far. The owner and the Strategy Office keep them and
+  record spend.
+- **Resources**: what the project needs (people, equipment, software, funding, space,
+  services or other), with quantity, total cost, a needed-by date, the workstream it is for,
+  the budget line that pays for it and why it is needed. The owner and the Strategy Office
+  request for any workstream or the whole project; a **workstream lead** requests for their
+  own workstream.
+- The **Strategy Office approves or declines** each request, with an optional note. Whoever
+  requested it (or the owner) then **marks it secured** once it is in hand. A request can be
+  changed or withdrawn only while it waits; a declined one can be removed.
+- **Totals**: budgeted, spent, **committed** (approved, not yet secured), **remaining**
+  (budgeted − spent − committed) and the cost waiting for a decision. A line or the project is
+  **over budget** when spent and committed together pass its budget; the remaining figure
+  turns red and the page says so. A resource is **late** when its needed-by date has passed
+  before it is secured.
+- Each project card in the list shows the share of the budget used and how many requests
+  wait for approval.
+
+Nothing can be changed once the project is completed or cancelled (`409 PROJECT_CLOSED`).
+
+| Method & path | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/projects/{id}/budget` | who can see the project | Lines, resources, totals, the workstreams the caller may request for, and `can` |
+| `POST /api/v1/projects/{id}/budget-lines` | owner, Strategy Office | Add a line (`409 BUDGET_LINE_EXISTS` for a category already there) |
+| `PATCH` / `DELETE /api/v1/budget-lines/{id}` | owner, Strategy Office | Change amounts or record spend; removing a line keeps its resources, unlinked |
+| `POST /api/v1/projects/{id}/resources` | owner, Strategy Office, a lead for their workstream | Request a resource |
+| `PATCH` / `DELETE /api/v1/project-resources/{id}` | the requester, owner, Strategy Office | Change while waiting (`409 RESOURCE_DECIDED` after); withdraw while waiting or after a decline |
+| `POST /api/v1/project-resources/{id}/decision` | Strategy Office, Admin | `{ "decision": "APPROVED" \| "DECLINED", "note" }` |
+| `POST /api/v1/project-resources/{id}/secure` | the requester, owner, Strategy Office | Mark an approved resource secured |
+| `GET /api/v1/projects/{id}/budget/import/template` | owner, Strategy Office | The one-sheet Excel template, the project's budget lines filled in |
+| `POST /api/v1/projects/{id}/budget/import/preview` | owner, Strategy Office | Check a filled-in sheet; changes nothing |
+| `POST /api/v1/projects/{id}/budget/import` | owner, Strategy Office | Add every row at once, or nothing (`422 IMPORT_HAS_ERRORS`) |
+
+Audited as `BUDGET_LINE_ADDED`/`CHANGED`/`REMOVED`, `BUDGET_SPEND_RECORDED`,
+`RESOURCE_REQUESTED`/`CHANGED`/`WITHDRAWN`/`APPROVED`/`DECLINED`/`SECURED` and
+`BUDGET_IMPORTED`.
+
+### Budget upload from one sheet
+
+**Upload budget sheet** opens a page like the task upload. The template has a **Budget and
+resources** sheet (with drop-downs for the row type and resource type) and a "How to fill"
+sheet with example rows and the project's workstreams. One row per budget line or resource:
+
+| Column | Budget row | Resource row |
+|---|---|---|
+| Row type | `Budget` | `Resource` |
+| Budget category | Required; the line's name | Optional; the line that pays for it (may be added further down the same sheet) |
+| Resource needed | — | Required |
+| Resource type | — | People, Equipment, Software, Funding, Space, Services or Other |
+| Quantity | — | A whole number, 1 if empty |
+| Amount | The amount budgeted (required) | The total cost |
+| Spent so far | Optional | — |
+| Needed by | — | A date |
+| Workstream | — | One of the project's workstreams |
+| Notes | The line's notes | Why it is needed |
+
+A budget category or resource already in the project (same name) is shown as **Already
+there** and left as it is. Uploaded resources wait for the Strategy Office like any other
+request.
+
+## 26.6 Data
 
 `Project`, `ProjectWorkstream` and `ProjectTask` are tenant tables with row-level security
 (migration `…_projects`). The ticked roles are `Organisation.projectCreatorRoles` (migration `…_project_creators`). The database refuses an end or due date before the start, and
 an owner or assignee who is both a member and an invitation. Removing a department leaves
 its workstreams in place, unlinked.
 
-## 26.6 Coming next
+`ProjectBudgetLine` and `ProjectResource` (migration `…_project_budget_resources`) are
+tenant tables with row-level security. The database refuses negative amounts, a quantity
+below 1, and a decision date on a request still waiting (or none on one decided).
 
-Budget lines and resource requests with approval (slice 46), meetings with attendees,
-minutes and action items (slice 47), and a projects view in Oversight, reminder emails and
-escalation of overdue project work (slice 48), each with its own one-sheet bulk upload.
+## 26.7 Coming next
+
+Meetings with attendees, minutes and action items (slice 47), and a projects view in
+Oversight, reminder emails and escalation of overdue project work (slice 48), each with its
+own one-sheet bulk upload.

@@ -1,6 +1,9 @@
 import type {
+  BudgetImportCounts,
   ProjectImportCounts,
   ProjectStatus,
+  ResourceStatus,
+  ResourceType,
   TaskStatus,
 } from '@sims/contracts';
 import { plural } from '@/lib/format';
@@ -39,6 +42,36 @@ export function importWords(counts: ProjectImportCounts): string {
   return [
     counts.workstreams ? plural(counts.workstreams, 'workstream') : null,
     counts.tasks ? plural(counts.tasks, 'task') : null,
+  ]
+    .filter(Boolean)
+    .join(' and ');
+}
+
+export const RESOURCE_TYPE: Record<ResourceType, string> = {
+  PEOPLE: 'People',
+  EQUIPMENT: 'Equipment',
+  SOFTWARE: 'Software',
+  FUNDING: 'Funding',
+  SPACE: 'Space',
+  SERVICES: 'Services',
+  OTHER: 'Other',
+};
+
+export const RESOURCE_STATUS: Record<
+  ResourceStatus,
+  { label: string; tone: Tone }
+> = {
+  REQUESTED: { label: 'Waiting for approval', tone: 'warning' },
+  APPROVED: { label: 'Approved', tone: 'info' },
+  DECLINED: { label: 'Declined', tone: 'danger' },
+  SECURED: { label: 'Secured', tone: 'success' },
+};
+
+/** "1 budget line and 3 resources"; empty when both are 0. */
+export function budgetWords(counts: BudgetImportCounts): string {
+  return [
+    counts.lines ? plural(counts.lines, 'budget line') : null,
+    counts.resources ? plural(counts.resources, 'resource') : null,
   ]
     .filter(Boolean)
     .join(' and ');

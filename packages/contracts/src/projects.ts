@@ -181,6 +181,17 @@ export const projectSummarySchema = z.object({
   endDate: isoDate.nullable(),
   tasks: taskCountsSchema,
   workstreams: z.int().min(0),
+  /** Money, when the project has a budget (ADR-048). */
+  finance: z
+    .object({
+      budgeted: z.number(),
+      spent: z.number(),
+      committed: z.number(),
+      overBudget: z.boolean(),
+    })
+    .nullable(),
+  /** Resource requests waiting for the Strategy Office. */
+  resourcesWaiting: z.int().min(0),
   /** The next key milestone not done yet. */
   nextMilestone: z
     .object({ title: z.string(), dueDate: isoDate.nullable() })

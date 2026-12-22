@@ -24,6 +24,7 @@ import { personValue, splitPerson } from '@/lib/assignee';
 import { cn } from '@/lib/cn';
 import { formatDate, formatPercent } from '@/lib/format';
 import { holderName, PROJECT_STATUS, TASK_STATUS } from './labels';
+import { ProjectBudgetSection } from './project-budget';
 
 /** Keeps the page and the list in step after a change. */
 function useApplyProject(id: string) {
@@ -206,6 +207,8 @@ function Project({ project }: { project: ProjectDetail }) {
           ))
         )}
       </section>
+
+      <ProjectBudgetSection projectId={project.id} />
 
       {editing && (
         <EditProjectDialog

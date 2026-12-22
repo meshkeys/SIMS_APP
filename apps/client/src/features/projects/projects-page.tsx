@@ -12,6 +12,7 @@ import { type FormEvent, useState } from 'react';
 import { STRATEGY_EDITOR_ROLES } from '@sims/contracts';
 import { useSession } from '@/auth/use-auth';
 import { hasAnyRole } from '@/lib/access';
+import { cn } from '@/lib/cn';
 import { Alert } from '@/components/ui/alert';
 import { Badge, HealthBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -212,6 +213,34 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
             {project.nextMilestone
               ? `${project.nextMilestone.title}${project.nextMilestone.dueDate ? ` · ${formatDate(project.nextMilestone.dueDate)}` : ''}`
               : 'None open'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-muted">Budget</dt>
+          <dd
+            className={cn(
+              'text-ink',
+              project.finance?.overBudget && 'font-medium text-danger',
+            )}
+          >
+            {project.finance
+              ? project.finance.budgeted > 0
+                ? `${formatPercent(((project.finance.spent + project.finance.committed) / project.finance.budgeted) * 100)} used${project.finance.overBudget ? ' · over budget' : ''}`
+                : 'Nothing budgeted'
+              : 'No budget yet'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-muted">Resources</dt>
+          <dd
+            className={cn(
+              'text-ink',
+              project.resourcesWaiting > 0 && 'text-warning',
+            )}
+          >
+            {project.resourcesWaiting > 0
+              ? `${project.resourcesWaiting} waiting for approval`
+              : 'None waiting'}
           </dd>
         </div>
       </dl>
