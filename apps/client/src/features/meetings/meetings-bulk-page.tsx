@@ -26,7 +26,7 @@ export function MeetingsBulkPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Meetings"
+        eyebrow="Meeting Management Office"
         title="Meetings upload"
         description="Add many meetings, their attendees and action items at once, from one sheet. You are recorded as having scheduled each one."
         actions={

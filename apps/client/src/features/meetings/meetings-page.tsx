@@ -32,7 +32,7 @@ export function MeetingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="My work"
-        title="Meetings"
+        title="Meeting Management Office (MMO)"
         description="Committees, reviews and any other meeting you are part of: those you chair, scheduled or attend, or hold an action item from. The Strategy Office keeps a register of all meetings and reads those not marked confidential."
         actions={
           <div className="flex flex-wrap gap-2">

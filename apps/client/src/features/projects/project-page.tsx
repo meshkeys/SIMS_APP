@@ -82,7 +82,7 @@ function Project({ project }: { project: ProjectDetail }) {
         to="/projects"
         className="text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        All projects
+        Project Management Office
       </Link>
       <header className="rounded-card bg-sidebar p-6 text-white shadow-card">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">

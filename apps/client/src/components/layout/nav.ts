@@ -21,7 +21,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
       { to: '/strategy', label: 'Strategy map' },
       { to: '/plan', label: 'Plan' },
       { to: '/initiatives', label: 'Initiatives' },
-      { to: '/projects', label: 'Projects' },
+      { to: '/projects', label: 'Project Management Office' },
       { to: '/performance', label: 'Performance & benefits' },
       { to: '/risks', label: 'Risks & escalations' },
       { to: '/reports', label: 'Reports', roles: REPORT_READER_ROLES },
@@ -32,7 +32,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
     items: [
       { to: '/my-work', label: 'My work' },
       { to: '/my-updates', label: 'My updates' },
-      { to: '/meetings', label: 'Meetings' },
+      { to: '/meetings', label: 'Meeting Management Office' },
       {
         to: '/reviews',
         label: 'Reviews',

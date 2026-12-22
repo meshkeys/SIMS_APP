@@ -52,7 +52,7 @@ export function ProjectsPage() {
   if (projects.isError) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Projects" />
+        <PageHeader title="Project Management Office (PMO)" />
         <Card>
           <ErrorState
             error={projects.error}
@@ -72,7 +72,7 @@ export function ProjectsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Delivery"
-        title="Projects"
+        title="Project Management Office (PMO)"
         description="Work delivered outside the strategic plan, such as a new business launch. Each project has a part per department, with its lead and tasks. Projects are not counted in the strategy figures."
         actions={
           can.create && (

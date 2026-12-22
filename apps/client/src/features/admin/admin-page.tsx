@@ -44,7 +44,7 @@ const SECTIONS = [
   },
   {
     key: 'projects',
-    label: 'Projects',
+    label: 'PMO',
     note: 'Who can create projects',
     roles: STRATEGY_EDITOR_ROLES,
   },

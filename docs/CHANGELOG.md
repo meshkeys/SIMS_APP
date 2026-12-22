@@ -2,6 +2,13 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — PMO and MMO names (slice 47a)
+
+- The Projects page is now the **Project Management Office (PMO)** and the Meetings page
+  the **Meeting Management Office (MMO)**, in the sidebar, page titles and back links.
+  Administration's Projects tab, which sets who can create projects, is now **PMO**.
+  Addresses (`/projects`, `/meetings`) and the API are unchanged.
+
 ## 2026-12-22 — Meetings (slice 47)
 - **Meetings** in the sidebar: every meeting you chair, scheduled or attend, or hold an
   action item from, coming up first.

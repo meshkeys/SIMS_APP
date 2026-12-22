@@ -604,10 +604,10 @@ packs only (Board members: the Board's packs).
 
 ### Projects (`/projects`, `/projects/$id`, `/projects/$id/bulk`, `/projects/$id/budget-bulk`)
 
-"Projects" in the sidebar, for everyone (chapter 26). The list opens with four tiles
+"Project Management Office" in the sidebar, for everyone (chapter 26); the page is titled Project Management Office (PMO). The list opens with four tiles
 (running, delayed, overdue tasks, completed) and a card per project: code, name, stage,
 health, a progress bar, owner, end date, tasks done and overdue, the next key
-milestone, the share of the budget used and requests waiting for approval. The Strategy Office, and the roles it allows in Administration → Projects, have a
+milestone, the share of the budget used and requests waiting for approval. The Strategy Office, and the roles it allows in Administration → PMO, have a
 **New project** button (name, what it delivers, owner, including people invited, sponsor,
 dates; left empty, someone other than the Strategy Office owns it themselves). The
 project header shows who created it.
@@ -638,7 +638,7 @@ action items, project tasks and attendee lists.
 
 ### Meetings (`/meetings`, `/meetings/$id`, `/meetings/bulk`)
 
-"Meetings" in the sidebar under My work, for everyone (chapter 27).
+"Meeting Management Office" in the sidebar under My work, for everyone (chapter 27); the page is titled Meeting Management Office (MMO).
 
 **The list** (`/meetings`) shows the meetings the caller is part of:
 
@@ -703,7 +703,7 @@ the set-up wizard's strategy steps:
 |---|---|
 | Organisation, the four rules sections | Strategy Office, administrators, MD/CEO |
 | Reminder emails | Strategy Office, administrators |
-| Projects (who can create projects) | Strategy Office, administrators |
+| PMO (who can create projects) | Strategy Office, administrators |
 | Users & roles, Departments | Strategy Office, administrators (who may invite) |
 | Audit log | Administrators, Strategy Office, internal audit |
 

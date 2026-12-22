@@ -241,7 +241,10 @@ describe('Meetings', () => {
   it('lists your meetings and schedules one for anything, such as a committee', async () => {
     const { user, sent, container } = renderAt('/meetings');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Meetings' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Meeting Management Office (MMO)',
+      }),
     ).toBeVisible();
     const upcoming = await screen.findByRole('list', { name: 'Coming up' });
     expect(
