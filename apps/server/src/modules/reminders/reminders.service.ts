@@ -28,6 +28,7 @@ import {
 import {
   findOversight,
   type OversightFinding,
+  overdueWords,
   type OversightSnapshot,
   summarise,
 } from '../../domain/oversight/oversight.js';
@@ -56,6 +57,10 @@ import {
   weeklyEmail,
 } from './reminder-emails.js';
 
+const utcDay = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const daysBetween = (from: string, to: string) =>
+  Math.round((utcDay(to).getTime() - utcDay(from).getTime()) / 86_400_000);
+
 /** How often the timer looks for organisations that are due. */
 const TICK_MS = 15 * 60_000;
 /** Lines per section of an email; the rest are counted. */
@@ -65,6 +70,16 @@ const NUDGE_AFTER_DAYS = 3;
 /** Who gets the plan at a glance in their weekly email. */
 const LEADER_ROLES: readonly Role[] = ['STRATEGY_OFFICE', 'CEO'];
 const OPEN_STATUSES = ['DRAFT', 'PROPOSED', 'APPROVED', 'ACTIVE', 'ON_HOLD'];
+/** Projects whose tasks are still reminded. */
+const RUNNING_PROJECTS = ['PLANNING', 'ACTIVE', 'ON_HOLD'] as const;
+
+/** A project task or meeting action item held by someone who has joined. */
+interface HeldWork {
+  key: string;
+  holderId: string;
+  dueDate: string;
+  line: ReminderLine;
+}
 
 /** What a "to fill in" line says, for checks whose items carry no detail. */
 const MISSING_WORDS: Partial<Record<OversightCheckKey, string>> = {
@@ -210,22 +225,23 @@ export class RemindersService implements OnModuleInit {
       this.logger.error(`Escalation sweep failed: ${(error as Error).message}`);
     }
     const organisation = await this.organisation();
-    if (organisation.dueSoonDays > 0) {
-      const plan = await this.planOrNull();
-      if (plan)
-        result = await this.dueSoon(
-          plan,
-          localDate,
-          organisation.dueSoonDays,
-          organisation.name,
-        );
-    }
+    result = await this.dueSoon(
+      organisation.dueSoonDays > 0 ? await this.planOrNull() : null,
+      localDate,
+      organisation.dueSoonDays,
+      organisation.name,
+    );
     const nudged = await this.nudgeInvitees();
     return { sent: result.sent + nudged, skipped: result.skipped };
   }
 
+  /**
+   * The due-soon email: plan tasks and milestones, project tasks and meeting
+   * action items due within the window (when it is not 0), and meetings
+   * tomorrow for their chair and attendees.
+   */
   private async dueSoon(
-    plan: Awaited<ReturnType<OversightService['snapshot']>>,
+    plan: Awaited<ReturnType<OversightService['snapshot']>> | null,
     today: string,
     days: number,
     organisationName: string,
@@ -236,7 +252,20 @@ export class RemindersService implements OnModuleInit {
     const due = new Map<string, { key: string; line: ReminderLine }[]>();
     const add = (personId: string, key: string, line: ReminderLine) =>
       due.set(personId, [...(due.get(personId) ?? []), { key, line }]);
-    for (const i of plan.snapshot.initiatives) {
+    if (days > 0)
+      for (const w of await this.heldWork({
+        after: today,
+        through: last,
+      }))
+        add(w.holderId, `due:${w.key}:${w.dueDate}`, w.line);
+    const meetings = new Map<string, { key: string; line: ReminderLine }[]>();
+    for (const m of await this.meetingsOn(addDays(today, 1)))
+      for (const personId of m.people)
+        meetings.set(personId, [
+          ...(meetings.get(personId) ?? []),
+          { key: m.key, line: m.line },
+        ]);
+    for (const i of plan?.snapshot.initiatives ?? []) {
       if (!OPEN_STATUSES.includes(i.status)) continue;
       const context = `${i.code} · ${i.title}`;
       const url = `${this.appUrl}/initiatives/${i.id}`;
@@ -264,18 +293,20 @@ export class RemindersService implements OnModuleInit {
     }
     let sent = 0;
     let skipped = 0;
-    for (const [personId, entries] of due) {
+    for (const personId of new Set([...due.keys(), ...meetings.keys()])) {
       const person = recipients.get(personId);
       if (!person) continue;
-      const visible = entries.filter(({ line }) =>
-        this.canSee(person, plan.access, line.url),
+      const visible = (due.get(personId) ?? []).filter(
+        ({ line }) => !plan || this.canSee(person, plan.access, line.url),
       );
-      const fresh = await this.unsent(
-        personId,
-        visible.map((v) => v.key),
-      );
+      const coming = meetings.get(personId) ?? [];
+      const fresh = await this.unsent(personId, [
+        ...visible.map((v) => v.key),
+        ...coming.map((m) => m.key),
+      ]);
       const lines = visible.filter((v) => fresh.has(v.key));
-      if (lines.length === 0) {
+      const tomorrow = coming.filter((m) => fresh.has(m.key));
+      if (lines.length === 0 && tomorrow.length === 0) {
         skipped++;
         continue;
       }
@@ -289,7 +320,12 @@ export class RemindersService implements OnModuleInit {
             lines: lines.slice(0, LINES * 2).map((l) => l.line),
             total: lines.length,
           },
-        ],
+          {
+            title: 'Meetings tomorrow',
+            lines: tomorrow.slice(0, LINES).map((m) => m.line),
+            total: tomorrow.length,
+          },
+        ].filter((section) => section.total > 0),
         overview: null,
         button: { label: 'Open My work', url: `${this.appUrl}/my-work` },
         settingsUrl: `${this.appUrl}/my-work`,
@@ -299,7 +335,7 @@ export class RemindersService implements OnModuleInit {
         'DUE_SOON',
         mail,
         `${this.appUrl}/my-work`,
-        lines.map((l) => l.key),
+        [...lines, ...tomorrow].map((l) => l.key),
       );
       sent++;
     }
@@ -325,6 +361,8 @@ export class RemindersService implements OnModuleInit {
               some: { status: { notIn: ['CLOSED', 'CANCELLED'] } },
             },
           },
+          { pendingProjectTasks: { some: { status: { not: 'DONE' } } } },
+          { pendingMeetingActions: { some: { status: { not: 'DONE' } } } },
         ],
       },
       select: {
@@ -344,6 +382,22 @@ export class RemindersService implements OnModuleInit {
           where: { status: { notIn: ['CLOSED', 'CANCELLED'] } },
           select: { code: true, title: true, baselineEnd: true },
         },
+        pendingProjectTasks: {
+          where: { status: { not: 'DONE' } },
+          select: {
+            title: true,
+            dueDate: true,
+            project: { select: { code: true, name: true } },
+          },
+        },
+        pendingMeetingActions: {
+          where: { status: { not: 'DONE' } },
+          select: {
+            title: true,
+            dueDate: true,
+            meeting: { select: { title: true } },
+          },
+        },
       },
     });
     let sent = 0;
@@ -360,6 +414,16 @@ export class RemindersService implements OnModuleInit {
             kind: 'TASK' as const,
             label: `${t.title} (${t.milestone.initiative.code} · ${t.milestone.initiative.title})`,
             dueDate: t.dueDate,
+          })),
+          ...invitation.pendingProjectTasks.map((t) => ({
+            kind: 'TASK' as const,
+            label: `${t.title} (${t.project.code} · ${t.project.name})`,
+            dueDate: t.dueDate,
+          })),
+          ...invitation.pendingMeetingActions.map((a) => ({
+            kind: 'ACTION' as const,
+            label: `${a.title} (${a.meeting.title})`,
+            dueDate: a.dueDate,
           })),
         ],
       };
@@ -384,30 +448,51 @@ export class RemindersService implements OnModuleInit {
   /** Everyone's weekly email: their own findings, and the plan for leaders. */
   async weekly(weekStart: string): Promise<ReminderRunResult> {
     const plan = await this.planOrNull();
-    if (!plan) return { sent: 0, skipped: 0 };
     const organisation = await this.organisation();
     const today = localClock(this.clock.now(), organisation.timezone).date;
     const weekday = WEEKDAY_NAMES[organisation.reminderDay - 1]!;
-    const findings = findOversight(plan.snapshot);
+    const findings = plan ? findOversight(plan.snapshot) : [];
     const recipients = await this.recipients();
+    // Project tasks and meeting action items, overdue or due this week.
+    const held = await this.heldWork({ through: addDays(today, 6) });
     const key = `weekly:${weekStart}`;
     let sent = 0;
     let skipped = 0;
 
     for (const person of recipients.values()) {
-      const seen = findings.filter((f) =>
-        this.canSeeItem(person, plan.access, f.item),
-      );
+      const seen = plan
+        ? findings.filter((f) => this.canSeeItem(person, plan.access, f.item))
+        : [];
+      const theirs = held.filter((w) => w.holderId === person.membershipId);
+      const late = theirs
+        .filter((w) => w.dueDate < today)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+        .map((w) => ({
+          ...w.line,
+          detail: overdueWords(daysBetween(w.dueDate, today)),
+        }));
+      const soon = theirs
+        .filter((w) => w.dueDate >= today)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+        .map((w) => w.line);
       const mine = seen.filter(
         (f) =>
           f.responsibleId === person.membershipId && f.key !== 'TO_BE_REVIEWED',
       );
       const sections = [
-        this.section(
-          'Overdue',
-          mine.filter((f) => f.group === 'OVERDUE'),
+        this.withLines(
+          this.section(
+            'Overdue',
+            mine.filter((f) => f.group === 'OVERDUE'),
+          ),
+          late,
         ),
-        this.dueThisWeek(plan.snapshot, person, plan.access, today),
+        this.withLines(
+          plan
+            ? this.dueThisWeek(plan.snapshot, person, plan.access, today)
+            : { title: 'Due in the next 7 days', lines: [], total: 0 },
+          soon,
+        ),
         this.section(
           'Off track',
           mine.filter((f) => f.group === 'OFF_TRACK'),
@@ -417,7 +502,8 @@ export class RemindersService implements OnModuleInit {
           mine.filter((f) => f.group === 'MISSING'),
         ),
       ].filter((s): s is ReminderSection => s !== null && s.total > 0);
-      const leader = person.roles.some((r) => LEADER_ROLES.includes(r));
+      const leader =
+        plan !== null && person.roles.some((r) => LEADER_ROLES.includes(r));
       if (sections.length === 0 && !leader) {
         skipped++;
         continue;
@@ -501,6 +587,126 @@ export class RemindersService implements OnModuleInit {
       lines: lines.slice(0, LINES),
       total: lines.length,
     };
+  }
+
+  /** A section with more lines added after its own, within the line limit. */
+  private withLines(
+    section: ReminderSection,
+    extra: ReminderLine[],
+  ): ReminderSection {
+    const lines = [...section.lines, ...extra];
+    return {
+      title: section.title,
+      lines: lines.slice(0, LINES),
+      total: section.total + extra.length,
+    };
+  }
+
+  /**
+   * Open project tasks (of running projects) and meeting action items (of
+   * meetings not cancelled) held by members, due after `after` (when given)
+   * and on or before `through`.
+   */
+  private async heldWork(window: {
+    after?: string;
+    through: string;
+  }): Promise<HeldWork[]> {
+    const dueDate = {
+      ...(window.after ? { gt: utcDay(window.after) } : {}),
+      lte: utcDay(window.through),
+    };
+    const [tasks, actions] = await Promise.all([
+      this.db.client.projectTask.findMany({
+        where: {
+          assigneeId: { not: null },
+          status: { not: 'DONE' },
+          dueDate,
+          project: { status: { in: [...RUNNING_PROJECTS] } },
+        },
+        select: {
+          id: true,
+          title: true,
+          dueDate: true,
+          isMilestone: true,
+          assigneeId: true,
+          workstream: { select: { name: true } },
+          project: { select: { id: true, code: true, name: true } },
+        },
+      }),
+      this.db.client.meetingAction.findMany({
+        where: {
+          assigneeId: { not: null },
+          status: { not: 'DONE' },
+          dueDate,
+          meeting: { status: { not: 'CANCELLED' } },
+        },
+        select: {
+          id: true,
+          title: true,
+          dueDate: true,
+          assigneeId: true,
+          meeting: { select: { id: true, title: true, meetingDate: true } },
+        },
+      }),
+    ]);
+    return [
+      ...tasks.map((t) => {
+        const due = toIsoDate(t.dueDate)!;
+        return {
+          key: `project-task:${t.id}`,
+          holderId: t.assigneeId!,
+          dueDate: due,
+          line: {
+            label: `${t.isMilestone ? 'Project milestone' : 'Project task'}: ${t.title}`,
+            context: `${t.project.code} · ${t.project.name} · ${t.workstream.name}`,
+            detail: `Due ${this.day(due)}`,
+            url: `${this.appUrl}/projects/${t.project.id}`,
+          },
+        };
+      }),
+      ...actions.map((a) => {
+        const due = toIsoDate(a.dueDate)!;
+        return {
+          key: `meeting-action:${a.id}`,
+          holderId: a.assigneeId!,
+          dueDate: due,
+          line: {
+            label: `Action item: ${a.title}`,
+            context: `From ${a.meeting.title}, ${this.day(toIsoDate(a.meeting.meetingDate)!)}`,
+            detail: `Due ${this.day(due)}`,
+            url: `${this.appUrl}/meetings/${a.meeting.id}`,
+          },
+        };
+      }),
+    ];
+  }
+
+  /** Scheduled meetings on `date`, with their chair and attendees. */
+  private async meetingsOn(date: string) {
+    const meetings = await this.db.client.meeting.findMany({
+      where: { meetingDate: utcDay(date), status: 'SCHEDULED' },
+      select: {
+        id: true,
+        title: true,
+        startTime: true,
+        endTime: true,
+        location: true,
+        chairId: true,
+        attendees: { select: { membershipId: true } },
+      },
+    });
+    return meetings.map((m) => ({
+      key: `meeting:${m.id}:${date}`,
+      people: new Set([m.chairId, ...m.attendees.map((a) => a.membershipId)]),
+      line: {
+        label: `Meeting: ${m.title}`,
+        context: m.location,
+        detail: m.startTime
+          ? `Tomorrow, ${m.startTime}${m.endTime ? `–${m.endTime}` : ''}`
+          : 'Tomorrow',
+        url: `${this.appUrl}/meetings/${m.id}`,
+      } satisfies ReminderLine,
+    }));
   }
 
   /** One section from findings, the same item in several checks shown once. */

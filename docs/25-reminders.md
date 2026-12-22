@@ -41,10 +41,17 @@ security applies as in a request.
 
 1. **Escalation sweep:** automatic moves up the ladder that are due (chapter 15).
 2. **Due soon** (when `dueSoonDays` > 0): one email per person listing their open tasks,
-   and the open milestones of initiatives they own, falling due after today and within the
-   window. Each item and due date is reminded once.
-3. **Waiting for someone to join:** people invited three or more days ago, who have not
-   joined and still have work waiting, get one reminder (subject "Reminder: …") listing it,
+   the open milestones of initiatives they own, their open **project tasks** (of projects
+   planning, active or on hold) and their open **meeting action items** (of meetings not
+   cancelled), falling due after today and within the window. Each item and due date is
+   reminded once.
+3. **Meetings tomorrow:** the chair and attendees of each scheduled meeting get it in the
+   same email, under "Meetings tomorrow", with its time and place; whatever the due-soon
+   window. When only a meeting is coming the subject names it ("Meeting tomorrow in …:
+   Year-end party committee").
+4. **Waiting for someone to join:** people invited three or more days ago, who have not
+   joined and still have work waiting (initiatives, tasks, project tasks or meeting action
+   items), get one reminder (subject "Reminder: …") listing it,
    with a new 7-day link. Sent in the name of whoever invited them; `remindedAt` stops a
    second one.
 
@@ -53,20 +60,23 @@ checks (chapter 16.4) for which they are the one to act:
 
 | Section | What |
 |---|---|
-| Overdue | Their overdue tasks, milestones and initiatives |
-| Due in the next 7 days | Their open tasks and their initiatives' milestones |
+| Overdue | Their overdue tasks, milestones and initiatives, then their overdue project tasks and meeting action items |
+| Due in the next 7 days | Their open tasks and their initiatives' milestones, then their project tasks and meeting action items |
 | Off track | Their initiatives delayed or at risk, objectives off track |
 | To fill in | Gaps: no owner, no end date, nothing planned, tasks with no owner or date |
 
 The Strategy Office and the MD/CEO always get it, with **Across the plan** on top: the
 three totals and the five people to follow up with, linking to Oversight. Each section
-shows eight lines and counts the rest; every line links to the initiative or the strategy
-map. Sensitive initiatives are left out for people who may not see them.
+shows eight lines and counts the rest; every line links to the initiative, project,
+meeting or the strategy map. Sensitive initiatives are left out for people who may not see
+them. The weekly email goes out even before there is a strategic plan, for project and
+meeting work; the plan at a glance then waits for the plan.
 
 ## 25.4 Once only, and who gets them
 
 - Every email is recorded as a `Notification` with a `dedupeKey` (`weekly:2026-12-21`,
-  `due:task:<id>:2026-12-23`), unique per person, before it is sent. Sending by hand (25.1)
+  `due:task:<id>:2026-12-23`, `due:project-task:<id>:…`, `due:meeting-action:<id>:…`,
+  `meeting:<id>:2026-12-23`), unique per person, before it is sent. Sending by hand (25.1)
   and the timer therefore never send the same reminder twice.
 - Only active members who have not turned reminders off get them. Invitation emails,
   password resets and work requests are not reminders and always go out.

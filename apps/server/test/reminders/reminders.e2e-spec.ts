@@ -189,6 +189,95 @@ describe('Reminders (e2e)', () => {
     ).toBe(403);
   });
 
+  it('reminds people of project tasks, action items and meetings tomorrow', async () => {
+    const ids = await admin.query<{ email: string; id: string }>(
+      `SELECT u.email, m.id FROM "Membership" m JOIN "User" u ON u.id = m."userId"`,
+    );
+    const member = Object.fromEntries(ids.rows.map((r) => [r.email, r.id]));
+    const departments = await call(HASSAN, 'get', '/departments');
+    const finance = departments.body.find(
+      (d: { name: string }) => d.name === 'Finance',
+    );
+    const project = await call(AMARA, 'post', '/projects', {
+      name: 'Reminder probe project',
+      ownerId: member[HASSAN],
+    });
+    expect(project.status).toBe(201);
+    const withPart = await call(
+      AMARA,
+      'post',
+      `/projects/${project.body.id}/workstreams`,
+      { departmentId: finance.id, leadId: member[HASSAN] },
+    );
+    const task = await call(
+      AMARA,
+      'post',
+      `/projects/${project.body.id}/tasks`,
+      {
+        workstreamId: withPart.body.workstreams[0].id,
+        title: 'Book the venue',
+        assigneeId: member[HASSAN],
+        dueDate: '2026-10-21',
+      },
+    );
+    expect(task.status).toBe(201);
+    // Tomorrow's meeting, and an action item from last week, overdue.
+    const tomorrow = await call(AMARA, 'post', '/meetings', {
+      title: 'Reminder probe meeting',
+      meetingDate: '2026-10-20',
+      startTime: '10:00',
+      endTime: '11:00',
+      attendeeIds: [member[HASSAN]],
+    });
+    expect(tomorrow.status).toBe(201);
+    const lastWeek = await call(AMARA, 'post', '/meetings', {
+      title: 'Last week review',
+      meetingDate: '2026-10-12',
+    });
+    const action = await call(
+      AMARA,
+      'post',
+      `/meetings/${lastWeek.body.id}/actions`,
+      {
+        title: 'Send the minutes',
+        assigneeId: member[HASSAN],
+        dueDate: '2026-10-14',
+      },
+    );
+    expect(action.status).toBe(201);
+    // This week's email went out already; let it go again.
+    await admin.query(
+      `DELETE FROM "Notification" WHERE "dedupeKey" LIKE 'weekly:%'`,
+    );
+    mailer.sent.length = 0;
+
+    await call(AMARA, 'post', '/reminders/run', { run: 'DAILY' });
+    const daily = mailsTo(HASSAN).find((m) => m.subject.startsWith('Due soon'));
+    expect(daily?.text).toContain('Project task: Book the venue');
+    expect(daily?.text).toContain('Meetings tomorrow (1)');
+    expect(daily?.text).toContain('Meeting: Reminder probe meeting');
+    expect(daily?.text).toContain('Tomorrow, 10:00–11:00');
+    expect(daily?.text).toContain('You have a meeting tomorrow.');
+    // The chair is reminded too.
+    expect(
+      mailsTo(AMARA).some((m) => m.text.includes('Reminder probe meeting')),
+    ).toBe(true);
+
+    await call(AMARA, 'post', '/reminders/run', { run: 'WEEKLY' });
+    const weekly = mailsTo(HASSAN).find((m) =>
+      m.subject.startsWith('Your week'),
+    )!;
+    expect(weekly.subject).toMatch(/\d+ overdue/);
+    expect(weekly.text).toContain('Action item: Send the minutes');
+    expect(weekly.text).toContain('5 days overdue');
+    expect(weekly.text).toContain('Project task: Book the venue');
+
+    // Each is reminded once.
+    mailer.sent.length = 0;
+    await call(AMARA, 'post', '/reminders/run', { run: 'DAILY' });
+    expect(mailsTo(HASSAN)).toEqual([]);
+  });
+
   it('sends nothing while reminders are off', async () => {
     await call(AMARA, 'patch', '/reminders/settings', { enabled: false });
     await admin.query(

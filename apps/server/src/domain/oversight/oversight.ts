@@ -87,7 +87,7 @@ const daysBetween = (from: string, to: string) =>
     (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
       86_400_000,
   );
-const overdueWords = (days: number) =>
+export const overdueWords = (days: number) =>
   `${days} ${days === 1 ? 'day' : 'days'} overdue`;
 
 interface Finding {

@@ -2,6 +2,17 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Reminders for projects and meetings (slice 48a)
+
+- The daily due-soon email now lists project tasks and meeting action items coming due,
+  and reminds the chair and attendees of each meeting the day before, with its time and
+  place.
+- The weekly email lists overdue and this week's project tasks and action items with the
+  plan's, and goes out even before there is a strategic plan.
+- People invited who have not joined are nudged about project tasks and action items
+  waiting for them too.
+- No schema change.
+
 ## 2026-12-22 — PMO and MMO names (slice 47a)
 
 - The Projects page is now the **Project Management Office (PMO)** and the Meetings page

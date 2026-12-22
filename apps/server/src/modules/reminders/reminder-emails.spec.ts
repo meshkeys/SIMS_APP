@@ -81,4 +81,22 @@ describe('reminder emails', () => {
     );
     expect(mail.text).toContain('This is due in the next 3 days.');
   });
+
+  it('names the meeting when only a meeting is coming', () => {
+    const mail = dueSoonEmail({
+      ...base,
+      days: 3,
+      sections: [
+        {
+          title: 'Meetings tomorrow',
+          lines: [line('Meeting: Party committee', 'Tomorrow, 16:00')],
+          total: 1,
+        },
+      ],
+    });
+    expect(mail.subject).toBe(
+      'Meeting tomorrow in Meridian <Group>: Party committee',
+    );
+    expect(mail.text).toContain('You have a meeting tomorrow.');
+  });
 });

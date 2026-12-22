@@ -146,7 +146,7 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
             </Field>
             <Field
               label="Due soon"
-              hint="A daily email about tasks and milestones coming due."
+              hint="A daily email about tasks, milestones, project tasks and meeting action items coming due."
             >
               {(control) => (
                 <Select
@@ -174,6 +174,9 @@ function ReminderForm({ settings }: { settings: ReminderSettings }) {
             <li>
               People invited who have not joined after three days are reminded
               once of the work waiting for them, with a new link.
+            </li>
+            <li>
+              The chair and attendees of a meeting are reminded the day before.
             </li>
             <li>Escalations move up the ladder on their timings every day.</li>
           </ul>

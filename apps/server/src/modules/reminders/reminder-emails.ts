@@ -175,15 +175,35 @@ export function weeklyEmail(
   );
 }
 
-/** The daily "due soon" email. */
+/**
+ * The daily email: what is due soon, and meetings tomorrow. The subject
+ * names what is due when anything is, otherwise the meeting.
+ */
 export function dueSoonEmail(
   input: ReminderEmailInput & { days: number },
 ): Omit<MailMessage, 'to'> {
-  const total = input.sections.reduce((sum, s) => sum + s.total, 0);
-  return render(
-    `Due soon in ${input.organisationName}: ${plural(total, 'item')} in the next ${plural(input.days, 'day')}`,
-    `${total === 1 ? 'This is' : 'These are'} due in the next ${plural(input.days, 'day')}.`,
-    input,
-    'Each item is reminded once.',
-  );
+  const total = (title: string) =>
+    input.sections.find((s) => s.title === title)?.total ?? 0;
+  const due = total('Due soon');
+  const meetings = input.sections.find((s) => s.title === 'Meetings tomorrow');
+  const window = `in the next ${plural(input.days, 'day')}`;
+  const tomorrow =
+    meetings && meetings.total > 0
+      ? meetings.total === 1
+        ? `You have a meeting tomorrow.`
+        : `You have ${meetings.total} meetings tomorrow.`
+      : null;
+  const subject =
+    due > 0
+      ? `Due soon in ${input.organisationName}: ${plural(due, 'item')} ${window}`
+      : meetings?.total === 1
+        ? `Meeting tomorrow in ${input.organisationName}: ${meetings.lines[0]!.label.replace(/^Meeting: /, '')}`
+        : `Meetings tomorrow in ${input.organisationName}: ${meetings?.total ?? 0}`;
+  const intro = [
+    due > 0 ? `${due === 1 ? 'This is' : 'These are'} due ${window}.` : null,
+    tomorrow,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return render(subject, intro, input, 'Each item is reminded once.');
 }

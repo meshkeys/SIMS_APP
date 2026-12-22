@@ -171,5 +171,5 @@ below 1, and a decision date on a request still waiting (or none on one decided)
 
 ## 26.8 Coming next
 
-A projects view in Oversight, reminder emails for project tasks, and escalation of overdue
-project work (slice 48).
+Project tasks are in the reminder emails (chapter 25) from slice 48a. A projects view in
+Oversight and escalation of overdue project work come next (slices 48b and 48c).

@@ -867,6 +867,12 @@ reminders go out when the app next wakes rather than on the hour; an always-on p
 them on time. The `Notification` rows also prepare an in-app notifications list, which is
 not built yet.
 
+**Amended (slice 48a).** Project tasks and meeting action items join the due-soon and
+weekly emails beside the plan's work, read straight from their tables rather than from the
+Oversight checks (which cover the plan only until slice 48b). The chair and attendees of a
+meeting are reminded the day before in the same daily email, so a person still gets one
+email a day at most. The weekly email no longer waits for a strategic plan to exist.
+
 ## ADR-044 — Benefits entered on the initiative, by quarter, verified before they count
 
 **Status:** Accepted · 2026-12-21
