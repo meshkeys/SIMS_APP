@@ -2,6 +2,29 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-22 — Who can create projects (slice 45b)
+- **Administration → Projects**: tick the roles that may create projects. The Strategy
+  Office and administrators are always allowed.
+- Someone allowed who creates a project owns it unless they name an owner, and always sees
+  it. The **Strategy Office sees every project** the moment it is created.
+- Each project page shows **Created by**.
+
+## 2026-12-22 — Projects (slice 45)
+- New **Projects** page in the sidebar, for work outside the strategic plan such as a new
+  business launch. Projects never count in the strategy figures.
+- The **Strategy Office** creates a project and gives it to an **owner** (someone invited
+  but not joined yet is emailed and gets it on joining).
+- The owner adds a **workstream per department** (from Administration → Departments) or
+  team, each with a **lead** who manages its tasks.
+- **Tasks** have an assignee, start and due dates and notes; **key milestones** are
+  flagged. The assignee updates the status, from the project or from **My work**.
+- **Health and progress** for each project and workstream: delayed when a key milestone or
+  the end date is missed, at risk with any overdue or blocked task.
+- **Bulk upload from one sheet**: download the template, fill a row per task, check the
+  preview, add everything at once.
+- **My work** lists project tasks and the projects you own; the join page says when a
+  project is waiting.
+
 ## 2026-12-21 — Design refresh, part 5: the remaining pages (slice 44)
 - **Oversight** opens with the navy header and icon tiles for Missing, Overdue and Off track.
 - Every other page (Risks, Reports, My work, My updates, Reviews, Administration…) shows its

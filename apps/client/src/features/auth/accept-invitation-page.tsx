@@ -98,7 +98,7 @@ function AcceptForm({
   // Pre-filled with the name the inviter typed; theirs to correct.
   const [name, setName] = useState(invitation.name ?? '');
   const waiting = invitation.waitingWork;
-  const hasWork = waiting.tasks + waiting.initiatives > 0;
+  const hasWork = waiting.tasks + waiting.initiatives + waiting.projects > 0;
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -197,6 +197,8 @@ function AcceptForm({
           {[
             waiting.initiatives > 0 &&
               `${waiting.initiatives} ${waiting.initiatives === 1 ? 'initiative' : 'initiatives'} to own`,
+            waiting.projects > 0 &&
+              `${waiting.projects} ${waiting.projects === 1 ? 'project' : 'projects'} to own`,
             waiting.tasks > 0 &&
               `${waiting.tasks} ${waiting.tasks === 1 ? 'task' : 'tasks'}`,
           ]

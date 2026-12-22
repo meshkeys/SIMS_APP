@@ -121,6 +121,16 @@ import {
   planSummarySchema,
   strategyMapSchema,
 } from './strategy.js';
+import {
+  projectDetailSchema,
+  projectImportPreviewSchema,
+  projectImportResultSchema,
+  projectListSchema,
+  projectSettingsSchema,
+  projectSummarySchema,
+  projectTaskViewSchema,
+  workstreamViewSchema,
+} from './projects.js';
 
 /**
  * Named response shapes: each becomes `#/components/schemas/<id>` and is
@@ -149,6 +159,14 @@ const named: [string, z.ZodType][] = [
   ['ReminderSettings', reminderSettingsSchema],
   ['InitiativeBenefits', initiativeBenefitsSchema],
   ['Benefit', benefitViewSchema],
+  ['ProjectList', projectListSchema],
+  ['ProjectSettings', projectSettingsSchema],
+  ['ProjectSummary', projectSummarySchema],
+  ['ProjectDetail', projectDetailSchema],
+  ['Workstream', workstreamViewSchema],
+  ['ProjectTask', projectTaskViewSchema],
+  ['ProjectImportPreview', projectImportPreviewSchema],
+  ['ProjectImportResult', projectImportResultSchema],
   ['ReminderRunResult', reminderRunResultSchema],
   ['EmailPreferences', emailPreferencesSchema],
   ['Department', departmentSchema],

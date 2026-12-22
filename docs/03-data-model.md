@@ -79,3 +79,5 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_invitation_token_lookup` | `sims_invitation_by_token_hash()` for the accept page; index for invitation lists |
 | `…_password_reset_tokens` | `PasswordResetToken` (user data, no RLS): hashed one-time links; used-after-created check |
 | `…_email_verification_tokens` | `EmailVerificationToken` (user data, no RLS): hashed "confirm your email" links |
+| `…_projects` | `Project`, `ProjectWorkstream`, `ProjectTask` with row-level security and date and one-holder checks (chapter 26) |
+| `…_project_creators` | `Organisation.projectCreatorRoles`: roles allowed to create projects (ADR-047) |

@@ -185,7 +185,7 @@ describe('Invitations (e2e)', () => {
         jobTitle: 'Head, Treasury',
         invitedByName: 'Amara Bello',
         name: null,
-        waitingWork: { tasks: 0, initiatives: 0 },
+        waitingWork: { tasks: 0, initiatives: 0, projects: 0 },
         expiresAt: expect.any(String),
         accountExists: false,
       });

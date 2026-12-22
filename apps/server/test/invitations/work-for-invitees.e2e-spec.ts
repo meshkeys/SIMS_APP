@@ -135,7 +135,7 @@ describe('Work for invitees (e2e)', () => {
     expect(preview.status).toBe(200);
     expect(preview.body).toMatchObject({
       name: 'Ngozi Eze',
-      waitingWork: { tasks: 1, initiatives: 0 },
+      waitingWork: { tasks: 1, initiatives: 0, projects: 0 },
     });
   });
 

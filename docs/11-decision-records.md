@@ -905,3 +905,40 @@ meets WCAG AA.
 **Consequences.** The whole app changes at once through the shared tokens and components;
 individual screens are refined in later slices. No third-party image rights are involved.
 
+## ADR-046 — Projects outside the strategic plan
+
+**Status:** Accepted · 2026-12-22
+
+**Context.** Organisations run projects that are not strategy initiatives, such as a new
+business launch with tasks shared out to departments. Recording them as initiatives would
+mix them into pillar health, performance and Board packs.
+
+**Decision.** Projects get their own tables (`Project`, `ProjectWorkstream`,
+`ProjectTask`), screens and rules. The Strategy Office creates a project and gives it to an
+owner; the owner splits it into a workstream per department (or team), each with a lead
+who manages its tasks; the assignee moves a task's status. Health and progress come from
+the tasks and dates on every read. Owners and assignees can be people invited who have not
+joined, with the same emails and hand-over as initiatives. A project's plan can be uploaded
+from one sheet, previewed and added all at once. Visibility: the people on it, the Strategy
+Office, administrators and the MD.
+
+**Consequences.** Strategy figures stay clean. Budget, resources, meetings and oversight
+of projects come as later slices on these tables. My work and the invitation hand-over now
+cover project work as well.
+
+## ADR-047 — The Strategy Office chooses who may create projects
+
+**Status:** Accepted · 2026-12-22
+
+**Context.** Some organisations want heads of unit, or others, to start projects without
+going through the Strategy Office, while the Strategy Office keeps sight of all of them.
+
+**Decision.** Each organisation keeps the roles allowed to create projects
+(`projectCreatorRoles`), ticked in Administration → Projects. The Strategy Office and
+administrators are always allowed and cannot be unticked. Someone else creating a project
+owns it unless they name an owner, and always keeps sight of it. The Strategy Office sees
+every project from the moment it is created, and the project shows who created it.
+
+**Consequences.** Giving or changing the owner and sponsor after creation stays with the
+Strategy Office. Changes to the setting apply at once and are audited.
+

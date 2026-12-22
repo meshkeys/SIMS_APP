@@ -106,9 +106,9 @@ export class PeopleService {
     }));
   }
 
-  /** Open tasks assigned to the caller and the initiatives they own. */
+  /** Open tasks assigned to the caller and the initiatives and projects they own. */
   async myWork(caller: AuthContext): Promise<MyWork> {
-    const [tasks, initiatives, me] = await Promise.all([
+    const [tasks, initiatives, projectTasks, projects, me] = await Promise.all([
       this.db.client.task.findMany({
         where: {
           assigneeId: caller.membershipId,
@@ -148,6 +148,40 @@ export class PeopleService {
         orderBy: { code: 'asc' },
         take: 200,
       }),
+      // Projects (ADR-046): open tasks in projects still running.
+      this.db.client.projectTask.findMany({
+        where: {
+          assigneeId: caller.membershipId,
+          status: { not: 'DONE' },
+          project: { status: { notIn: ['COMPLETED', 'CANCELLED'] } },
+        },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          dueDate: true,
+          isMilestone: true,
+          workstream: { select: { name: true } },
+          project: { select: { id: true, code: true, name: true } },
+        },
+        orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        take: 200,
+      }),
+      this.db.client.project.findMany({
+        where: {
+          ownerId: caller.membershipId,
+          status: { notIn: ['COMPLETED', 'CANCELLED'] },
+        },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          status: true,
+          endDate: true,
+        },
+        orderBy: { code: 'asc' },
+        take: 200,
+      }),
       this.db.client.membership.findUniqueOrThrow({
         where: { id: caller.membershipId },
         select: { emailReminders: true },
@@ -170,6 +204,22 @@ export class PeopleService {
         title: initiative.title,
         status: initiative.status,
         dueDate: day(initiative.forecastEnd ?? initiative.baselineEnd),
+      })),
+      projectTasks: projectTasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        status: task.status,
+        dueDate: day(task.dueDate),
+        isMilestone: task.isMilestone,
+        workstream: task.workstream.name,
+        project: task.project,
+      })),
+      projects: projects.map((project) => ({
+        id: project.id,
+        code: project.code,
+        name: project.name,
+        status: project.status,
+        dueDate: day(project.endDate),
       })),
       emailReminders: me.emailReminders,
     };

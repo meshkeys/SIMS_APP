@@ -21,6 +21,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
       { to: '/strategy', label: 'Strategy map' },
       { to: '/plan', label: 'Plan' },
       { to: '/initiatives', label: 'Initiatives' },
+      { to: '/projects', label: 'Projects' },
       { to: '/performance', label: 'Performance & benefits' },
       { to: '/risks', label: 'Risks & escalations' },
       { to: '/reports', label: 'Reports', roles: REPORT_READER_ROLES },

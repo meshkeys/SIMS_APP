@@ -600,11 +600,28 @@ packs only (Board members: the Board's packs).
 - Rows per page come from the contract (`PACK_ROWS_PER_PAGE`), shared with the server's
   estimates and renderers, so the preview always paginates like the files.
 
+### Projects (`/projects`, `/projects/$id`, `/projects/$id/bulk`)
+
+"Projects" in the sidebar, for everyone (chapter 26). The list opens with four tiles
+(running, delayed, overdue tasks, completed) and a card per project: code, name, stage,
+health, a progress bar, owner, end date, tasks done and overdue, and the next key
+milestone. The Strategy Office, and the roles it allows in Administration → Projects, have a
+**New project** button (name, what it delivers, owner, including people invited, sponsor,
+dates; left empty, someone other than the Strategy Office owns it themselves). The
+project header shows who created it.
+
+A project page opens with a navy header: stage, health, owner, sponsor, dates, tasks and
+progress, with **Bulk upload**, **Edit** and **Delete** for those allowed. Below, a card per
+workstream shows its lead, progress and tasks; key milestones carry a gold flag and
+overdue dates are red. Status menus appear for whoever may change a task; edit buttons
+only for those who manage it. **Bulk upload** follows the plan's bulk set-up: download the
+template, upload, check the rows, add.
+
 ### Administration (`/admin`)
 
 "Administration" in the sidebar, for the Strategy Office, administrators, the MD/CEO and
 internal audit. The open section is in the URL
-(`?section=organisation|reminders|rules|escalation|cycle|versions|people|departments|audit`). Each
+(`?section=organisation|reminders|projects|rules|escalation|cycle|versions|people|departments|audit`). Each
 person sees only the sections their roles allow; a section they cannot open falls back to
 the rules (or their first section). For the Strategy Office and administrators, the menu
 starts with a **Strategy set-up** link (pillars, objectives, KPIs, vision), which reopens
@@ -614,6 +631,7 @@ the set-up wizard's strategy steps:
 |---|---|
 | Organisation, the four rules sections | Strategy Office, administrators, MD/CEO |
 | Reminder emails | Strategy Office, administrators |
+| Projects (who can create projects) | Strategy Office, administrators |
 | Users & roles, Departments | Strategy Office, administrators (who may invite) |
 | Audit log | Administrators, Strategy Office, internal audit |
 

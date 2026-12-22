@@ -74,6 +74,11 @@ with its tests and documentation.
 | 42 | Design refresh, part 3: initiative register (health chips with dots, code chips, table headings) and initiative page (code chip, people with initials, fact labels); gold underline on every tab bar | Done |
 | 43 | Design refresh, part 4: Performance & benefits (navy header with value captured against what was expected by now, icon tiles), strategy map (gold pillar accents, aspiration banner), Plan (buttons, gold vision); shared HeroBanner and StatTileBody | Done |
 | 44 | Design refresh, part 5: Oversight (navy header, icon tiles), gold context line on every page header, gold marker in the Administration menu, navy checkboxes, escalations table no longer cut off | Done |
+| 45 | Projects outside the strategic plan: the Strategy Office creates a project and gives it an owner; a workstream per department with its lead; tasks and key milestones; health and progress; project work in My work and for invitees; bulk upload from one sheet | Done |
+| 45b | Who can create projects: a tick per role in Administration → Projects (Strategy Office and administrators always), creators own and see what they start, created-by on each project | Done |
+| 46 | Projects: budget lines, resource requests with approval, spend against budget; bulk upload | Planned |
+| 47 | Meetings: named meetings, attendees from SIMS people, minutes upload, action items managed as tasks; bulk upload | Planned |
+| 48 | Projects monitoring: projects in Oversight and the reminder emails, department view, escalation of overdue project work | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

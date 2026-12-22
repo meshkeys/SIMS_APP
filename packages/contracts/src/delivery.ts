@@ -15,6 +15,7 @@ import {
   Health,
   InitiativeStatus,
   MilestoneStatus,
+  ProjectStatus,
   RiskStatus,
   RiskType,
   Severity,
@@ -603,6 +604,28 @@ export const myWorkSchema = z.object({
       code: z.string(),
       title: z.string(),
       status: z.enum(InitiativeStatus),
+      dueDate: isoDate.nullable(),
+    }),
+  ),
+  /** Open project tasks assigned to the caller, soonest due first (ADR-046). */
+  projectTasks: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      status: z.enum(TaskStatus),
+      dueDate: isoDate.nullable(),
+      isMilestone: z.boolean(),
+      workstream: z.string(),
+      project: z.object({ id: z.uuid(), code: z.string(), name: z.string() }),
+    }),
+  ),
+  /** Projects the caller owns that are not completed or cancelled. */
+  projects: z.array(
+    z.object({
+      id: z.uuid(),
+      code: z.string(),
+      name: z.string(),
+      status: z.enum(ProjectStatus),
       dueDate: isoDate.nullable(),
     }),
   ),

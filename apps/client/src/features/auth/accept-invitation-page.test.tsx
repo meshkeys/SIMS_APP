@@ -21,7 +21,7 @@ const PREVIEW: InvitationPreview = {
   jobTitle: 'Head, Payments',
   invitedByName: 'Amara Bello',
   name: null,
-  waitingWork: { tasks: 0, initiatives: 0 },
+  waitingWork: { tasks: 0, initiatives: 0, projects: 0 },
   expiresAt: '2026-10-26T09:00:00.000Z',
   accountExists: false,
 };
@@ -89,7 +89,7 @@ describe('accepting an invitation', () => {
         json(200, {
           ...PREVIEW,
           name: 'Kemi Adebayo',
-          waitingWork: { tasks: 2, initiatives: 1 },
+          waitingWork: { tasks: 2, initiatives: 1, projects: 0 },
         }),
       'POST /api/v1/invitations/accept': () => json(200, SESSION),
       'GET /api/v1/me/work': () =>

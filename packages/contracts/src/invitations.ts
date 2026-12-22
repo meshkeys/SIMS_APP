@@ -83,8 +83,10 @@ export const invitationPreviewSchema = z.object({
   name: z.string().nullable(),
   /** Work waiting for them, handed over when they join (ADR-040). */
   waitingWork: z.object({
+    /** Initiative and project tasks. */
     tasks: z.int().min(0),
     initiatives: z.int().min(0),
+    projects: z.int().min(0),
   }),
   expiresAt: isoDateTime,
   /** true → ask for the existing password; false → ask for a name and new password. */

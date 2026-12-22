@@ -141,7 +141,7 @@ export async function buildImportTemplate(
 }
 
 /** A cell as text, a number or a date, whatever Excel stored it as. */
-function cellValue(value: ExcelJS.CellValue): Cell {
+export function cellValue(value: ExcelJS.CellValue): Cell {
   if (value === null || value === undefined) return null;
   if (value instanceof Date) return value;
   if (typeof value === 'number' || typeof value === 'string') return value;

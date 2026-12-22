@@ -1,0 +1,45 @@
+import type {
+  ProjectImportCounts,
+  ProjectStatus,
+  TaskStatus,
+} from '@sims/contracts';
+import { plural } from '@/lib/format';
+import type { Tone } from '@/lib/health';
+
+export const PROJECT_STATUS: Record<
+  ProjectStatus,
+  { label: string; tone: Tone }
+> = {
+  PLANNING: { label: 'Planning', tone: 'info' },
+  ACTIVE: { label: 'Active', tone: 'success' },
+  ON_HOLD: { label: 'On hold', tone: 'warning' },
+  COMPLETED: { label: 'Completed', tone: 'neutral' },
+  CANCELLED: { label: 'Cancelled', tone: 'neutral' },
+};
+
+export const TASK_STATUS: Record<TaskStatus, { label: string; tone: Tone }> = {
+  TODO: { label: 'To do', tone: 'neutral' },
+  IN_PROGRESS: { label: 'In progress', tone: 'info' },
+  DONE: { label: 'Done', tone: 'success' },
+  BLOCKED: { label: 'Blocked', tone: 'danger' },
+};
+
+/** Who holds it: a member, someone invited, or nobody yet. */
+export function holderName(
+  person: { name: string } | null,
+  invitee: { name: string | null; email: string } | null,
+): string | null {
+  if (person) return person.name;
+  if (invitee) return `${invitee.name ?? invitee.email} (invited)`;
+  return null;
+}
+
+/** "1 workstream and 3 tasks"; empty when both are 0. */
+export function importWords(counts: ProjectImportCounts): string {
+  return [
+    counts.workstreams ? plural(counts.workstreams, 'workstream') : null,
+    counts.tasks ? plural(counts.tasks, 'task') : null,
+  ]
+    .filter(Boolean)
+    .join(' and ');
+}

@@ -1,0 +1,100 @@
+# 26. Projects
+
+Projects are work delivered **outside the strategic plan**: a new business launch, an office
+move or a system rollout (ADR-046). They have their own records and permissions and are
+**never counted** in pillar health, Performance & benefits, the strategy map or Board packs.
+
+A project is split into **workstreams**: one per department taking part (from
+Administration → Departments) or any team. Each workstream has a **lead** and its own
+**tasks**. A task can be flagged as a **key milestone**: a date the whole project watches.
+
+## 26.1 Who does what
+
+| Who | Can |
+|---|---|
+| Strategy Office, administrators | Create projects (numbered PRJ-001, PRJ-002…), give them an owner and sponsor, change anything, delete; choose who else may create projects |
+| Roles the Strategy Office ticks | Create projects. They own what they create unless they name an owner, and always keep sight of it |
+| The project's owner | Edit name, description, dates and stage; add, rename and remove workstreams; manage every task; upload the plan in bulk |
+| A workstream's lead | Add, edit and remove that workstream's tasks |
+| The person a task is given to | Change its status (To do, In progress, Done, Blocked) |
+| MD/CEO | See every project |
+| Whoever created a project | See it |
+| Everyone else | See the projects they own, sponsor, lead a workstream in or have a task in |
+
+**Who can create projects** is set in Administration → **Projects** (ADR-047): a tick per
+role. The Strategy Office and administrators are always ticked. The Strategy Office sees
+every project as soon as it is created, and each project page shows who created it.
+
+The owner and task assignees can be **people invited who have not joined yet**: they are
+emailed what was given to them and get it when they join, exactly as for initiatives
+(ADR-040). Workstream leads must have joined.
+
+A **completed** or **cancelled** project takes no more planning (`409 PROJECT_CLOSED`) until
+its stage is set back to Active.
+
+## 26.2 Health and progress
+
+Worked out from the tasks every time a project is read, never stored:
+
+- **Progress**: share of tasks done (per workstream and for the project).
+- **Delayed (red)**: a key milestone is overdue, the end date has passed with work left, or
+  a quarter or more of the tasks are overdue.
+- **At risk (amber)**: any task overdue or blocked.
+- **On track (green)** otherwise; **Unknown** before there are tasks and once cancelled;
+  green once completed.
+
+## 26.3 Endpoints
+
+| Method & path | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/projects` | any member | The projects they can see, with health, progress, task counts and the next key milestone; `can.create` |
+| `POST /api/v1/projects` | Strategy Office, Admin, ticked roles | Create, with owner (or `ownerInvitationId`), sponsor and dates; `403 NOT_ALLOWED` for other roles |
+| `GET /api/v1/project-settings` | Strategy Office, Admin | `creatorRoles` (always-allowed ones included) and `alwaysAllowed` |
+| `PUT /api/v1/project-settings` | Strategy Office, Admin | `{ "creatorRoles": [...] }`; the always-allowed roles are kept regardless; audited as `PROJECT_SETTINGS_CHANGED` |
+| `GET /api/v1/projects/{id}` | who can see it | The project with workstreams, tasks and what the caller may do (`can`) |
+| `PATCH /api/v1/projects/{id}` | owner, Strategy Office | Edit or change stage; owner and sponsor by the Strategy Office only (`403 NOT_ALLOWED`) |
+| `DELETE /api/v1/projects/{id}` | Strategy Office, Admin | Delete with its workstreams and tasks (`204`) |
+| `POST /api/v1/projects/{id}/workstreams` | owner, Strategy Office | `departmentId` and/or `name`, `leadId`; the name defaults to the department's (`409 WORKSTREAM_EXISTS`) |
+| `PATCH` / `DELETE /api/v1/workstreams/{id}` | owner, Strategy Office | Rename, change lead; remove only when empty (`409 WORKSTREAM_NOT_EMPTY`) |
+| `POST /api/v1/projects/{id}/tasks` | owner, Strategy Office, the workstream's lead | Add a task: `workstreamId`, title, assignee, start, due, `isMilestone`, notes |
+| `PATCH` / `DELETE /api/v1/project-tasks/{id}` | as above; the assignee for `status` only | Edit, move to another workstream, complete, remove |
+| `GET /api/v1/projects/{id}/import/template` | owner, Strategy Office | The one-sheet Excel template, the project's workstreams filled in |
+| `POST /api/v1/projects/{id}/import/preview` | owner, Strategy Office | Check a filled-in sheet; changes nothing |
+| `POST /api/v1/projects/{id}/import` | owner, Strategy Office | Add every row at once, or nothing (`422 IMPORT_HAS_ERRORS`) |
+
+`GET /me/work` lists the caller's open **project tasks** and the **projects they own**. Every
+change is audited (`PROJECT_CREATED`, `PROJECT_UPDATED`, `PROJECT_STATUS_CHANGED`,
+`PROJECT_DELETED`, `WORKSTREAM_ADDED`/`CHANGED`/`REMOVED`, `PROJECT_TASK_ADDED`/`UPDATED`/
+`COMPLETED`/`REMOVED`, `PROJECT_IMPORTED`).
+
+## 26.4 Bulk upload from one sheet
+
+The template has a **Tasks** sheet and a "How to fill" sheet listing the organisation's
+departments. One row per task:
+
+| Column | Notes |
+|---|---|
+| Workstream (department or team) | Required. A new name adds the workstream; a department's name links it to that department |
+| Workstream lead email | Someone who has joined; once per workstream. Differs from an existing lead → a problem (change it on the page) |
+| Task | Empty on a row that only adds a workstream |
+| Assignee email | Joined or invited; someone invited is emailed once, listing all their tasks |
+| Start date, Due date | Dates, `2027-06-30` or `30/06/2027`; due before start is a problem |
+| Key milestone (yes/no) | yes, no or empty |
+| Notes | Up to 2,000 characters |
+
+Each row is shown as **Will be added**, **Already there** (same task name in the same
+workstream, left as it is) or **Problem**, with the problems in plain words. At most 1,000
+rows at a time.
+
+## 26.5 Data
+
+`Project`, `ProjectWorkstream` and `ProjectTask` are tenant tables with row-level security
+(migration `…_projects`). The ticked roles are `Organisation.projectCreatorRoles` (migration `…_project_creators`). The database refuses an end or due date before the start, and
+an owner or assignee who is both a member and an invitation. Removing a department leaves
+its workstreams in place, unlinked.
+
+## 26.6 Coming next
+
+Budget lines and resource requests with approval (slice 46), meetings with attendees,
+minutes and action items (slice 47), and a projects view in Oversight, reminder emails and
+escalation of overdue project work (slice 48), each with its own one-sheet bulk upload.

@@ -44,6 +44,7 @@ const CHAPTERS = [
   '23-onboarding-api.md',
   '24-deployment.md',
   '25-reminders.md',
+  '26-projects.md',
   'CHANGELOG.md',
 ];
 

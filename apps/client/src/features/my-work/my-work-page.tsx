@@ -10,6 +10,7 @@ import { errorMessage } from '@/lib/api/errors';
 import { apiKey, useApiMutation, useApiQuery } from '@/lib/api/query';
 import { formatDate } from '@/lib/format';
 import { STATUS_LABELS } from '../initiative/labels';
+import { PROJECT_STATUS } from '../projects/labels';
 
 const TASK_WORDS: Record<TaskStatus, string> = {
   TODO: 'To do',
@@ -45,24 +46,32 @@ export function MyWorkPage() {
     );
   }
 
-  const { tasks, initiatives } = work.data;
+  const { tasks, initiatives, projects, projectTasks } = work.data;
+  const nothing =
+    tasks.length +
+      initiatives.length +
+      projects.length +
+      projectTasks.length ===
+    0;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="My work"
-        description="What has been given to you: the tasks you are responsible for and the initiatives you own."
+        description="What has been given to you: the tasks you are responsible for and the initiatives and projects you own."
       />
-      {tasks.length === 0 && initiatives.length === 0 ? (
+      {nothing ? (
         <Card>
           <EmptyState
             title="Nothing has been given to you yet"
-            description="When someone gives you a task or makes you the owner of an initiative, it appears here."
+            description="When someone gives you a task or makes you the owner of an initiative or a project, it appears here."
           />
         </Card>
       ) : (
         <>
           {initiatives.length > 0 && <Initiatives items={initiatives} />}
           {tasks.length > 0 && <Tasks items={tasks} />}
+          {projects.length > 0 && <Projects items={projects} />}
+          {projectTasks.length > 0 && <ProjectTasks items={projectTasks} />}
         </>
       )}
       <EmailReminders on={work.data.emailReminders} />
@@ -184,6 +193,114 @@ function Tasks({ items }: { items: MyWork['tasks'] }) {
                     {task.initiative.code} · {task.initiative.title}
                   </Link>
                   {` · ${task.milestone}`}
+                  {task.dueDate && ` · due ${formatDate(task.dueDate)}`}
+                </p>
+              </div>
+              <Select
+                aria-label={`Status of ${task.title}`}
+                value={task.status}
+                disabled={update.isPending}
+                className="h-8 w-auto"
+                onChange={(event) =>
+                  update.mutate({
+                    params: { id: task.id },
+                    body: { status: event.target.value as TaskStatus },
+                  })
+                }
+              >
+                {Object.values(TaskStatus).map((status) => (
+                  <option key={status} value={status}>
+                    {TASK_WORDS[status]}
+                  </option>
+                ))}
+              </Select>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+function Projects({ items }: { items: MyWork['projects'] }) {
+  return (
+    <Card aria-labelledby="my-projects">
+      <CardHeader
+        titleId="my-projects"
+        title="Projects you own"
+        description="You plan their workstreams and tasks and see them through."
+      />
+      <CardBody className="pt-0">
+        <ul className="divide-y divide-border">
+          {items.map((project) => (
+            <li
+              key={project.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-3"
+            >
+              <Link
+                to="/projects/$id"
+                params={{ id: project.id }}
+                className="font-medium text-ink hover:underline"
+              >
+                <span className="mr-2 font-mono text-xs text-ink-muted">
+                  {project.code}
+                </span>
+                {project.name}
+              </Link>
+              <span className="text-xs text-ink-muted">
+                {PROJECT_STATUS[project.status].label}
+                {project.dueDate && ` · ends ${formatDate(project.dueDate)}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+function ProjectTasks({ items }: { items: MyWork['projectTasks'] }) {
+  const queryClient = useQueryClient();
+  const update = useApiMutation('updateProjectTask', {
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  return (
+    <Card aria-labelledby="my-project-tasks">
+      <CardHeader
+        titleId="my-project-tasks"
+        title="Your project tasks"
+        description="Soonest due first. Done tasks drop off this list."
+      />
+      <CardBody className="pt-0">
+        {update.error && (
+          <Alert tone="danger" className="mb-3">
+            {errorMessage(update.error)}
+          </Alert>
+        )}
+        <ul className="divide-y divide-border">
+          {items.map((task) => (
+            <li
+              key={task.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <div className="min-w-0">
+                <p className="font-medium text-ink">
+                  {task.title}
+                  {task.isMilestone && (
+                    <span className="ml-2 text-xs font-semibold text-impact-text">
+                      Key milestone
+                    </span>
+                  )}
+                </p>
+                <p className="text-xs text-ink-muted">
+                  <Link
+                    to="/projects/$id"
+                    params={{ id: task.project.id }}
+                    className="hover:underline"
+                  >
+                    {task.project.code} · {task.project.name}
+                  </Link>
+                  {` · ${task.workstream}`}
                   {task.dueDate && ` · due ${formatDate(task.dueDate)}`}
                 </p>
               </div>

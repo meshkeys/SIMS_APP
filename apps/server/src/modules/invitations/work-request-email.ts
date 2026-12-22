@@ -12,6 +12,15 @@ export type RequestedWork =
       dueDate: Date | null;
     }
   | { kind: 'INITIATIVE'; code: string; title: string; dueDate: Date | null }
+  /** A project to own (ADR-046). */
+  | { kind: 'PROJECT'; code: string; title: string; dueDate: Date | null }
+  /** A task in a project. */
+  | {
+      kind: 'PROJECT_TASK';
+      title: string;
+      project: { code: string; title: string };
+      dueDate: Date | null;
+    }
   /** Several at once, from a bulk set-up (ADR-041): one email, one link. */
   | {
       kind: 'SEVERAL';
@@ -63,9 +72,11 @@ export function workRequestEmail(
   const what =
     work.kind === 'SEVERAL'
       ? piecesOfWork(work.items.length)
-      : work.kind === 'TASK'
+      : work.kind === 'TASK' || work.kind === 'PROJECT_TASK'
         ? 'a task'
-        : 'an initiative';
+        : work.kind === 'PROJECT'
+          ? 'a project'
+          : 'an initiative';
   const subject =
     (input.reminder ? 'Reminder: ' : '') +
     (work.kind === 'SEVERAL'
@@ -87,15 +98,24 @@ export function workRequestEmail(
               `${work.initiative.code} · ${work.initiative.title}`,
             ],
           ]
-        : [['Initiative', `${work.code} · ${work.title}`]];
+        : work.kind === 'PROJECT_TASK'
+          ? [
+              ['Task', work.title],
+              ['Project', `${work.project.code} · ${work.project.title}`],
+            ]
+          : work.kind === 'PROJECT'
+            ? [['Project', `${work.code} · ${work.title}`]]
+            : [['Initiative', `${work.code} · ${work.title}`]];
   if (work.kind !== 'SEVERAL' && work.dueDate)
     facts.push(['Due', date(work.dueDate, 'UTC')]);
   const role =
     work.kind === 'SEVERAL'
       ? 'You would own the initiatives and be responsible for the tasks.'
-      : work.kind === 'TASK'
+      : work.kind === 'TASK' || work.kind === 'PROJECT_TASK'
         ? 'You would be responsible for it.'
-        : 'You would be its owner: you plan it, start delivery and report on it.';
+        : work.kind === 'PROJECT'
+          ? 'You would be its owner: you plan its workstreams and tasks and see it through.'
+          : 'You would be its owner: you plan it, start delivery and report on it.';
   const expires = date(input.expiresAt, input.timezone);
   const greeting = input.inviteeName ? `Hello ${input.inviteeName},` : 'Hello,';
 

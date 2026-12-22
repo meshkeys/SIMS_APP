@@ -316,6 +316,12 @@ export class InvitationsService {
           initiatives: await tx.initiative.count({
             where: { ownerInvitationId: invitation.invitationId },
           }),
+          projectTasks: await tx.projectTask.count({
+            where: { assigneeInvitationId: invitation.invitationId },
+          }),
+          projects: await tx.project.count({
+            where: { ownerInvitationId: invitation.invitationId },
+          }),
         })),
     );
     return {
@@ -325,7 +331,11 @@ export class InvitationsService {
       jobTitle: invitation.jobTitle,
       invitedByName: invitation.invitedByName,
       name: extra.name,
-      waitingWork: { tasks: extra.tasks, initiatives: extra.initiatives },
+      waitingWork: {
+        tasks: extra.tasks + extra.projectTasks,
+        initiatives: extra.initiatives,
+        projects: extra.projects,
+      },
       expiresAt: invitation.expiresAt.toISOString(),
       accountExists: Boolean(user),
     };
@@ -644,7 +654,7 @@ async function moveWaitingWork(
   from: string[],
   to: string | null,
   toKind: 'invitation' | 'member' = 'invitation',
-): Promise<{ tasks: number; initiatives: number }> {
+): Promise<{ tasks: number; initiatives: number; projects: number }> {
   const asMember = toKind === 'member' && to !== null;
   const tasks = await tx.task.updateMany({
     where: { assigneeInvitationId: { in: from } },
@@ -658,5 +668,22 @@ async function moveWaitingWork(
       ? { ownerInvitationId: null, ownerId: to }
       : { ownerInvitationId: to },
   });
-  return { tasks: tasks.count, initiatives: initiatives.count };
+  // Projects (ADR-046) wait the same way.
+  const projectTasks = await tx.projectTask.updateMany({
+    where: { assigneeInvitationId: { in: from } },
+    data: asMember
+      ? { assigneeInvitationId: null, assigneeId: to }
+      : { assigneeInvitationId: to },
+  });
+  const projects = await tx.project.updateMany({
+    where: { ownerInvitationId: { in: from } },
+    data: asMember
+      ? { ownerInvitationId: null, ownerId: to }
+      : { ownerInvitationId: to },
+  });
+  return {
+    tasks: tasks.count + projectTasks.count,
+    initiatives: initiatives.count,
+    projects: projects.count,
+  };
 }

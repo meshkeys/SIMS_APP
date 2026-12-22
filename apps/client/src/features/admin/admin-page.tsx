@@ -16,6 +16,7 @@ import { AuditLog } from './audit-log';
 import { DepartmentsAdmin } from './departments-admin';
 import { OrganisationSettingsSection } from './organisation-settings';
 import { PeopleAdmin } from './people-admin';
+import { ProjectSettingsSection } from './project-settings';
 import { ReminderSettingsSection } from './reminder-settings';
 import { type RulesSection, RulesWorkspace } from './rules-workspace';
 
@@ -39,6 +40,12 @@ const SECTIONS = [
     key: 'reminders',
     label: 'Reminder emails',
     note: 'Weekly email, due soon, nudges',
+    roles: STRATEGY_EDITOR_ROLES,
+  },
+  {
+    key: 'projects',
+    label: 'Projects',
+    note: 'Who can create projects',
     roles: STRATEGY_EDITOR_ROLES,
   },
   {
@@ -171,6 +178,7 @@ export function AdminPage() {
           )}
           {current?.key === 'organisation' && <OrganisationSettingsSection />}
           {current?.key === 'reminders' && <ReminderSettingsSection />}
+          {current?.key === 'projects' && <ProjectSettingsSection />}
           {current?.key === 'people' && <PeopleAdmin />}
           {current?.key === 'departments' && <DepartmentsAdmin />}
           {current?.key === 'audit' && <AuditLog />}

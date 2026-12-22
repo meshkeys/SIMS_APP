@@ -31,5 +31,6 @@ export * from './plan-import.js';
 export * from './oversight.js';
 export * from './reminders.js';
 export * from './benefits.js';
+export * from './projects.js';
 export * from './routes.js';
 export * from './openapi.js';

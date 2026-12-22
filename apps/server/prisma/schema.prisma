@@ -151,6 +151,15 @@ enum TaskStatus {
   BLOCKED
 }
 
+/// A project's stage (ADR-046). Projects sit outside the strategic plan.
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
 enum RiskType {
   RISK
   ISSUE
@@ -319,13 +328,16 @@ model Organisation {
   /// Reminder emails (ADR-043): on or off, the weekly email's day (1 = Monday)
   /// and hour in the organisation's time zone, and how many days ahead
   /// "due soon" looks (0 = no due-soon emails).
-  remindersEnabled  Boolean   @default(true)
-  reminderDay       Int       @default(1)
-  reminderHour      Int       @default(8)
-  dueSoonDays       Int       @default(3)
+  remindersEnabled    Boolean   @default(true)
+  /// Roles that may create projects (ADR-047). The Strategy Office and
+  /// administrators always may, whatever is ticked.
+  projectCreatorRoles Role[]    @default([STRATEGY_OFFICE, SYSTEM_ADMIN])
+  reminderDay         Int       @default(1)
+  reminderHour        Int       @default(8)
+  dueSoonDays         Int       @default(3)
   /// Local dates the daily and weekly runs last went out: each runs once.
-  remindersDailyOn  DateTime? @db.Date
-  remindersWeeklyOn DateTime? @db.Date
+  remindersDailyOn    DateTime? @db.Date
+  remindersWeeklyOn   DateTime? @db.Date
 
   /// Display names for the fixed record types, e.g.
   /// { "kpi": "Outcome indicator", "initiative": "Project", "milestone": "Activity" }
@@ -373,6 +385,9 @@ model Organisation {
   reportPacks        ReportPack[]
   notifications      Notification[]
   auditEvents        AuditEvent[]
+  projects           Project[]
+  projectWorkstreams ProjectWorkstream[]
+  projectTasks       ProjectTask[]
 }
 
 /// Billing for the SaaS tier. One active subscription per organisation.
@@ -485,6 +500,10 @@ model Membership {
   sentInvitations       Invitation[]
   requestedPacks        ReportPack[]
   notifications         Notification[]
+  ownedProjects         Project[]               @relation("ProjectOwner")
+  sponsoredProjects     Project[]               @relation("ProjectSponsor")
+  ledWorkstreams        ProjectWorkstream[]     @relation("WorkstreamLead")
+  projectTasks          ProjectTask[]           @relation("ProjectTaskAssignee")
 
   @@unique([organisationId, userId])
   @@unique([id, organisationId])
@@ -511,11 +530,13 @@ model Invitation {
   remindedAt     DateTime?
   createdAt      DateTime  @default(now())
 
-  organisation       Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  invitedBy          Membership   @relation(fields: [invitedById, organisationId], references: [id, organisationId], onDelete: NoAction)
+  organisation        Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  invitedBy           Membership    @relation(fields: [invitedById, organisationId], references: [id, organisationId], onDelete: NoAction)
   /// Work given to the invitee before they join; it moves to them on joining.
-  pendingTasks       Task[]       @relation("TaskInvitee")
-  pendingInitiatives Initiative[] @relation("InitiativeOwnerInvitee")
+  pendingTasks        Task[]        @relation("TaskInvitee")
+  pendingInitiatives  Initiative[]  @relation("InitiativeOwnerInvitee")
+  pendingProjects     Project[]     @relation("ProjectOwnerInvitee")
+  pendingProjectTasks ProjectTask[] @relation("ProjectTaskInvitee")
 
   @@index([organisationId, email])
   @@index([organisationId, createdAt(sort: Desc)])
@@ -576,11 +597,12 @@ model Department {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  parent       Department?  @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children     Department[] @relation("DepartmentTree")
+  organisation Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  parent       Department?         @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Department[]        @relation("DepartmentTree")
   members      Membership[]
   initiatives  Initiative[]
+  workstreams  ProjectWorkstream[]
 
   @@unique([organisationId, name])
   @@index([organisationId])
@@ -1523,4 +1545,99 @@ model AuditEvent {
 
   @@index([organisationId, createdAt])
   @@index([organisationId, entityType, entityId])
+}
+
+// ---------------------------------------------------------------------
+// Projects (ADR-046): work delivered outside the strategic plan, e.g. a
+// new business launch. Never counted in pillar health, performance or
+// Board packs.
+// ---------------------------------------------------------------------
+
+/// A project the Strategy Office creates and gives to an owner.
+model Project {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  organisationId    String        @db.Uuid
+  /// PRJ-001, PRJ-002… numbered per organisation.
+  code              String
+  name              String
+  description       String?
+  ownerId           String?       @db.Uuid
+  /// Given to someone invited who has not joined yet (never with ownerId).
+  ownerInvitationId String?       @db.Uuid
+  sponsorId         String?       @db.Uuid
+  startDate         DateTime?     @db.Date
+  endDate           DateTime?     @db.Date
+  status            ProjectStatus @default(PLANNING)
+  createdById       String        @db.Uuid
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  organisation    Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  owner           Membership?         @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  ownerInvitation Invitation?         @relation("ProjectOwnerInvitee", fields: [ownerInvitationId], references: [id], onDelete: SetNull)
+  sponsor         Membership?         @relation("ProjectSponsor", fields: [sponsorId], references: [id], onDelete: SetNull)
+  workstreams     ProjectWorkstream[]
+  tasks           ProjectTask[]
+
+  @@unique([organisationId, code])
+  @@unique([id, organisationId])
+  @@index([organisationId, status])
+  @@index([ownerId])
+  @@index([ownerInvitationId])
+}
+
+/// One department's (or team's) part of a project, with its lead.
+model ProjectWorkstream {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organisationId String   @db.Uuid
+  projectId      String   @db.Uuid
+  name           String
+  departmentId   String?  @db.Uuid
+  leadId         String?  @db.Uuid
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation Organisation  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  project      Project       @relation(fields: [projectId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  department   Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  lead         Membership?   @relation("WorkstreamLead", fields: [leadId], references: [id], onDelete: SetNull)
+  tasks        ProjectTask[]
+
+  @@unique([projectId, name])
+  @@unique([id, organisationId])
+  @@index([organisationId])
+  @@index([leadId])
+}
+
+/// A task in a workstream; a key milestone when flagged.
+model ProjectTask {
+  id                   String     @id @default(uuid(7)) @db.Uuid
+  organisationId       String     @db.Uuid
+  projectId            String     @db.Uuid
+  workstreamId         String     @db.Uuid
+  title                String
+  notes                String?
+  assigneeId           String?    @db.Uuid
+  /// Given to someone invited who has not joined yet (never with assigneeId).
+  assigneeInvitationId String?    @db.Uuid
+  startDate            DateTime?  @db.Date
+  dueDate              DateTime?  @db.Date
+  isMilestone          Boolean    @default(false)
+  status               TaskStatus @default(TODO)
+  completedAt          DateTime?
+  sortOrder            Int        @default(0)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  organisation       Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  project            Project           @relation(fields: [projectId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  workstream         ProjectWorkstream @relation(fields: [workstreamId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  assignee           Membership?       @relation("ProjectTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assigneeInvitation Invitation?       @relation("ProjectTaskInvitee", fields: [assigneeInvitationId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([workstreamId])
+  @@index([assigneeInvitationId])
+  @@index([organisationId, assigneeId, status])
 }

@@ -339,6 +339,33 @@ const risksRoute = createRoute({
   ),
 });
 
+/** Projects outside the strategic plan (ADR-046). */
+const projectsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects',
+  component: lazyRouteComponent(
+    () => import('@/features/projects/projects-page'),
+    'ProjectsPage',
+  ),
+});
+const projectRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects/$id',
+  component: lazyRouteComponent(
+    () => import('@/features/projects/project-page'),
+    'ProjectPage',
+  ),
+});
+/** A project's workstreams and tasks from one sheet. */
+const projectBulkRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects/$id/bulk',
+  component: lazyRouteComponent(
+    () => import('@/features/projects/project-bulk-page'),
+    'ProjectBulkPage',
+  ),
+});
+
 const reportsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/reports',
@@ -357,6 +384,7 @@ const adminRoute = createRoute({
       .enum([
         'organisation',
         'reminders',
+        'projects',
         'rules',
         'escalation',
         'cycle',
@@ -394,6 +422,9 @@ const routeTree = rootRoute.addChildren([
     performanceRoute,
     kpiActualsRoute,
     risksRoute,
+    projectsRoute,
+    projectRoute,
+    projectBulkRoute,
     reportsRoute,
     myWorkRoute,
     myUpdatesRoute,

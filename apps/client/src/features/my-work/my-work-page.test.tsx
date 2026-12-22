@@ -29,6 +29,26 @@ const WORK: MyWork = {
       dueDate: '2027-09-30',
     },
   ],
+  projectTasks: [
+    {
+      id: id(30),
+      title: 'Open the business bank accounts',
+      status: 'TODO',
+      dueDate: '2027-03-01',
+      isMilestone: true,
+      workstream: 'Finance',
+      project: { id: id(40), code: 'PRJ-001', name: 'Lagos launch' },
+    },
+  ],
+  projects: [
+    {
+      id: id(41),
+      code: 'PRJ-002',
+      name: 'Head office move',
+      status: 'ACTIVE',
+      dueDate: '2027-06-30',
+    },
+  ],
   emailReminders: true,
 };
 
@@ -40,6 +60,10 @@ function renderMyWork(work: MyWork = WORK) {
     signedIn: true,
     routes: {
       'GET /api/v1/me/work': () => json(200, work),
+      [`PATCH /api/v1/project-tasks/${id(30)}`]: (init) => {
+        sent.push({ project: JSON.parse(String(init.body)) });
+        return json(200, {});
+      },
       [`PATCH /api/v1/tasks/${id(1)}`]: (init) => {
         sent.push(JSON.parse(String(init.body)));
         return json(200, {});
@@ -85,8 +109,37 @@ describe('My work', () => {
     await waitFor(() => expect(sent).toEqual([{ status: 'IN_PROGRESS' }]));
   });
 
+  it('lists the projects they own and their project tasks', async () => {
+    const { user, sent } = renderMyWork();
+    expect(
+      await screen.findByRole('heading', { name: 'Projects you own' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: /PRJ-002\s*Head office move/ }),
+    ).toHaveAttribute('href', `/projects/${id(41)}`);
+    expect(
+      screen.getByRole('link', { name: 'PRJ-001 · Lagos launch' }),
+    ).toHaveAttribute('href', `/projects/${id(40)}`);
+    expect(screen.getByText('Key milestone')).toBeVisible();
+    await user.selectOptions(
+      screen.getByRole('combobox', {
+        name: 'Status of Open the business bank accounts',
+      }),
+      'Done',
+    );
+    await waitFor(() =>
+      expect(sent).toEqual([{ project: { status: 'DONE' } }]),
+    );
+  });
+
   it('says when nothing has been given to them yet', async () => {
-    renderMyWork({ tasks: [], initiatives: [], emailReminders: true });
+    renderMyWork({
+      tasks: [],
+      initiatives: [],
+      projectTasks: [],
+      projects: [],
+      emailReminders: true,
+    });
     expect(
       await screen.findByText('Nothing has been given to you yet'),
     ).toBeVisible();
