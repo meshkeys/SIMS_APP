@@ -1,6 +1,6 @@
 # 30. Quarterly review
 
-The **quarterly review** (in the sidebar under Command, after Oversight) is how the
+The **quarterly review** (a tab of the Command Centre, after Oversight) is how the
 Strategy Office and the MD/CEO realign the portfolio with what has changed (slice 51f,
 ADR-061). Each quarter they look at every initiative in delivery together: its health,
 its early warnings (chapter 7.4) and any broken assumption (chapter 29.8). Then they give

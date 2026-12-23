@@ -98,7 +98,7 @@ Every error says what to fix and where (ADR-052):
 ### Alerts
 
 The **bell** at the top of the sidebar (in the top bar on a phone) shows how many alerts
-are unread; **Alerts** under My work shows the same count. The Alerts page lists who
+are unread and opens the Alerts page (it is not in the sidebar, ADR-062). The Alerts page lists who
 changed what on your work, newest first. Unread alerts are marked with a dot. Opening one
 marks it read and goes to the item, and **Mark all read** clears the rest. Below the list,
 each person chooses alert emails: as they happen, once a day, or never (chapter 28).
@@ -125,6 +125,20 @@ Screens not yet built show a "being built" placeholder inside the real shell.
 ## 18.7 Screens
 
 Each screen lives in `features/<screen>/` and loads on demand (its own small bundle).
+
+**Sidebar and tabs (ADR-062).** Pages that answer the same question share one sidebar
+entry and a row of tabs above the page, so the sidebar stays short:
+
+| Sidebar entry | Tabs | Who sees each tab |
+|---|---|---|
+| Command Centre | Overview (`/`), Oversight (`/oversight`), Quarterly review (`/realignment`) | Overview: everyone. Oversight and Quarterly review: the Strategy Office, administrators, the MD/CEO and the Board |
+| Monthly updates | My updates (`/my-updates`), To review (`/reviews`) | My updates: everyone. To review: the Strategy Office, administrators, executive sponsors and the MD/CEO |
+
+Each tab keeps its own address, so links in emails and alerts open it directly, and the
+sidebar entry stays marked on any of its tabs. The tabs are hidden when someone can open
+only one of them. A reviewer with no updates of their own goes from **Monthly updates**
+straight to **To review**. The tabs are defined once, in `components/layout/nav.ts`
+(`SECTIONS`), and drawn by `components/layout/section-tabs.tsx`.
 Formatting is shared (`lib/format.ts`): calendar dates are shown as written; deadlines and
 timestamps in the **organisation's** time zone, so everyone sees the same deadline.
 
@@ -247,8 +261,8 @@ its status.
 
 ### Quarterly review (`/realignment`)
 
-For the Strategy Office, administrators, the MD/CEO and the Board, after Oversight in the
-sidebar (chapter 30). The open review shows first; **Review** picks a past one (kept in the
+For the Strategy Office, administrators, the MD/CEO and the Board, the third tab of the
+Command Centre (chapter 30). The open review shows first; **Review** picks a past one (kept in the
 URL, `?review=`). The Strategy Office and MD/CEO see **Start the Q1 2027 review** when none
 is open.
 
@@ -267,8 +281,8 @@ is open.
 
 ### Oversight (`/oversight`)
 
-For the Strategy Office, administrators, the MD/CEO and the Board, in the sidebar after the
-dashboard (ADR-042). The header has the plan name and **Show: The whole plan / one pillar**
+For the Strategy Office, administrators, the MD/CEO and the Board, the second tab of the
+Command Centre (ADR-042). The header has the plan name and **Show: The whole plan / one pillar**
 (kept in the URL, `?pillar=`).
 
 - **Three totals:** Missing (gaps in the plan to fill), Overdue (dates that have passed),
@@ -582,8 +596,8 @@ on the update, and lets the owner reply.
 
 ### Update reviews (`/reviews`)
 
-In the sidebar under My work, for the Strategy Office, administrators, executive sponsors and
-the MD/CEO. The stage and the open update are in the URL (`?stage=…&initiative=…`).
+The **To review** tab of Monthly updates (under My work), for the Strategy Office,
+administrators, executive sponsors and the MD/CEO. The stage and the open update are in the URL (`?stage=…&initiative=…`).
 
 - **Stages:** To verify · Waiting for sponsor (shown to sponsors as "Waiting for you") ·
   Challenged · Approved · All, each with its count. The Strategy Office lands on To verify,

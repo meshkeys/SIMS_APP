@@ -1,5 +1,5 @@
 import { ROLE_LABELS } from '@sims/contracts';
-import { Link, Outlet } from '@tanstack/react-router';
+import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import {
   BadgeCheck,
   ChevronsUpDown,
@@ -19,10 +19,10 @@ import { EmailReminder } from '@/features/auth/email-reminder';
 import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
-import { useUnreadAlerts } from '@/lib/use-unread-alerts';
 import { AlertsBell } from './alerts-bell';
 import { CycleWidget } from './cycle-widget';
-import { NAV } from './nav';
+import { NAV, onPage, UPDATE_REVIEWER_ROLES } from './nav';
+import { SectionTabs } from './section-tabs';
 import { SiteFooter } from './site-footer';
 
 /** Signed-in layout: sidebar on wide screens, a menu drawer on small ones. */
@@ -88,6 +88,7 @@ export function AppShell() {
         >
           <div className="mx-auto max-w-[90rem]">
             <EmailReminder />
+            <SectionTabs />
             <Outlet />
           </div>
         </main>
@@ -101,7 +102,13 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const session = useSession();
   const myUpdates = useApiQuery('getMyUpdates', {});
   const due = myUpdates.data?.items.filter((i) => i.actionNeeded).length ?? 0;
-  const unread = useUnreadAlerts();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // A reviewer with no updates of their own goes straight to the reviews.
+  const updatesTo =
+    myUpdates.data?.items.length === 0 &&
+    hasAnyRole(session, UPDATE_REVIEWER_ROLES)
+      ? '/reviews'
+      : '/my-updates';
 
   return (
     <>
@@ -126,8 +133,14 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 .map((item) => (
                   <li key={item.to}>
                     <Link
-                      to={item.to}
+                      to={item.to === '/my-updates' ? updatesTo : item.to}
                       activeOptions={{ exact: item.to === '/' }}
+                      aria-current={
+                        onPage(pathname, item.to) ||
+                        item.also?.some((to) => onPage(pathname, to))
+                          ? 'page'
+                          : undefined
+                      }
                       onClick={onNavigate}
                       className="relative flex items-center justify-between rounded-md px-3 py-1.5 text-sm text-sidebar-text transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-transparent hover:bg-sidebar-hover hover:text-white focus-visible:outline-sidebar-text aria-[current=page]:bg-sidebar-active aria-[current=page]:font-medium aria-[current=page]:text-white aria-[current=page]:before:bg-gold"
                     >
@@ -135,11 +148,6 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       {item.to === '/my-updates' && due > 0 && (
                         <span className="rounded-full bg-gold px-2 py-0.5 text-[0.6875rem] font-semibold text-sidebar">
                           {due} due
-                        </span>
-                      )}
-                      {item.to === '/alerts' && unread > 0 && (
-                        <span className="rounded-full bg-gold px-2 py-0.5 text-[0.6875rem] font-semibold text-sidebar">
-                          {unread} new
                         </span>
                       )}
                     </Link>

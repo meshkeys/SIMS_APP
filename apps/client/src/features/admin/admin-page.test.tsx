@@ -297,7 +297,7 @@ describe('Administration: who can do what', () => {
     });
     render(<App />);
     expect(
-      await screen.findByRole('link', { name: 'Dashboard' }),
+      await screen.findByRole('link', { name: 'Command Centre' }),
     ).toBeVisible();
     expect(
       screen.queryByRole('link', { name: 'Administration' }),

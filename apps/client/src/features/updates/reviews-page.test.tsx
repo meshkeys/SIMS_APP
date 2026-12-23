@@ -181,8 +181,17 @@ describe('Update reviews', () => {
       within(table).queryByText('Bancassurance Product Bundle'),
     ).not.toBeInTheDocument();
     expect(within(table).getByText('1 missing')).toBeVisible();
-    // Reviewing is in the sidebar for reviewers.
-    expect(screen.getByRole('link', { name: 'Reviews' })).toBeVisible();
+    // Reviewing is a tab of Monthly updates for reviewers.
+    const tabs = screen.getByRole('navigation', { name: 'Monthly updates' });
+    expect(
+      within(tabs).getByRole('link', { name: 'To review' }),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      within(screen.getByRole('navigation', { name: 'Main' })).getByRole(
+        'link',
+        { name: /Monthly updates/ },
+      ),
+    ).toHaveAttribute('aria-current', 'page');
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -369,8 +378,8 @@ describe('Update reviews', () => {
     ).toBeVisible();
   });
 
-  it('keeps Reviews out of the menu for people who do not review', async () => {
-    window.history.replaceState(null, '', '/');
+  it('shows no To review tab to people who do not review', async () => {
+    window.history.replaceState(null, '', '/my-updates');
     fakeApi({
       signedIn: true,
       session: {
@@ -386,9 +395,15 @@ describe('Update reviews', () => {
     });
     render(<App />);
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    expect(within(nav).getByRole('link', { name: /My updates/ })).toBeVisible();
     expect(
-      within(nav).queryByRole('link', { name: 'Reviews' }),
+      within(nav).getByRole('link', { name: /Monthly updates/ }),
+    ).toBeVisible();
+    // An owner has nothing to review, so there are no tabs.
+    expect(
+      await screen.findByRole('heading', { name: 'Monthly progress update' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('navigation', { name: 'Monthly updates' }),
     ).not.toBeInTheDocument();
   });
 });

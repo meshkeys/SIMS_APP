@@ -11,18 +11,71 @@ export interface NavItem {
   label: string;
   /** Shown only to people holding one of these roles. */
   roles?: readonly Role[];
+  /** Other pages that belong to this entry, shown as tabs (ADR-062). */
+  also?: readonly string[];
+}
+
+/** Who reviews monthly updates. */
+export const UPDATE_REVIEWER_ROLES: readonly Role[] = [
+  'STRATEGY_OFFICE',
+  'SYSTEM_ADMIN',
+  'EXECUTIVE_SPONSOR',
+  'CEO',
+];
+
+/** One tab of a section. */
+export interface SectionTab {
+  to: string;
+  label: string;
+  roles?: readonly Role[];
+}
+
+/**
+ * Pages that answer the same question share one sidebar entry and a row of
+ * tabs (ADR-062). Each page keeps its own address, so links in emails and
+ * alerts still open the right one.
+ */
+export const SECTIONS: { label: string; tabs: SectionTab[] }[] = [
+  {
+    label: 'Command Centre',
+    tabs: [
+      { to: '/', label: 'Overview' },
+      { to: '/oversight', label: 'Oversight', roles: OVERSIGHT_ROLES },
+      {
+        to: '/realignment',
+        label: 'Quarterly review',
+        roles: REALIGNMENT_READER_ROLES,
+      },
+    ],
+  },
+  {
+    label: 'Monthly updates',
+    tabs: [
+      { to: '/my-updates', label: 'My updates' },
+      { to: '/reviews', label: 'To review', roles: UPDATE_REVIEWER_ROLES },
+    ],
+  },
+];
+
+/** Whether `pathname` is the page `to` or one of its sub-pages. */
+export function onPage(pathname: string, to: string): boolean {
+  if (to === '/') return pathname === '/';
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+/** The section `pathname` belongs to, if any. */
+export function sectionOf(pathname: string) {
+  return SECTIONS.find((s) => s.tabs.some((t) => onPage(pathname, t.to)));
 }
 
 export const NAV: { heading: string; items: NavItem[] }[] = [
   {
     heading: 'Command',
     items: [
-      { to: '/', label: 'Dashboard' },
-      { to: '/oversight', label: 'Oversight', roles: OVERSIGHT_ROLES },
       {
-        to: '/realignment',
-        label: 'Quarterly review',
-        roles: REALIGNMENT_READER_ROLES,
+        to: '/',
+        label: 'Command Centre',
+        also: ['/oversight', '/realignment'],
       },
       { to: '/strategy', label: 'Strategy map' },
       { to: '/plan', label: 'Plan' },
@@ -38,14 +91,8 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
     heading: 'My work',
     items: [
       { to: '/my-work', label: 'My work' },
-      { to: '/alerts', label: 'Alerts' },
-      { to: '/my-updates', label: 'My updates' },
+      { to: '/my-updates', label: 'Monthly updates', also: ['/reviews'] },
       { to: '/meetings', label: 'Meeting Management Office' },
-      {
-        to: '/reviews',
-        label: 'Reviews',
-        roles: ['STRATEGY_OFFICE', 'SYSTEM_ADMIN', 'EXECUTIVE_SPONSOR', 'CEO'],
-      },
     ],
   },
   {

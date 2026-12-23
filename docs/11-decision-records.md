@@ -1358,3 +1358,33 @@ or doomed work drifted on.
 - Speed up records intent only; how to go faster is for the owner and sponsor to plan.
 - The Board pack does not show the decisions yet: that needs a new snapshot version (slice
   51h).
+
+## ADR-062 — One sidebar entry per question, with tabs for related pages
+
+**Context.** The sidebar had grown to 17 entries. Several answered the same question from
+different sides: the dashboard and Oversight both said what needs attention across the
+portfolio, and the quarterly review acts on the same signals four times a year. My updates
+and Reviews are the two halves of one monthly cycle. Alerts had both a sidebar entry and
+the bell. People were unsure where to look.
+
+**Decision.**
+
+- **Command Centre** is one sidebar entry with three tabs: Overview (the dashboard),
+  Oversight and Quarterly review.
+- **Monthly updates** is one sidebar entry with two tabs: My updates and To review.
+- **Alerts** opens from the bell only.
+- **Every page keeps its address** (`/`, `/oversight`, `/realignment`, `/my-updates`,
+  `/reviews`, `/alerts`). Links already sent in emails and alerts still work, and no
+  redirects are needed.
+- Tabs follow the same roles as the pages; a strip with only one tab is not shown. A
+  reviewer with no updates of their own goes straight to To review.
+- The groups are defined once (`SECTIONS` in `nav.ts`) and drawn above the page by the app
+  shell, so pages did not change.
+
+**Consequences.**
+
+- 17 sidebar entries become 13; nothing was removed, only regrouped.
+- The Oversight tab keeps its name, because the weekly email says "Open Oversight".
+- Kept apart on purpose: Plan and the strategy map (Plan carries set-up and bulk upload),
+  Market indicators (a distinct feature that would be hidden inside Performance) and
+  Initiatives and Projects (different things).

@@ -5,8 +5,8 @@ When someone changes work you are part of, SIMS tells you, in the app and by ema
 Whoever made the change is not told.
 
 The **bell** sits beside the SIMS name at the top of the sidebar (and in the top bar on a
-phone). It shows how many alerts are unread and opens **Alerts**, which is also in the
-sidebar under My work.
+phone). It shows how many alerts are unread and opens **Alerts**. Alerts has no sidebar entry of its
+own: the bell is the way in (ADR-062).
 
 ## 28.1 Who is told
 

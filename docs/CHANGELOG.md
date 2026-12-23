@@ -2,6 +2,16 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-23 — Fewer sidebar entries (slice 52)
+
+- **Command Centre** in the sidebar now has tabs: **Overview** (the dashboard),
+  **Oversight** and **Quarterly review**, which no longer have sidebar entries of their own.
+- **Monthly updates** in the sidebar has tabs: **My updates** and **To review** (was
+  Reviews). A reviewer with no updates of their own goes straight to To review.
+- **Alerts** opens from the bell; it no longer has a sidebar entry.
+- Every page keeps its address, so links in emails and alerts still work. Tabs show only
+  to people who can open them. 17 sidebar entries become 13 (ADR-062).
+
 ## 2026-12-23 — Quarterly realignment review (slice 51f)
 
 - New **Quarterly review** page (after Oversight) for the Strategy Office and MD/CEO;

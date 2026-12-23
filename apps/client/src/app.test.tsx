@@ -72,7 +72,7 @@ describe('signing in', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
     expect(
-      within(nav).getByRole('link', { name: 'Dashboard' }),
+      within(nav).getByRole('link', { name: 'Command Centre' }),
     ).toHaveAttribute('aria-current', 'page');
     // Two of the three updates need the user's attention.
     expect(await within(nav).findByText('2 due')).toBeVisible();
