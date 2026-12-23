@@ -1,3 +1,4 @@
+import { INDICATOR_FEED_DETAILS } from '@sims/contracts';
 import {
   cellNumber,
   indicatorImport,
@@ -39,6 +40,13 @@ describe('STARTER_INDICATORS', () => {
     const names = STARTER_INDICATORS.map((i) => i.name.toLowerCase());
     expect(new Set(names).size).toBe(names.length);
     for (const i of STARTER_INDICATORS) expect(i).not.toHaveProperty('value');
+  });
+
+  it('uses each feed in the unit it gives values in', () => {
+    for (const i of STARTER_INDICATORS.filter((s) => s.feed)) {
+      expect(i.unit).toBe(INDICATOR_FEED_DETAILS[i.feed!].unit);
+      expect(i.sourceUrl).toBe(INDICATOR_FEED_DETAILS[i.feed!].pageUrl);
+    }
   });
 });
 

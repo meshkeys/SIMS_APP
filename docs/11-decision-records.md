@@ -1250,3 +1250,78 @@ market: deposit growth of 20% is weak if the sector grew 30%.
   applies). With no measure chosen, nothing changes.
 - Benchmarks rely on the Strategy Office keeping sector and competitor values; the
   comparison is at one date, not a trend.
+
+## ADR-059 — Official feeds read by the server, never overwriting what is recorded
+
+**Context.** Typing in the exchange rate every day and inflation every month is the chore
+that makes market indicators go stale, and stale indicators make assumptions and real
+terms wrong. The Central Bank of Nigeria publishes its exchange rates, inflation table and
+money market indicators and its daily crude oil price as public JSON, and the World Bank
+its GDP growth, all without a key. The National Bureau of Statistics publishes quarterly
+GDP only in PDF reports. FRED (Brent, the US federal funds rate) was tried and refused
+connections too often to rely on.
+
+**Decision.**
+
+- **A fixed list of feeds**, each with its address, how its answer reads and its unit, in
+  code (`domain/indicators/feeds.ts`). No general web scraping: pages change without
+  notice, and a wrong figure that looks right is worse than none. An indicator names one
+  feed, and must use its unit.
+- **The server reads them** each day with the reminders and when the Strategy Office
+  asks, all at once, with a 30-second timeout and one retry, outside the database
+  transaction. A feed may list a second source, tried when the first fails.
+- **Only sources that answer reliably**: the Central Bank of Nigeria and the World Bank.
+  Crude oil is the bank's Bonny Light price, not Brent; quarterly GDP growth and the US
+  federal funds rate are not in the usual set.
+- **Add, never overwrite.** Only dates not yet recorded are added; a different recorded
+  figure stays and is counted. People stay in charge of corrections.
+- **A bounded history**: two years of a daily series, five of anything slower, enough for
+  trends and real terms without thousands of rows.
+- **Rates decided on a date** keep only their changes. The policy rate comes from a
+  monthly table, so it is dated the month end.
+- **Failure is shown, not thrown**: the answer is 200 with `problem` in words, kept on the
+  indicator (`feedProblem`) until a fetch works. Tests never reach the internet: the
+  download is an injected provider, offline unless a test answers for it.
+
+**Consequences.**
+
+- A publisher changing its API stops that feed, visibly, until the parser is updated.
+- Figures are as current as the publisher's: the bank's crude price lags a week or two,
+  the World Bank's annual GDP about a year.
+- Quarterly GDP and sector or competitor figures are typed in or uploaded.
+
+## ADR-060 — Early warning from the trend, worked out each time
+
+**Context.** Health is a snapshot: an initiative 4 pp behind is Green today even if it was
+ahead a month ago and is losing ground every week. By the time it turns Red the slip is
+months old. Leaders asked to see slipping work while there is still time to act.
+
+**Decision.**
+
+- **Signs from facts already kept**: the progress snapshots of the last 90 days, the
+  milestones' baseline and forecast dates and completion, and how often task due dates
+  moved. No new data entry and no forecasting model: straight-line trends that a person
+  can check by hand, in a sentence that says what was seen.
+- **Only for Green and Amber active initiatives.** Red and Unknown already ask for
+  action; warning on them adds noise.
+- **The Amber limit from the organisation's rules**, so "turns Red" means Red by its own
+  rules. The other thresholds (90-day window, 28 days of history, 60-day horizon, 30 days
+  late, 21 days and half done, two moves) are fixed in code for now; they can move into
+  the ruleset if organisations need them to differ.
+- **Finishing late only when behind plan.** An initiative ahead of plan with a slow month
+  would otherwise be flagged for an end date it is on course to meet.
+- **Worked out each time**, as a pure function, on the detail and in Oversight; nothing
+  goes stale. Only the kinds already told are stored (`earlyWarningsAlerted`), so the
+  daily run alerts the owner and sponsor once per new sign, and again if it clears and
+  returns.
+- **Oversight lists slipping initiatives as their own check**, in the Off track group,
+  heading for red first, by when.
+
+**Consequences.**
+
+- Warnings need history: a new initiative, or one with gaps in snapshots, shows trends
+  only after 28 days.
+- A one-off burst of progress or a late update can move a trend; the sentence gives the
+  pace and date so people can judge it.
+- An amber initiative that is slipping appears under two Oversight checks; the weekly
+  email merges them into one line.

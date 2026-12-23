@@ -39,22 +39,30 @@ security applies as in a request.
 
 **Daily**
 
-1. **Escalation sweep:** automatic moves up the ladder that are due (chapter 15).
-2. **Due soon** (when `dueSoonDays` > 0): one email per person listing their open tasks,
+0. **Market indicators:** new values fetched from each watched indicator's official feed
+   (chapter 29.10). A broken assumption is raised now, so its escalation is swept with
+   the rest. A feed that fails is logged and shown on the indicator; nothing is emailed.
+1. **Early warning:** the owner and sponsor of each active initiative in the current plan
+   are alerted (chapter 28) when a new sign of slipping appears ("Early warning: Falling
+   further behind plan … · 1 more sign"), once per sign. The signs told are kept on the
+   initiative (`earlyWarningsAlerted`); a sign that clears and comes back is told again.
+   Alerts by email follow each person's choice.
+2. **Escalation sweep:** automatic moves up the ladder that are due (chapter 15).
+3. **Due soon** (when `dueSoonDays` > 0): one email per person listing their open tasks,
    the open milestones of initiatives they own, their open **project tasks** (of projects
    planning, active or on hold) and their open **meeting action items** (of meetings not
    cancelled), falling due after today and within the window. Each item and due date is
    reminded once.
-3. **Meetings tomorrow:** the chair and attendees of each scheduled meeting get it in the
+4. **Meetings tomorrow:** the chair and attendees of each scheduled meeting get it in the
    same email, under "Meetings tomorrow", with its time and place; whatever the due-soon
    window. When only a meeting is coming the subject names it ("Meeting tomorrow in …:
    Year-end party committee").
-4. **Waiting for someone to join:** people invited three or more days ago, who have not
+5. **Waiting for someone to join:** people invited three or more days ago, who have not
    joined and still have work waiting (initiatives, tasks, project tasks or meeting action
    items), get one reminder (subject "Reminder: …") listing it,
    with a new 7-day link. Sent in the name of whoever invited them; `remindedAt` stops a
    second one.
-5. **Alerts once a day:** people who chose daily alert emails get the day's changes to
+6. **Alerts once a day:** people who chose daily alert emails get the day's changes to
    their work in one email (chapter 28.3).
 
 **Weekly** — one email per person who has something to act on, built from the Oversight
@@ -64,7 +72,7 @@ checks (chapter 16.4) for which they are the one to act:
 |---|---|
 | Overdue | Their overdue tasks, milestones and initiatives, then their overdue project tasks and meeting action items |
 | Due in the next 7 days | Their open tasks and their initiatives' milestones, then their project tasks and meeting action items |
-| Off track | Their initiatives delayed or at risk, objectives off track |
+| Off track | Their initiatives slipping, delayed or at risk, objectives off track |
 | To fill in | Gaps: no owner, no end date, nothing planned, tasks with no owner or date |
 
 The Strategy Office and the MD/CEO always get it, with **Across the plan** on top: the

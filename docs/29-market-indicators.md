@@ -9,14 +9,16 @@ Initiatives state the **assumptions** they depend on against these indicators ("
 stays at or below 1,600 ₦ per $", section 29.8). When a new value breaks one, the owner
 and sponsor are alerted and an escalation asks for a decision (ADR-057). One annual
 inflation rate shows realised benefits **after inflation**, and KPIs can be **compared
-with the sector or competitors** (section 29.9, ADR-058).
+with the sector or competitors** (section 29.9, ADR-058). Most economy indicators are
+**fetched automatically** from official feeds, each day and whenever the Strategy Office
+asks (section 29.10, ADR-059); values can still be typed or uploaded.
 
 ## 29.1 Who does what
 
 | Who | Can |
 |---|---|
 | Everyone in the organisation | See every indicator, its values and trend |
-| Strategy Office and administrators | Add, change, archive and delete indicators; record, correct and remove values; upload values from a sheet; add the starter set |
+| Strategy Office and administrators | Add, change, archive and delete indicators; record, correct and remove values; upload values from a sheet; add the starter set; choose an indicator's automatic source and fetch its latest values |
 
 ## 29.2 An indicator
 
@@ -27,6 +29,7 @@ with the sector or competitors** (section 29.9, ADR-058).
 | Unit | How values read: `%`, `₦ per $`, `$ per barrel`, `million users` |
 | Published | Daily, weekly, monthly, quarterly, yearly, or when it changes (a policy rate) |
 | Source and web address | Who publishes it, so others can check the figures |
+| Fetch values automatically from | An official feed (section 29.10), or nowhere: recorded by hand |
 | Why it matters | Which plans depend on it, and how to read it |
 
 **Archived** indicators keep their values but leave the list; they can be watched again.
@@ -42,6 +45,7 @@ so recorded history is never lost by mistake.
   (`INDICATOR_VALUE_CORRECTED`). Dates in the future are refused. Values keep up to six
   decimal places and may be negative (a fall in GDP).
 - Each value shows who recorded it and when, with an optional note on where it came from.
+  A value fetched from a feed shows **SIMS** and a note naming the publisher.
 - **Change** is the latest value minus the one before. For a percentage it is shown in
   percentage points ("−0.4 pts"), not as a percentage of a percentage.
 
@@ -67,17 +71,28 @@ An indicator with no value yet needs one, unless it changes only when announced.
 
 **Add the usual indicators** adds, with **no values**, the indicators most plans in
 Nigeria depend on. Ones already there by name are left alone, so it can be pressed again
-safely. SIMS never fills in figures: the Strategy Office records them from the source.
+safely. Each comes with its official feed and a link to the exact page of its figures; **Fetch latest values** then brings them in (section 29.10). SIMS never
+makes figures up: they come from the feed or from the Strategy Office.
 
-| Indicator | Unit | Published | Source |
-|---|---|---|---|
-| Exchange rate, naira per US dollar (official market) | ₦ per $ | Daily | Central Bank of Nigeria |
-| Headline inflation (year on year) | % | Monthly | National Bureau of Statistics |
-| Food inflation (year on year) | % | Monthly | National Bureau of Statistics |
-| Monetary Policy Rate | % | When it changes | Central Bank of Nigeria |
-| Real GDP growth (year on year) | % | Quarterly | National Bureau of Statistics |
-| Brent crude oil price | $ per barrel | Daily | U.S. Energy Information Administration |
-| US federal funds rate (upper bound) | % | When it changes | US Federal Reserve |
+| Indicator | Unit | Published | Source | Feed |
+|---|---|---|---|---|
+| Exchange rate, naira per US dollar (official market) | ₦ per $ | Daily | Central Bank of Nigeria | Yes |
+| Headline inflation (year on year) | % | Monthly | National Bureau of Statistics, as published by the Central Bank of Nigeria | Yes |
+| Food inflation (year on year) | % | Monthly | as above | Yes |
+| Monetary Policy Rate | % | When it changes | Central Bank of Nigeria | Yes |
+| Real GDP growth (annual) | % | Yearly | World Bank | Yes |
+| Crude oil price (Bonny Light) | $ per barrel | Daily | Central Bank of Nigeria | Yes |
+
+Every source and link can still be changed under **Change details**, e.g. to another
+crude price page.
+
+Organisations that had already added the set were updated by the `…_indicator_feeds`
+migrations, where the unit and link were still the starter's: each indicator got its feed
+and exact link, and the annual GDP indicator was added. Brent (which came from FRED, not
+reliably reachable) became the bank's crude price while it had no values. Quarterly GDP
+growth (no readable feed) and the US federal funds rate (little use beside the naira
+itself) left the set: deleted while nothing was recorded or rested on them, archived
+otherwise.
 
 Sector figures (e.g. banking sector deposit growth) and competitors' published results
 (from their quarterly reports on the Nigerian Exchange) are added by hand, as Sector or
@@ -107,6 +122,8 @@ deliberate and audited.
 | `GET /api/v1/indicators` | any member | Indicators with latest and previous value, change, needs updating; `?archived=true` for archived ones |
 | `POST /api/v1/indicators` | Strategy Office, Admin | Add one (`409 INDICATOR_NAME_TAKEN` names `name`) |
 | `POST /api/v1/indicators/starter-set` | Strategy Office, Admin | Add the starter set; answers how many were added |
+| `POST /api/v1/indicators/fetch` | Strategy Office, Admin | Fetch new values for every watched indicator with a feed; one result per indicator |
+| `POST /api/v1/indicators/:id/fetch` | Strategy Office, Admin | Fetch one (`409 INDICATOR_HAS_NO_FEED` without a feed, or archived) |
 | `GET /api/v1/indicators/:id` | any member | One indicator with every value, newest first |
 | `PATCH /api/v1/indicators/:id` | Strategy Office, Admin | Change details; `archived: true/false` |
 | `DELETE /api/v1/indicators/:id` | Strategy Office, Admin | Only while it has no values |
@@ -124,7 +141,7 @@ viewer may see, whose assumptions rest on it.
 
 Every change is in the audit log: `INDICATOR_CREATED`, `_UPDATED`, `_ARCHIVED`,
 `_RESTORED`, `_DELETED`, `INDICATOR_VALUE_RECORDED`, `_CORRECTED`, `_REMOVED`,
-`INDICATORS_STARTER_ADDED` and `INDICATOR_VALUES_IMPORTED`. Assumptions add
+`INDICATORS_STARTER_ADDED`, `INDICATOR_VALUES_IMPORTED` and `INDICATOR_VALUES_FETCHED`. Assumptions add
 `ASSUMPTION_ADDED`, `_UPDATED`, `_REMOVED`, `_BROKEN` and `_HOLDS_AGAIN` (on the
 initiative), and the escalation's own `ESCALATION_RAISED`.
 
@@ -211,10 +228,67 @@ it** lists the KPIs compared with it and, for the Strategy Office, **Compare a K
   `IndicatorDetail.comparedKpis`, `ScorecardRow.benchmark`, `Performance.benefits.real`
   and `InitiativeBenefits.real` carry the figures.
 
-## 29.10 Later
+## 29.10 Fetched from official sources
 
-- Values fetched automatically from free sources (Central Bank of Nigeria, National
-  Bureau of Statistics, World Bank, IMF) once it is clear which indicators matter most.
-  Until then, typed or uploaded values are reliable and cost nothing.
+An indicator can name an **automatic source**: one of the official feeds below, chosen
+under **Fetch values automatically from** when adding or changing it. Choosing one fills
+in the unit, the source and the web address of the page showing the same figures. SIMS
+reads the feed:
+
+- **each day**, with the daily reminders at the organisation's reminder hour (chapter
+  25), for every watched indicator with a feed, while reminders are on (with them off,
+  use the button); and
+- **when asked**: **Fetch latest values** on an indicator's page (that one) or on the
+  list (all of them).
+
+| Feed | Gives | Read from |
+|---|---|---|
+| Central Bank of Nigeria: US dollar central rate | ₦ per $, each business day | The bank's exchange rates (`cbn.gov.ng/api/GetAllExchangeRates`) |
+| Headline inflation | %, each month, dated the month's last day | The bank's inflation table, which carries the National Bureau of Statistics figures (`GetAllInflationRates`) |
+| Food inflation | as above | as above |
+| Monetary Policy Rate | %, dated the end of each month it changed | The bank's money market indicators (`GetAllMoneyMarketIndicators`) |
+| World Bank: Nigeria real GDP growth | %, each year, dated 31 December | The World Bank API (`NY.GDP.MKTP.KD.ZG`) |
+| Central Bank of Nigeria: Bonny Light crude price | $ per barrel, each business day | The bank's daily crude oil price (`GetAllDailyCrude`) |
+
+All are free and need no key. Quarterly GDP growth has no feed SIMS can read (the
+National Bureau of Statistics publishes it in PDF reports, and the bank's own GDP table
+stops in 2024 on an older base year); add it by hand if it is needed. Brent from FRED was
+tried and left out: FRED refused connections too often.
+
+**What is recorded.**
+
+- Only dates SIMS does not have yet. A first fetch reaches back two years for a daily
+  series and five for anything slower, from 1 January; later fetches fill in what is new.
+- A figure already recorded for the same date is **never overwritten**. If it differs from
+  the source's, the result says how many dates differ and what was recorded stays;
+  correct it by hand if the source is right.
+- A rate that changes only when decided keeps only its changes (and the rate in force at
+  the start of the history), not the same rate every day or month. The policy rate is
+  dated the end of the month it took effect, as that is what the bank's table gives;
+  record the decision's own date by hand if the exact day matters.
+- Fetched values have no person against them (they show **SIMS**) and a note naming the
+  publisher. The audit log has `INDICATOR_VALUES_FETCHED` with how many came and their
+  dates.
+- New values are checked against **assumptions** at once, as a typed value would be
+  (section 29.8): a break alerts the owner and sponsor and opens an escalation.
+
+**When a feed fails.** The publisher's site may be down or slow (SIMS waits up to 30
+seconds and tries twice, then any second source a feed has), or may change the shape of
+its answer. Then nothing is recorded,
+the result says so in words ("Central Bank of Nigeria did not answer, so nothing was
+recorded. Try again later, or record the latest value by hand."), and the indicator's
+page shows the problem until a fetch works. On the list, every feed is read at the same
+time, so a slow one holds up only itself, and one failing does not stop the others; their
+names and problems are listed.
+
+The indicator's page shows **Fetched automatically** with what the feed gives and when it
+was last checked. The list marks those rows **Fetched automatically**. The Values table
+shows the newest 30, with **Show all** for the rest.
+
+## 29.11 Later
+
+- Quarterly GDP growth, if the National Bureau of Statistics publishes it in a form a
+  program can read; Brent, from a source that answers reliably; feeds for sector figures (e.g. banking sector deposits from the
+  Central Bank's statistics) once it is clear which matter most.
 - KPIs measured in money after inflation, and a price index (rather than an annual rate)
   as the inflation measure.

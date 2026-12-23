@@ -25,6 +25,7 @@ import { FactsStrip, InitiativeHeader } from './initiative-header';
 import { INITIATIVE_TABS, type InitiativeTab, STATUS_LABELS } from './labels';
 import {
   ActivityCard,
+  EarlyWarnings,
   ExecutionCard,
   InitiativeResponseCard,
   ImpactCard,
@@ -154,6 +155,7 @@ function Detail({ initiative }: { initiative: InitiativeDetail }) {
         <Tabs.Content value="overview" className="mt-5 outline-none">
           <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-5">
+              <EarlyWarnings initiative={initiative} />
               <div className="grid gap-5 sm:grid-cols-2">
                 <ExecutionCard initiative={initiative} />
                 <ImpactCard initiative={initiative} />

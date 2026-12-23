@@ -89,9 +89,10 @@ with its tests and documentation.
 | 51a | Market indicators: the economy, the sector and competitors, with values by date, trend, needs updating, a starter set for Nigeria, and upload from a sheet | Done |
 | 51b | Assumptions on initiatives against market indicators; a broken assumption alerts the owner and sponsor and asks for a decision | Done |
 | 51c | Realised benefits after inflation, in the plan's starting prices; KPIs compared with the sector and competitors | Done |
-| 51d | Early warning of slipping work, before health turns red | Next |
-| 51e | Quarterly realignment review: priorities and continue, speed up, pause or stop | Planned |
-| 51f | Decision rights: who approves what, by amount and size of change | Planned |
+| 51d | Market indicators fetched automatically from official feeds (Central Bank of Nigeria, World Bank), each day and on request; exact source links on the starter set | Done |
+| 51e | Early warning of slipping work, before health turns red: on the initiative, in Oversight and as an alert to the owner and sponsor | Done |
+| 51f | Quarterly realignment review: priorities and continue, speed up, pause or stop | Next |
+| 51g | Decision rights: who approves what, by amount and size of change | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

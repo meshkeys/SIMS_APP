@@ -57,6 +57,22 @@ const found: Partial<Record<OversightCheckKey, OversightItem[]>> = {
     },
   ],
   TASK_OVERDUE: [7, 6, 5, 4, 3, 2, 1].map((n) => task(n, n * 3)),
+  INITIATIVE_SLIPPING: [
+    {
+      kind: 'INITIATIVE',
+      id: id(11),
+      elementId: null,
+      initiativeId: id(11),
+      code: 'DIG-003',
+      title: 'Cloud Migration Wave 2',
+      context: null,
+      pillar: { code: 'P2', title: 'Digital Transformation' },
+      responsible: { name: 'Kunle Adeyemi', invited: false },
+      detail:
+        'Falling further behind plan by about 10.1 pp a month: at this pace it turns Red around 21 Nov 2026 · 1 more sign',
+      dueDate: '2026-11-21',
+    },
+  ],
 };
 
 const OVERSIGHT: Oversight = {
@@ -67,7 +83,7 @@ const OVERSIGHT: Oversight = {
     { id: id(3), code: 'P2', title: 'Digital Transformation' },
   ],
   scope: null,
-  counts: { MISSING: 2, OVERDUE: 7, OFF_TRACK: 0 },
+  counts: { MISSING: 2, OVERDUE: 7, OFF_TRACK: 1 },
   checks: (Object.keys(OVERSIGHT_CHECKS) as OversightCheckKey[]).map((key) => ({
     key,
     group: OVERSIGHT_CHECKS[key],
@@ -299,7 +315,16 @@ describe('Oversight', () => {
     ).toHaveAttribute('href', `/strategy?element=${id(20)}`);
     expect(within(objective).getByText('Strategy Office')).toBeVisible();
     expect(screen.getByText('Task · invitation expired')).toBeVisible();
-    expect(screen.getByText(/^All clear: initiatives delayed/)).toBeVisible();
+    expect(screen.getByText(/^Nothing else: initiatives delayed/)).toBeVisible();
+    const slipping = screen.getByRole('region', {
+      name: 'Initiatives slipping · 1',
+    });
+    expect(
+      within(slipping).getByRole('link', { name: /DIG-003\s*Cloud Migration Wave 2/ }),
+    ).toHaveAttribute('href', `/initiatives/${id(11)}`);
+    expect(
+      within(slipping).getByText(/turns Red around 21 Nov 2026 · 1 more sign/),
+    ).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
 
     await user.selectOptions(

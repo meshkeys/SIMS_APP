@@ -155,6 +155,36 @@ describe('Initiative detail', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('warns of slipping before it turns red, and stays quiet otherwise', async () => {
+    const warned: InitiativeDetail = {
+      ...DIG_004,
+      earlyWarnings: [
+        {
+          kind: 'HEADING_FOR_RED',
+          detail:
+            'Falling further behind plan by about 10.1 pp a month: at this pace it turns Red around 21 Nov 2026',
+          date: '2026-11-21',
+        },
+        {
+          kind: 'MILESTONE_SLIPPING',
+          detail:
+            'Critical milestone “Core banking integration” is forecast 3 weeks late (due 15 Jan 2027)',
+          date: '2027-01-15',
+        },
+      ],
+    };
+    expect(initiativeDetailSchema.parse(warned)).toBeTruthy();
+    const { container } = renderInitiative({ detail: warned });
+    const alert = await screen.findByText('Early warning');
+    const box = alert.closest('[role]') ?? alert.parentElement!.parentElement!;
+    expect(box).toHaveTextContent(/Still amber, but slipping/);
+    expect(box).toHaveTextContent(
+      'Heading for Red: Falling further behind plan by about 10.1 pp a month: at this pace it turns Red around 21 Nov 2026.',
+    );
+    expect(box).toHaveTextContent(/Milestone slipping: Critical milestone “Core banking integration”/);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it('puts an initiative on hold, asking why', async () => {
     const { user, sent } = renderInitiative();
     await user.click(

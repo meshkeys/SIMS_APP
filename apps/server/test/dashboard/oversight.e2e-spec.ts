@@ -55,7 +55,7 @@ describe('Oversight (e2e)', () => {
     const response = await get(AMARA);
     expect(response.status).toBe(200);
     const body = response.body as Oversight;
-    expect(body.checks).toHaveLength(16);
+    expect(body.checks).toHaveLength(17);
     for (const group of ['MISSING', 'OVERDUE', 'OFF_TRACK'] as const) {
       expect(body.counts[group]).toBe(
         body.checks

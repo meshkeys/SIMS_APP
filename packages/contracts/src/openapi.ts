@@ -75,6 +75,8 @@ import {
   indicatorImportResultSchema,
   indicatorListSchema,
   indicatorStarterResultSchema,
+  indicatorFetchResultSchema,
+  indicatorFetchAllResultSchema,
 } from './indicators.js';
 import {
   kpiActualRowSchema,
@@ -220,6 +222,8 @@ const named: [string, z.ZodType][] = [
   ['InitiativeAssumptions', initiativeAssumptionsSchema],
   ['IndicatorDetail', indicatorDetailSchema],
   ['IndicatorStarterResult', indicatorStarterResultSchema],
+  ['IndicatorFetchResult', indicatorFetchResultSchema],
+  ['IndicatorFetchAllResult', indicatorFetchAllResultSchema],
   ['IndicatorImportPreview', indicatorImportPreviewSchema],
   ['IndicatorImportResult', indicatorImportResultSchema],
   ['AlertCount', alertCountSchema],

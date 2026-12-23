@@ -25,6 +25,9 @@ const FX: IndicatorDetail = {
   stale: false,
   valueCount: 2,
   usedForInflation: false,
+  feed: null,
+  feedCheckedAt: null,
+  feedProblem: null,
   values: [
     {
       id: id(11),
@@ -64,6 +67,9 @@ const CPI = {
   stale: true,
   valueCount: 2,
   usedForInflation: false,
+  feed: null,
+  feedCheckedAt: null,
+  feedProblem: null,
 };
 
 const PEER = {
@@ -80,6 +86,9 @@ const PEER = {
   stale: true,
   valueCount: 0,
   usedForInflation: false,
+  feed: null,
+  feedCheckedAt: null,
+  feedProblem: null,
 };
 
 const { values: _values, can: _can, ...FX_SUMMARY } = FX;
@@ -155,7 +164,7 @@ describe('Market indicators', () => {
     await user.click(buttons.at(-1)!);
 
     expect(
-      await screen.findByText(/Added 7 indicators\. Record their values/),
+      await screen.findByText(/Added 7 indicators\. Press Fetch latest values/),
     ).toBeVisible();
   });
 
@@ -253,6 +262,83 @@ describe('Market indicators', () => {
       { route: 'compare', body: { benchmarkIndicatorId: CPI.id } },
       { route: 'mark', body: { usedForInflation: true } },
     ]);
+  });
+
+  it('fetches the latest values from the official feed, saying what came in', async () => {
+    const AUTO: IndicatorDetail = {
+      ...FX,
+      feed: 'CBN_USD_OFFICIAL',
+      feedCheckedAt: '2026-12-22T06:00:00.000Z',
+      feedProblem: 'Central Bank of Nigeria did not answer, so nothing was recorded.',
+    };
+    let calls = 0;
+    const { user, container } = renderAt(`/indicators/${FX.id}`, {
+      routes: {
+        [`GET /api/v1/indicators/${FX.id}`]: () => json(200, AUTO),
+        [`POST /api/v1/indicators/${FX.id}/fetch`]: () => {
+          calls++;
+          return json(200, {
+            added: 3,
+            alreadyRecorded: 2,
+            keptYours: 1,
+            latest: { date: '2026-12-22', value: 1398.0854 },
+            problem: null,
+          });
+        },
+      },
+    });
+
+    expect(
+      await screen.findByText('US dollar central rate, each business day'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Central Bank of Nigeria did not answer/),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Fetch latest values' }));
+
+    expect(
+      await screen.findByText(
+        /Added 3 new values\. The latest is 1,398\.0854 ₦ per \$ for 22 Dec 2026\. 1 date recorded here differs from the source; what was recorded was kept\./,
+      ),
+    ).toBeVisible();
+    expect(calls).toBe(1);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('fetches every feed from the list, naming any source that failed', async () => {
+    const { user } = renderAt('/indicators', {
+      routes: {
+        'GET /api/v1/indicators': () =>
+          json(200, {
+            items: [{ ...FX_SUMMARY, feed: 'CBN_USD_OFFICIAL' }, CPI],
+            can: { manage: true },
+          }),
+        'POST /api/v1/indicators/fetch': () =>
+          json(200, {
+            items: [
+              { id: FX.id, name: FX.name, added: 5, alreadyRecorded: 0, keptYours: 0, latest: null, problem: null },
+              {
+                id: CPI.id,
+                name: CPI.name,
+                added: 0,
+                alreadyRecorded: 0,
+                keptYours: 0,
+                latest: null,
+                problem: 'Central Bank of Nigeria did not answer, so nothing was recorded.',
+              },
+            ],
+          }),
+      },
+    });
+
+    const fx = await screen.findByRole('link', { name: /Exchange rate/ });
+    expect(fx).toHaveTextContent('Fetched automatically');
+    await user.click(screen.getByRole('button', { name: 'Fetch latest values' }));
+
+    expect(await screen.findByText('Added 5 new values from 1 source.')).toBeVisible();
+    expect(
+      screen.getByText(/Headline inflation \(year on year\): Central Bank of Nigeria did not answer/),
+    ).toBeVisible();
   });
 
   it('shows the figures read-only to everyone else', async () => {

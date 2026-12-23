@@ -2,6 +2,43 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-23 — Early warning of slipping work (slice 51e)
+
+- An active initiative that is still **green or amber** but slipping now says so, before
+  it turns red. Five signs, most serious first: **heading for red** (the gap behind plan
+  is widening and passes the Amber limit within 60 days, with the date), **milestone
+  slipping** (overdue, forecast late, or due within three weeks and under half done),
+  **stalled** (no verified progress for four weeks while the plan moved on), **finishing
+  late** (behind plan and, at the current pace, ending a month or more late) and **dates
+  keep moving** (tasks moved twice or more).
+- The initiative's **Overview** opens with an **Early warning** box listing them.
+- **Oversight** has a new check, **Initiatives slipping**, those heading for red first;
+  the weekly email lists them under Off track.
+- Each day the owner and sponsor are **alerted** to a new sign, once; a sign that clears
+  and returns is told again.
+- Migration `…_early_warnings`, chapter 7.4 (ADR-060). Next: the quarterly realignment
+  review (slice 51f).
+
+## 2026-12-23 — Market indicators fetched from official sources (slice 51d)
+
+- An indicator can have an **automatic source**: the Central Bank of Nigeria (US dollar
+  rate, headline and food inflation, the Monetary Policy Rate, the Bonny Light crude
+  price) or the World Bank (annual GDP growth). SIMS reads them **each day** with the
+  reminders, and **Fetch latest values** reads them on request, for one
+  indicator or all.
+- Only new dates are added, with **SIMS** as recorder and the publisher in the note. A
+  figure already recorded is never overwritten; differences are counted. A source that
+  does not answer is named, with what to do, and nothing changes.
+- The starter set now links to the exact page of each figure and comes with its feeds:
+  **Crude oil price (Bonny Light)** replaces Brent, **Real GDP growth (annual)** is
+  added, and quarterly GDP growth (no readable feed) and the US federal funds rate leave
+  it. Existing organisations were updated by the migrations; an indicator with values is
+  archived rather than deleted.
+- New values are checked against assumptions at once. The Values table shows the newest
+  30, with **Show all**.
+- Migrations `…_indicator_feeds` and `…_indicator_feeds_cbn_crude`, chapter 29.10 (ADR-059). Slices after renumbered: next is
+  early warning of slipping work (slice 51e).
+
 ## 2026-12-22 — After inflation, and against the market (slice 51c)
 
 - On a market indicator in %, the Strategy Office can choose **Use for inflation**. One

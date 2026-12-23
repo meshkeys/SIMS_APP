@@ -2,10 +2,13 @@ import {
   type CreateIndicatorInput,
   INDICATOR_CATEGORIES,
   INDICATOR_CATEGORY_LABELS,
+  INDICATOR_FEED_DETAILS,
+  INDICATOR_FEEDS,
   INDICATOR_FREQUENCIES,
   INDICATOR_FREQUENCY_LABELS,
   type IndicatorCategory,
   type IndicatorDetail,
+  type IndicatorFeed,
   type IndicatorFrequency,
 } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
@@ -44,6 +47,7 @@ export function IndicatorDialog({
   const [description, setDescription] = useState(
     indicator?.description ?? '',
   );
+  const [feed, setFeed] = useState<IndicatorFeed | ''>(indicator?.feed ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const onError = (error: ApiError) => setErrors(error.fieldErrors);
@@ -82,6 +86,7 @@ export function IndicatorDialog({
       source: source.trim() || null,
       sourceUrl: sourceUrl.trim() || null,
       description: description.trim() || null,
+      feed: feed || null,
     };
     if (indicator) update.mutate({ params: { id: indicator.id }, body });
     else create.mutate({ body });
@@ -169,6 +174,37 @@ export function IndicatorDialog({
             )}
           </Field>
         </div>
+        <Field
+          label="Fetch values automatically from"
+          hint="An official feed SIMS reads each day and when you ask. Values can still be recorded by hand."
+          error={errors.feed}
+        >
+          {(c) => (
+            <Select
+              {...c}
+              value={feed}
+              onChange={(e) => {
+                const next = e.target.value as IndicatorFeed | '';
+                setFeed(next);
+                // The feed says what the figures are and where to check them.
+                if (next) {
+                  const details = INDICATOR_FEED_DETAILS[next];
+                  setUnit(details.unit);
+                  setSource(details.publisher);
+                  setSourceUrl(details.pageUrl);
+                }
+              }}
+            >
+              <option value="">Nowhere: recorded by hand</option>
+              {INDICATOR_FEEDS.map((f) => (
+                <option key={f} value={f}>
+                  {INDICATOR_FEED_DETAILS[f].publisher}:{' '}
+                  {INDICATOR_FEED_DETAILS[f].label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         <Field
           label="Unit"
           hint="How values read: %, ₦ per $, $ per barrel, million users"

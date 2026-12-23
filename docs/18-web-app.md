@@ -259,7 +259,8 @@ dashboard (ADR-042). The header has the plan name and **Show: The whole plan / o
   · 3"), saying what it means and what to do. Each row links to the initiative (for its
   milestones and tasks too) or, for pillars and objectives, to the strategy map; under it,
   its initiative and pillar; on the right, who should act ("Strategy Office" when it is
-  theirs) and a badge (amber overdue or at risk, red delayed or invitation expired). Five
+  theirs) and a badge (amber overdue or at risk, red delayed or invitation expired;
+  for **Initiatives slipping**, "Early warning", with the sign written under the item). Five
   rows first, then **Show all**. Checks with nothing found are listed in one line: "Nothing
   else: …" or "All clear: …".
 
@@ -431,7 +432,9 @@ From `GET /initiatives/:id` (chapter 13.3). The open tab is in the URL (`?tab=ri
   budget ("₦500m · 58% spent"), last verified update; a later forecast end is flagged.
 - **Notices:** update overdue; **not started yet** (what is needed before its owner or
   sponsor starts delivery — no approval is needed); on hold, closed or cancelled.
-- **Overview:** execution (verified vs planned with the tick, pp behind) and strategic impact
+- **Overview:** an **Early warning** box first when the initiative is still green or amber
+  but slipping ("Still amber, but slipping. Act now, before it turns red:") with each sign
+  and its sentence (chapter 7.4); execution (verified vs planned with the tick, pp behind) and strategic impact
   cards; **Why this status?** — each rule's result, the calculated result and the
   management override (who, when, expiry), with **Override** / **Remove override** for
   those allowed; the milestones table (weight, baseline, forecast/actual, verified,
@@ -609,7 +612,9 @@ change since the one before (signed; percentage points for a percentage, with th
 for screen readers) and **Needs updating** when a new value is due. **Watching** and
 **Archived** switch between live and archived indicators. The Strategy Office sees **Add
 indicator**, **Upload values** and **Add the usual indicators** (also offered when the list
-is empty).
+is empty), and **Fetch latest values** once any indicator has an automatic source: it
+reads every feed and says how many new values came, naming any source that did not
+answer. Rows with a feed say **Fetched automatically**.
 
 An indicator's page shows the latest value, the change, how often it is published, and
 its source as a link. A line chart shows the values over time: one line in the primary
@@ -625,6 +630,14 @@ compared with it** lists each KPI's latest reading, gap and Ahead/Behind, with *
 a KPI** and **Stop comparing** for the Strategy Office. **Initiatives that depend on
 it** lists the initiatives whose assumptions rest on the indicator, each with its
 assumption and state, linking to the initiative's Assumptions tab.
+
+With an automatic source, the page also shows **Fetched automatically** (what the feed
+gives, when it was last checked) and, for the Strategy Office, **Fetch latest values**,
+which says what came in ("Added 3 new values. The latest is 1,398.0854 ₦ per $ for 22 Dec
+2026.") or why nothing could be read. A failed last fetch shows as a warning until one
+works. The Values table shows the newest 30 with **Show all n values**; a fetched value's
+*Recorded by* reads **SIMS**. The add and change dialog has **Fetch values automatically
+from**, which fills in the unit, source and link (chapter 29.10).
 
 **Upload values** follows the other uploads: download the template, upload it, check
 every row, then add.

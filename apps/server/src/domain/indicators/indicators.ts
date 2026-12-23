@@ -50,9 +50,9 @@ export const sameValue = (a: number, b: number) =>
   Math.abs(roundValue(a) - roundValue(b)) < 1e-9;
 
 /**
- * The usual indicators for an organisation in Nigeria, plus the two global
- * ones that move the naira most. Values are never pre-filled: the Strategy
- * Office records them from the source.
+ * The usual indicators for an organisation in Nigeria. Values are never
+ * pre-filled: they are fetched from each one's official feed (slice 51d,
+ * ADR-059).
  */
 export const STARTER_INDICATORS: CreateIndicatorInput[] = [
   {
@@ -61,27 +61,30 @@ export const STARTER_INDICATORS: CreateIndicatorInput[] = [
     unit: '₦ per $',
     frequency: 'DAILY',
     source: 'Central Bank of Nigeria',
-    sourceUrl: 'https://www.cbn.gov.ng',
+    sourceUrl: 'https://www.cbn.gov.ng/rates/ExchRateByCurrency.html',
+    feed: 'CBN_USD_OFFICIAL',
     description:
-      'The closing official rate. Plans that import equipment, pay foreign vendors or hold dollar balances depend on it.',
+      'The official central rate. Plans that import equipment, pay foreign vendors or hold dollar balances depend on it.',
   },
   {
     name: 'Headline inflation (year on year)',
     category: 'ECONOMY',
     unit: '%',
     frequency: 'MONTHLY',
-    source: 'National Bureau of Statistics',
-    sourceUrl: 'https://nigerianstat.gov.ng',
+    source: 'National Bureau of Statistics, as published by the Central Bank of Nigeria',
+    sourceUrl: 'https://www.cbn.gov.ng/rates/inflrates.html',
+    feed: 'CBN_HEADLINE_INFLATION',
     description:
-      'Consumer price index change over twelve months. Record it against the last day of the month it describes.',
+      'Consumer price index change over twelve months, recorded against the last day of the month it describes.',
   },
   {
     name: 'Food inflation (year on year)',
     category: 'ECONOMY',
     unit: '%',
     frequency: 'MONTHLY',
-    source: 'National Bureau of Statistics',
-    sourceUrl: 'https://nigerianstat.gov.ng',
+    source: 'National Bureau of Statistics, as published by the Central Bank of Nigeria',
+    sourceUrl: 'https://www.cbn.gov.ng/rates/inflrates.html',
+    feed: 'CBN_FOOD_INFLATION',
     description:
       'Food prices over twelve months: a guide to how much customers have left to spend.',
   },
@@ -91,39 +94,33 @@ export const STARTER_INDICATORS: CreateIndicatorInput[] = [
     unit: '%',
     frequency: 'WHEN_CHANGED',
     source: 'Central Bank of Nigeria',
-    sourceUrl: 'https://www.cbn.gov.ng',
+    sourceUrl: 'https://www.cbn.gov.ng/rates/mnymktind.html',
+    feed: 'CBN_POLICY_RATE',
     description:
-      'The policy rate set by the Monetary Policy Committee. Record it on the date of each decision.',
+      'The policy rate set by the Monetary Policy Committee. Fetched as the rate in force at each month end; record a decision on its own date if you need the exact day.',
   },
   {
-    name: 'Real GDP growth (year on year)',
+    name: 'Real GDP growth (annual)',
     category: 'ECONOMY',
     unit: '%',
-    frequency: 'QUARTERLY',
-    source: 'National Bureau of Statistics',
-    sourceUrl: 'https://nigerianstat.gov.ng',
+    frequency: 'YEARLY',
+    source: 'World Bank',
+    sourceUrl:
+      'https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG?locations=NG',
+    feed: 'WORLD_BANK_NGA_GDP_GROWTH',
     description:
-      'Growth of the economy after inflation. Record it against the last day of the quarter.',
+      'Growth of the economy after inflation over each calendar year, recorded against 31 December.',
   },
   {
-    name: 'Brent crude oil price',
+    name: 'Crude oil price (Bonny Light)',
     category: 'ECONOMY',
     unit: '$ per barrel',
     frequency: 'DAILY',
-    source: 'U.S. Energy Information Administration',
-    sourceUrl: 'https://www.eia.gov',
+    source: 'Central Bank of Nigeria',
+    sourceUrl: 'https://www.cbn.gov.ng/rates/DailyCrude.html',
+    feed: 'CBN_CRUDE_OIL',
     description:
-      'Oil earnings drive Nigeria’s foreign reserves, and so the naira and government spending.',
-  },
-  {
-    name: 'US federal funds rate (upper bound)',
-    category: 'ECONOMY',
-    unit: '%',
-    frequency: 'WHEN_CHANGED',
-    source: 'US Federal Reserve',
-    sourceUrl: 'https://www.federalreserve.gov',
-    description:
-      'Higher US rates draw investment away from markets like Nigeria. Record it on the date of each decision.',
+      'Nigeria’s benchmark crude. Oil earnings drive the foreign reserves, and so the naira and government spending.',
   },
 ];
 

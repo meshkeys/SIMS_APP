@@ -903,18 +903,20 @@ model Initiative {
   spentToDate    Decimal?  @db.Decimal(20, 2)
 
   // Health: calculated by the rules engine; an override needs a reason and expires.
-  calculatedHealth  Health    @default(UNKNOWN)
+  calculatedHealth     Health    @default(UNKNOWN)
   /// The rule results behind calculatedHealth ("Why this status?"),
   /// e.g. [{ rule: "PP_BEHIND", result: "AMBER", detail: "9 pp behind plan" }].
-  healthReasons     Json?
-  rulesetVersion    Int? /// ruleset that produced calculatedHealth
-  healthOverride    Health?
-  overrideReason    String?
-  overrideById      String?   @db.Uuid
-  overrideAt        DateTime?
-  overrideExpiresAt DateTime?
-  verifiedProgress  Decimal   @default(0) @db.Decimal(5, 2) /// weighted, 0–100
-  plannedProgress   Decimal   @default(0) @db.Decimal(5, 2)
+  healthReasons        Json?
+  rulesetVersion       Int? /// ruleset that produced calculatedHealth
+  healthOverride       Health?
+  overrideReason       String?
+  overrideById         String?   @db.Uuid
+  overrideAt           DateTime?
+  overrideExpiresAt    DateTime?
+  verifiedProgress     Decimal   @default(0) @db.Decimal(5, 2) /// weighted, 0–100
+  plannedProgress      Decimal   @default(0) @db.Decimal(5, 2)
+  /// Early warnings the owner and sponsor were last alerted about (slice 51e, ADR-060), by kind.
+  earlyWarningsAlerted String[]  @default([])
 
   // Impact lens: rolled up from linked KPIs and benefits (null = not yet measurable).
   impactScore   Decimal?   @db.Decimal(5, 2)
@@ -1652,6 +1654,11 @@ model Indicator {
   archivedAt       DateTime?
   /// The annual inflation rate benefits are shown after (slice 51c, ADR-058); one per organisation.
   usedForInflation Boolean   @default(false)
+  /// Official feed values are fetched from (slice 51d, ADR-059), e.g. CBN_USD_OFFICIAL; null when kept by hand only.
+  feed             String?
+  /// When the feed was last read, and why it failed if it did.
+  feedCheckedAt    DateTime?
+  feedProblem      String?
   createdById      String?   @db.Uuid
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt

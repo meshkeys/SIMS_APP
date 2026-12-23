@@ -5,6 +5,7 @@
  * Pure: the service loads a snapshot of the plan; this decides.
  */
 import {
+  type EarlyWarning,
   type Health,
   type InitiativeStatus,
   OVERSIGHT_CHECKS,
@@ -53,6 +54,8 @@ export interface OversightSnapshot {
     sponsor: SnapshotPerson | null;
     /** Forecast end, else baseline end. */
     end: string | null;
+    /** Signs of slipping, most serious first (slice 51e); empty when none or not worked out. */
+    warnings?: EarlyWarning[];
     milestones: {
       id: string;
       title: string;
@@ -258,6 +261,20 @@ export function findOversight(
         days,
       );
     }
+    const [warning, ...moreWarnings] = i.warnings ?? [];
+    if (warning)
+      add(
+        'INITIATIVE_SLIPPING',
+        initiativeItem(
+          moreWarnings.length > 0
+            ? `${warning.detail} · ${moreWarnings.length} more ${moreWarnings.length === 1 ? 'sign' : 'signs'}`
+            : warning.detail,
+          accountable,
+          warning.kind === 'HEADING_FOR_RED' ? warning.date : null,
+        ),
+        // Heading for Red first, then the most signs.
+        (warning.kind === 'HEADING_FOR_RED' ? 10 : 0) + moreWarnings.length,
+      );
     if (i.status === 'ACTIVE' && (i.health === 'RED' || i.health === 'AMBER'))
       add(
         i.health === 'RED' ? 'INITIATIVE_DELAYED' : 'INITIATIVE_AT_RISK',

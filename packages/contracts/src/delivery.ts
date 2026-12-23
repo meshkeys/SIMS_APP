@@ -23,6 +23,7 @@ import {
   TaskStatus,
   Trajectory,
 } from './enums.js';
+import { earlyWarningSchema } from './early-warning.js';
 import { latestResponseSchema } from './responses.js';
 import { healthCountsSchema } from './strategy.js';
 
@@ -308,6 +309,8 @@ export const initiativeDetailSchema = z.object({
       .nullable(),
     updateOverdue: z.object({ detail: z.string() }).nullable(),
   }),
+  /** Signs of slipping before health turns Red (slice 51e), most serious first. */
+  earlyWarnings: z.array(earlyWarningSchema),
   impact: z.object({
     score: z.number().nullable(),
     summary: z.string().nullable(),

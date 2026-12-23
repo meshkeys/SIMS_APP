@@ -17,6 +17,8 @@ import {
   indicatorListSchema,
   indicatorQuerySchema,
   indicatorStarterResultSchema,
+  indicatorFetchResultSchema,
+  indicatorFetchAllResultSchema,
   recordIndicatorValueSchema,
   updateIndicatorSchema,
 } from './indicators.js';
@@ -2019,10 +2021,32 @@ export const API_ROUTES = {
     tag: TAGS.indicators,
     summary: 'Add the usual indicators for Nigeria and the world, with no values',
     description:
-      'The naira exchange rate, inflation, food inflation, the policy rate, GDP growth, the oil price and the US policy rate. Ones already there by name are left alone.',
+      'The naira exchange rate, inflation, food inflation, the policy rate, the crude oil price and annual GDP growth, each with its official feed. Ones already there by name are left alone.',
     access: STRATEGY_EDITOR_ROLES,
     status: 200,
     response: indicatorStarterResultSchema,
+  }),
+  fetchAllIndicators: route({
+    method: 'post',
+    path: '/indicators/fetch',
+    tag: TAGS.indicators,
+    summary: 'Fetch new values for every watched indicator with a feed',
+    description:
+      'Reads each official feed (slice 51d) and records values not yet in SIMS. A figure already recorded by hand for the same date is kept. A feed that does not answer is named with its problem; the others still go ahead. SIMS also does this each day at the reminder hour.',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 200,
+    response: indicatorFetchAllResultSchema,
+  }),
+  fetchIndicator: route({
+    method: 'post',
+    path: '/indicators/{id}/fetch',
+    tag: TAGS.indicators,
+    summary: 'Fetch new values for one indicator from its feed',
+    description:
+      '`problem` says why when the feed could not be read; nothing changes then. `409 INDICATOR_HAS_NO_FEED` when it has none or is archived.',
+    access: STRATEGY_EDITOR_ROLES,
+    status: 200,
+    response: indicatorFetchResultSchema,
   }),
   getIndicator: route({
     method: 'get',

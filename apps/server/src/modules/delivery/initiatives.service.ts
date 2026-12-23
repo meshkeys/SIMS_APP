@@ -42,6 +42,7 @@ import {
 } from '../people/person.js';
 import { describeActivity } from './activity.js';
 import { HealthRecalculationService } from './health-recalculation.service.js';
+import { loadEarlyWarnings } from './early-warnings.js';
 import {
   type DependencyView,
   INITIATIVE_FIELDS,
@@ -143,7 +144,7 @@ export class InitiativesService {
 
     const now = this.clock.now();
     const milestoneIds = initiative.milestones.map((m) => m.id);
-    const [evidence, events, pillar, rules] = await Promise.all([
+    const [evidence, events, pillar, rules, warnings] = await Promise.all([
       db.document.groupBy({
         by: ['entityId'],
         where: {
@@ -162,6 +163,9 @@ export class InitiativesService {
         initiative.objectiveLinks.find((l) => l.isPrimary)?.element ?? null,
       ),
       this.db.transaction((tx) => this.recalculation.loadActiveRules(tx)),
+      this.db.transaction((tx) =>
+        loadEarlyWarnings(tx, [initiative.id], now),
+      ),
     ]);
     const actors = await db.membership.findMany({
       where: {
@@ -322,6 +326,7 @@ export class InitiativesService {
           : null,
         updateOverdue: overdue ? { detail: overdue.detail } : null,
       },
+      earlyWarnings: warnings.get(initiative.id) ?? [],
       impact: {
         score: toNumber(initiative.impactScore),
         summary: initiative.impactSummary,

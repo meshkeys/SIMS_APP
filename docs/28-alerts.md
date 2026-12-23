@@ -39,6 +39,7 @@ the item ("Project task: Book the hall"), where the item sits and when it happen
 | Removed | "removed it" |
 | Initiative status changed | "moved it to Active" |
 | Health overridden or override removed | "set its health to Red (reason)", "removed the health override" |
+| New early warning, from the daily run (chapter 7.4); to the owner and sponsor only, by SIMS | "Early warning: Falling further behind plan by about 10.1 pp a month: at this pace it turns Red around 21 Nov 2026 · 1 more sign" |
 
 When one save changes several things, the alert lists them all, separated by commas. A
 save that changes nothing raises nothing.

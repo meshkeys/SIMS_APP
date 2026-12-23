@@ -10,6 +10,8 @@ import {
   type SnapshotPerson,
 } from '../../domain/oversight/oversight.js';
 import { TenantPrismaService } from '../../infrastructure/database/index.js';
+import { alertEarlyWarning } from '../alerts/raise-alerts.js';
+import { loadEarlyWarnings } from '../delivery/early-warnings.js';
 import type { AuthContext } from '../auth/index.js';
 import { PlansService } from '../strategy/plans.service.js';
 
@@ -53,13 +55,64 @@ export class OversightService {
   }
 
   /**
+   * Early warning alerts (slice 51e), once a day: the owner and sponsor of
+   * each active initiative in the current plan hear of a warning the first
+   * time it appears. One that clears and comes back is told again. Returns
+   * how many initiatives had news.
+   */
+  async alertEarlyWarnings(): Promise<number> {
+    const now = this.clock.now();
+    const planId = await this.plans.currentPlanId();
+    return this.db.transaction(async (tx) => {
+      const rows = await tx.initiative.findMany({
+        where: { planId, status: 'ACTIVE' },
+        select: { id: true, earlyWarningsAlerted: true },
+      });
+      const warnings = await loadEarlyWarnings(
+        tx,
+        rows.map((r) => r.id),
+        now,
+      );
+      let told = 0;
+      for (const row of rows) {
+        const current = warnings.get(row.id) ?? [];
+        const fresh = current.filter(
+          (w) => !row.earlyWarningsAlerted.includes(w.kind),
+        );
+        if (fresh.length > 0) {
+          const more =
+            fresh.length > 1
+              ? ` · ${fresh.length - 1} more ${fresh.length === 2 ? 'sign' : 'signs'}`
+              : '';
+          await alertEarlyWarning(
+            tx,
+            row.id,
+            `Early warning: ${fresh[0]!.detail}${more}`,
+          );
+          told++;
+        }
+        const kinds = current.map((w) => w.kind);
+        if (
+          kinds.length !== row.earlyWarningsAlerted.length ||
+          kinds.some((k) => !row.earlyWarningsAlerted.includes(k))
+        )
+          await tx.initiative.update({
+            where: { id: row.id },
+            data: { earlyWarningsAlerted: kinds },
+          });
+      }
+      return told;
+    });
+  }
+
+  /**
    * The current plan as the checks read it. With a viewer, sensitive work
    * they may not see is marked invisible; without one (reminders), all of it
    * is visible and `access` lets the caller decide per recipient.
    */
   async snapshot(now: Date, viewer: AuthContext | null) {
     const planId = await this.plans.currentPlanId();
-    const { plan, elements, initiatives } = await this.db.transaction(
+    const { plan, elements, initiatives, warnings } = await this.db.transaction(
       async (tx) => ({
         plan: await tx.strategicPlan.findUniqueOrThrow({
           where: { id: planId },
@@ -132,6 +185,16 @@ export class OversightService {
           },
           orderBy: { code: 'asc' },
         }),
+        warnings: await loadEarlyWarnings(
+          tx,
+          (
+            await tx.initiative.findMany({
+              where: { planId, status: 'ACTIVE' },
+              select: { id: true },
+            })
+          ).map((i) => i.id),
+          now,
+        ),
       }),
     );
 
@@ -182,6 +245,7 @@ export class OversightService {
         owner: member(i.owner) ?? invitee(i.ownerInvitation),
         sponsor: member(i.sponsor),
         end: toIsoDate(i.forecastEnd ?? i.baselineEnd),
+        warnings: warnings.get(i.id) ?? [],
         milestones: i.milestones.map((m) => ({
           id: m.id,
           title: m.title,

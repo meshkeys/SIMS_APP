@@ -6,7 +6,9 @@ import {
 } from '@nestjs/common';
 import {
   type CreateIndicatorInput,
+  INDICATOR_FEED_DETAILS,
   type IndicatorDetail,
+  type IndicatorFeed,
   type IndicatorFrequency,
   type IndicatorList,
   type IndicatorQuery,
@@ -68,7 +70,30 @@ type Row = {
   description: string | null;
   archivedAt: Date | null;
   usedForInflation: boolean;
+  feed: string | null;
+  feedCheckedAt: Date | null;
+  feedProblem: string | null;
 };
+
+/**
+ * An automatic feed gives values in one unit; the indicator must use it
+ * (slice 51d). `changed` names the field the person changed.
+ */
+function assertFeedUnit(
+  feed: IndicatorFeed | null,
+  unit: string,
+  changed: 'feed' | 'unit',
+) {
+  if (!feed) return;
+  const wanted = INDICATOR_FEED_DETAILS[feed].unit;
+  if (unit.trim() === wanted) return;
+  throw invalidField(
+    changed,
+    changed === 'feed'
+      ? `This source gives values in ${wanted}. Change the unit to ${wanted} first`
+      : `The automatic source gives values in ${wanted}. Keep that unit, or stop fetching automatically first`,
+  );
+}
 
 export const canManageIndicators = (caller: AuthContext) =>
   caller.roles.some((role) =>
@@ -128,6 +153,7 @@ export class IndicatorsService {
   ): Promise<IndicatorDetail> {
     return this.db.transaction(async (tx) => {
       await this.assertNameFree(tx, input.name);
+      assertFeedUnit(input.feed, input.unit, 'feed');
       const id = uuidv7();
       try {
         await tx.indicator.create({
@@ -188,6 +214,11 @@ export class IndicatorsService {
       const before = await this.find(tx, id);
       if (input.name !== undefined) await this.assertNameFree(tx, input.name, id);
       const { archived, usedForInflation, ...fields } = input;
+      assertFeedUnit(
+        (fields.feed === undefined ? before.feed : fields.feed) as IndicatorFeed | null,
+        fields.unit ?? before.unit,
+        fields.feed === undefined ? 'unit' : 'feed',
+      );
       if (usedForInflation) {
         const unit = fields.unit ?? before.unit;
         if (unit.trim() !== '%')
@@ -215,6 +246,10 @@ export class IndicatorsService {
               ? {}
               : { archivedAt: archived ? (before.archivedAt ?? new Date()) : null }),
             ...(usedForInflation === undefined ? {} : { usedForInflation }),
+            // A new source starts with a clean record of its last read.
+            ...(fields.feed !== undefined && fields.feed !== before.feed
+              ? { feedCheckedAt: null, feedProblem: null }
+              : {}),
             // An archived indicator is no longer the inflation measure.
             ...(archived ? { usedForInflation: false } : {}),
           },
@@ -404,6 +439,9 @@ export class IndicatorsService {
       stale: row.archivedAt === null && isStale(frequency, latest?.date ?? null, today),
       valueCount,
       usedForInflation: row.usedForInflation,
+      feed: (row.feed as IndicatorFeed | null) ?? null,
+      feedCheckedAt: row.feedCheckedAt?.toISOString() ?? null,
+      feedProblem: row.feedProblem,
     };
   }
 

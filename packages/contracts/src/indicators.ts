@@ -45,6 +45,71 @@ export const INDICATOR_FREQUENCY_LABELS: Record<IndicatorFrequency, string> = {
   WHEN_CHANGED: 'When it changes',
 };
 
+/**
+ * Where an indicator's values can be fetched automatically (slice 51d,
+ * ADR-059): official feeds read by the server, never figures typed in.
+ */
+export const INDICATOR_FEEDS = [
+  'CBN_USD_OFFICIAL',
+  'CBN_HEADLINE_INFLATION',
+  'CBN_FOOD_INFLATION',
+  'CBN_POLICY_RATE',
+  'CBN_CRUDE_OIL',
+  'WORLD_BANK_NGA_GDP_GROWTH',
+] as const;
+export const indicatorFeedSchema = z.enum(INDICATOR_FEEDS);
+export type IndicatorFeed = z.infer<typeof indicatorFeedSchema>;
+
+export interface IndicatorFeedDetails {
+  /** What the feed gives, e.g. "US dollar central rate, daily". */
+  label: string;
+  /** Who publishes the figures. */
+  publisher: string;
+  /** The unit its values are in; an indicator must use the same. */
+  unit: string;
+  /** The page people can open to see the same figures. */
+  pageUrl: string;
+}
+
+export const INDICATOR_FEED_DETAILS: Record<IndicatorFeed, IndicatorFeedDetails> = {
+  CBN_USD_OFFICIAL: {
+    label: 'US dollar central rate, each business day',
+    publisher: 'Central Bank of Nigeria',
+    unit: '₦ per $',
+    pageUrl: 'https://www.cbn.gov.ng/rates/ExchRateByCurrency.html',
+  },
+  CBN_HEADLINE_INFLATION: {
+    label: 'Headline inflation, year on year, each month',
+    publisher: 'National Bureau of Statistics, as published by the Central Bank of Nigeria',
+    unit: '%',
+    pageUrl: 'https://www.cbn.gov.ng/rates/inflrates.html',
+  },
+  CBN_FOOD_INFLATION: {
+    label: 'Food inflation, year on year, each month',
+    publisher: 'National Bureau of Statistics, as published by the Central Bank of Nigeria',
+    unit: '%',
+    pageUrl: 'https://www.cbn.gov.ng/rates/inflrates.html',
+  },
+  CBN_POLICY_RATE: {
+    label: 'Monetary Policy Rate in force at each month end',
+    publisher: 'Central Bank of Nigeria',
+    unit: '%',
+    pageUrl: 'https://www.cbn.gov.ng/rates/mnymktind.html',
+  },
+  WORLD_BANK_NGA_GDP_GROWTH: {
+    label: 'Nigeria real GDP growth, each year',
+    publisher: 'World Bank',
+    unit: '%',
+    pageUrl: 'https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG?locations=NG',
+  },
+  CBN_CRUDE_OIL: {
+    label: 'Bonny Light crude price, each business day',
+    publisher: 'Central Bank of Nigeria',
+    unit: '$ per barrel',
+    pageUrl: 'https://www.cbn.gov.ng/rates/DailyCrude.html',
+  },
+};
+
 const name = z
   .string()
   .trim()
@@ -74,6 +139,8 @@ export const createIndicatorSchema = z.object({
     .nullable()
     .default(null),
   description: optionalText(1000).default(null),
+  /** Fetch values automatically from this feed (slice 51d); null to keep by hand only. */
+  feed: indicatorFeedSchema.nullable().default(null),
 });
 export type CreateIndicatorInput = z.output<typeof createIndicatorSchema>;
 
@@ -93,6 +160,8 @@ export const updateIndicatorSchema = z
      * ADR-058). Setting it moves the mark from any other indicator.
      */
     usedForInflation: z.boolean(),
+    /** The automatic feed (slice 51d); null stops fetching. */
+    feed: indicatorFeedSchema.nullable(),
   })
   .partial()
   .refine((input) => Object.keys(input).length > 0, 'Change at least one thing');
@@ -143,6 +212,12 @@ export const indicatorSummarySchema = z.object({
   valueCount: z.int().min(0),
   /** The organisation's inflation measure (slice 51c). */
   usedForInflation: z.boolean(),
+  /** Where values are fetched automatically (slice 51d); null when kept by hand only. */
+  feed: indicatorFeedSchema.nullable(),
+  /** When the feed was last read, successfully or not. */
+  feedCheckedAt: isoDateTime.nullable(),
+  /** Why the last read failed, in plain words; null when it worked. */
+  feedProblem: z.string().nullable(),
 });
 export type IndicatorSummary = z.infer<typeof indicatorSummarySchema>;
 
@@ -178,6 +253,31 @@ export const indicatorStarterResultSchema = z.object({
 });
 export type IndicatorStarterResult = z.infer<
   typeof indicatorStarterResultSchema
+>;
+
+// Fetching values from the feeds (slice 51d) ------------------------------
+
+export const indicatorFetchResultSchema = z.object({
+  /** Values new to SIMS, now recorded. */
+  added: z.int().min(0),
+  /** Values already recorded with the same figure. */
+  alreadyRecorded: z.int().min(0),
+  /** Dates where the figure recorded differs from the source's: left as recorded. */
+  keptYours: z.int().min(0),
+  /** The newest value after fetching. */
+  latest: point.nullable(),
+  /** Why nothing could be fetched, in plain words; null when it worked. */
+  problem: z.string().nullable(),
+});
+export type IndicatorFetchResult = z.infer<typeof indicatorFetchResultSchema>;
+
+export const indicatorFetchAllResultSchema = z.object({
+  items: z.array(
+    indicatorFetchResultSchema.extend({ id: z.uuid(), name: z.string() }),
+  ),
+});
+export type IndicatorFetchAllResult = z.infer<
+  typeof indicatorFetchAllResultSchema
 >;
 
 // Upload of values from one sheet ------------------------------------------

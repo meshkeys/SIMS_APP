@@ -122,6 +122,28 @@ its own. In the demo, CX-004, DIG-007 and REV-005 carry the overdue flag (the re
 instead of the calculated status until it expires; the calculated status and its reasons
 remain visible alongside it.
 
+### Early warning: slipping before it turns red (slice 51e)
+
+Health says where an initiative stands today. **Early warning** looks at which way it is
+going, so the owner can act while it is still Green or Amber. Code:
+`apps/server/src/domain/delivery/early-warning.ts`, a pure function like health, from the
+last 90 days of progress snapshots, the milestones and the tasks. It looks only at
+**active** initiatives that are **Green or Amber** (Red and Unknown already ask for
+action), and needs at least 28 days of history for the trends.
+
+| Sign | When | Example |
+|---|---|---|
+| **Heading for Red** | The gap behind plan has widened over the period and, at that pace, passes the ruleset's Amber limit within 60 days | "Falling further behind plan by about 10.1 pp a month: at this pace it turns Red around 21 Nov 2026" |
+| **Milestone slipping** | An open milestone is past its forecast (else baseline) date, forecast later than its baseline date, or due within 21 days and under half done; critical ones first | "Critical milestone “Vendor contract signed” is forecast 2 weeks late (due 7 Dec 2026)", "Milestone “Build” is 5 weeks overdue and not done (forecast 17 Nov 2026, due 3 Nov 2026)" |
+| **Stalled** | Verified progress has not risen for 28 days or more, while the plan has | "No verified progress since 2 Sep 2026, though 6 pp more was planned" |
+| **Finishing late** | Behind plan and, at the pace of the period, it ends 30 days or more after its baseline end (not shown when stalled) | "At the current pace it finishes around March 2027, 3 months after its end date of 31 Dec 2026" |
+| **Dates keep moving** | Open tasks whose due date has been moved twice or more | "2 open tasks have had their due date moved 2 or more times" |
+
+The signs are listed most serious first, in that order. The thresholds are fixed in code,
+not in the ruleset; only the Amber limit comes from the organisation's rules, so
+"turns Red" means Red by its own rules. Nothing is stored: the signs are worked out each
+time, except for which ones the owner and sponsor have already been told about (see 25.3).
+
 ## 7.5 Versioning the rules format
 
 `schemaVersion` identifies the shape of the JSON. When the shape changes, a new version is

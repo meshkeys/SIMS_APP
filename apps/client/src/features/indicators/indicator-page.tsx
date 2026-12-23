@@ -1,11 +1,12 @@
 import {
   INDICATOR_CATEGORY_LABELS,
+  INDICATOR_FEED_DETAILS,
   INDICATOR_FREQUENCY_LABELS,
   type IndicatorDetail,
 } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, RefreshCw } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useSession } from '@/auth/use-auth';
 import { Alert } from '@/components/ui/alert';
@@ -26,6 +27,7 @@ import {
   assumptionSentence,
   BENCHMARK_DISPLAY,
   describeIndicatorChange,
+  fetchResultSentence,
   formatIndicatorChange,
   formatIndicatorValue,
 } from './labels';
@@ -56,7 +58,22 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
   const archive = useApiMutation('updateIndicator', {
     onSuccess: () => queryClient.invalidateQueries(),
   });
+  const { organisation } = useSession();
+  const [fetched, setFetched] = useState<{
+    text: string;
+    failed: boolean;
+  } | null>(null);
+  const fetchNow = useApiMutation('fetchIndicator', {
+    onSuccess: async (result) => {
+      setFetched({
+        text: fetchResultSentence(result, indicator.unit),
+        failed: result.problem !== null,
+      });
+      await queryClient.invalidateQueries();
+    },
+  });
   const { latest, previous, change, unit, can } = indicator;
+  const feed = indicator.feed ? INDICATOR_FEED_DETAILS[indicator.feed] : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -81,6 +98,19 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
       )}
       {archive.isError && (
         <Alert tone="danger">{errorMessage(archive.error)}</Alert>
+      )}
+      {fetched && (
+        <Alert tone={fetched.failed ? 'warning' : 'success'}>
+          {fetched.text}
+        </Alert>
+      )}
+      {fetchNow.isError && (
+        <Alert tone="danger">{errorMessage(fetchNow.error)}</Alert>
+      )}
+      {!fetched && indicator.feedProblem && !indicator.archived && (
+        <Alert tone="warning" title="The last automatic fetch did not work">
+          {indicator.feedProblem}
+        </Alert>
       )}
       {indicator.usedForInflation && (
         <Alert tone="info" title="The inflation measure">
@@ -147,6 +177,33 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
                     indicator.source
                   )}
                 </dd>
+              </div>
+            )}
+            {feed && (
+              <div>
+                <dt className="text-xs text-ink-muted">Fetched automatically</dt>
+                <dd className="text-ink">{feed.label}</dd>
+                <dd className="text-xs text-ink-muted">
+                  {indicator.feedCheckedAt
+                    ? `Last checked ${formatInstantDate(indicator.feedCheckedAt, organisation.timezone)}`
+                    : 'Not checked yet'}
+                </dd>
+                {can.manage && !indicator.archived && (
+                  <dd className="mt-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={fetchNow.isPending}
+                      onClick={() => {
+                        setFetched(null);
+                        fetchNow.mutate({ params: { id: indicator.id } });
+                      }}
+                    >
+                      {!fetchNow.isPending && <RefreshCw aria-hidden="true" />}
+                      Fetch latest values
+                    </Button>
+                  </dd>
+                )}
               </div>
             )}
           </dl>
@@ -537,9 +594,14 @@ function Dependents({ indicator }: { indicator: IndicatorDetail }) {
   );
 }
 
+/** Values shown before "Show all": a daily feed brings hundreds. */
+const FIRST_VALUES = 30;
+
 function Values({ indicator }: { indicator: IndicatorDetail }) {
   const { organisation } = useSession();
   const queryClient = useQueryClient();
+  const [all, setAll] = useState(false);
+  const shown = all ? indicator.values : indicator.values.slice(0, FIRST_VALUES);
   const remove = useApiMutation('removeIndicatorValue', {
     onSuccess: () => queryClient.invalidateQueries(),
   });
@@ -552,7 +614,9 @@ function Values({ indicator }: { indicator: IndicatorDetail }) {
           title="No values yet"
           description={
             indicator.can.manage
-              ? 'Record the latest figure from the source above, or upload several at once.'
+              ? indicator.feed
+                ? 'Fetch the latest values from the source above, or record one by hand.'
+                : 'Record the latest figure from the source above, or upload several at once.'
               : 'The Strategy Office records them from the source.'
           }
         />
@@ -589,7 +653,7 @@ function Values({ indicator }: { indicator: IndicatorDetail }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {indicator.values.map((v) => (
+              {shown.map((v) => (
                 <tr key={v.id} className="align-top">
                   <td className="py-2 pr-4 text-ink">{formatDate(v.date)}</td>
                   <td className="tabular py-2 pr-4 text-right text-ink">
@@ -597,7 +661,7 @@ function Values({ indicator }: { indicator: IndicatorDetail }) {
                   </td>
                   <td className="py-2 pr-4 text-ink-muted">{v.note ?? '—'}</td>
                   <td className="py-2 pr-4 text-ink-muted">
-                    {v.recordedBy?.name ?? '—'}
+                    {v.recordedBy?.name ?? (v.note?.includes('fetched automatically') ? 'SIMS' : '—')}
                     <span className="block text-xs">
                       {formatInstantDate(v.recordedAt, organisation.timezone)}
                     </span>
@@ -622,6 +686,16 @@ function Values({ indicator }: { indicator: IndicatorDetail }) {
               ))}
             </tbody>
           </table>
+          {shown.length < indicator.values.length && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-3"
+              onClick={() => setAll(true)}
+            >
+              Show all {indicator.values.length} values
+            </Button>
+          )}
         </div>
       )}
     </Card>

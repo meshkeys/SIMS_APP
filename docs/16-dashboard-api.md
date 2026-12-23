@@ -81,13 +81,13 @@ status. The recalculation summary reports `elementsChanged`.
 | `GET /api/v1/oversight?pillarId=…` | same | Only what is under one pillar (`404 ELEMENT_NOT_FOUND` otherwise) |
 
 Heads of unit plan the work; the Strategy Office, MD/CEO and Board watch and follow up
-(ADR-042). The answer runs sixteen fixed checks, in three groups:
+(ADR-042). The answer runs seventeen fixed checks, in three groups:
 
 | Group | Checks |
 |---|---|
 | `MISSING` | Pillars with no objectives · objectives with no owner · objectives with no initiatives (linked to them or below) · initiatives with no owner · with no end date · with nothing planned (no milestones or tasks) · tasks with no owner · with no due date · work waiting for someone invited to join (expired invitations first) · initiatives to be reviewed |
 | `OVERDUE` | Open tasks past their due date · open milestones past their forecast (else baseline) date · initiatives not closed past their forecast (else baseline) end, except on hold |
-| `OFF_TRACK` | Initiatives in delivery that are delayed (red) · at risk (amber), by effective health · pillars and objectives red or amber |
+| `OFF_TRACK` | **Initiatives slipping**: still green or amber but with an early warning (chapter 7.4), those heading for red first, by when · initiatives in delivery that are delayed (red) · at risk (amber), by effective health · pillars and objectives red or amber |
 
 Initiative checks cover open initiatives only (not closed or cancelled). Each check returns
 its `total` and up to 50 `items`, worst first (longest overdue, expired invitations,
@@ -95,7 +95,9 @@ red before amber). An item says what it is (`PILLAR`, `OBJECTIVE`, `INITIATIVE`,
 `MILESTONE`, `TASK`), where it opens (`elementId` on the strategy map, else
 `initiativeId`), its code, title, its initiative for milestones and tasks, its pillar, a
 short `detail` ("12 days overdue", "Task · invitation expired", "Delayed") and the due date
-when overdue.
+when overdue. For a slipping initiative the detail is its most serious sign, with
+"· N more signs", and the due date is when it would turn red. An amber initiative that is
+slipping is listed under both checks; each check counts it.
 
 **Who should act** (`responsible`): a task's owner; otherwise, and for milestones, the
 initiative's owner (or owner-to-be), else its sponsor, else the owner of the objective it

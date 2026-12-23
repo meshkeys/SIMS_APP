@@ -6,7 +6,7 @@ import {
 } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ListPlus, Plus, Upload } from 'lucide-react';
+import { ListPlus, Plus, RefreshCw, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,7 @@ import { formatDate, plural } from '@/lib/format';
 import { IndicatorDialog } from './indicator-dialog';
 import {
   describeIndicatorChange,
+  fetchAllSummary,
   formatIndicatorChange,
   formatIndicatorValue,
 } from './labels';
@@ -42,8 +43,19 @@ export function IndicatorsPage() {
       setNotice(
         added === 0
           ? 'All the usual indicators are already here.'
-          : `Added ${plural(added, 'indicator')}. Record their values from the sources named on each.`,
+          : `Added ${plural(added, 'indicator')}. Press Fetch latest values to bring in their figures from the official sources.`,
       );
+      await queryClient.invalidateQueries();
+    },
+  });
+
+  const [fetched, setFetched] = useState<ReturnType<
+    typeof fetchAllSummary
+  > | null>(null);
+  const fetchAll = useApiMutation('fetchAllIndicators', {
+    onSuccess: async (result) => {
+      setNotice(null);
+      setFetched(fetchAllSummary(result));
       await queryClient.invalidateQueries();
     },
   });
@@ -61,6 +73,19 @@ export function IndicatorsPage() {
         actions={
           manage && (
             <div className="flex flex-wrap gap-2">
+              {items.some((i) => i.feed) && (
+                <Button
+                  variant="secondary"
+                  loading={fetchAll.isPending}
+                  onClick={() => {
+                    setFetched(null);
+                    fetchAll.mutate({});
+                  }}
+                >
+                  {!fetchAll.isPending && <RefreshCw aria-hidden="true" />}
+                  Fetch latest values
+                </Button>
+              )}
               <Button variant="secondary" asChild>
                 <Link to="/indicators/bulk">
                   <Upload aria-hidden="true" />
@@ -77,6 +102,25 @@ export function IndicatorsPage() {
       />
 
       {notice && <Alert tone="success">{notice}</Alert>}
+      {fetched && (
+        <Alert
+          tone={fetched.problems.length > 0 ? 'warning' : 'success'}
+          title={fetched.summary}
+        >
+          {fetched.problems.length > 0 && (
+            <ul className="list-disc pl-5">
+              {fetched.problems.map((p) => (
+                <li key={p.name}>
+                  {p.name}: {p.problem}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Alert>
+      )}
+      {fetchAll.isError && (
+        <Alert tone="danger">{errorMessage(fetchAll.error)}</Alert>
+      )}
       {starter.isError && (
         <Alert tone="danger">{errorMessage(starter.error)}</Alert>
       )}
@@ -187,6 +231,7 @@ function IndicatorRow({ indicator }: { indicator: IndicatorSummary }) {
           <span className="block text-xs text-ink-muted">
             {INDICATOR_FREQUENCY_LABELS[indicator.frequency]}
             {indicator.source && ` · ${indicator.source}`}
+            {indicator.feed && ' · Fetched automatically'}
           </span>
         </span>
         <span className="sm:text-right">

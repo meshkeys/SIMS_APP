@@ -250,6 +250,34 @@ export async function alertAssumption(
 }
 
 /**
+ * Early warning of slipping work (slice 51e): the owner and sponsor hear,
+ * with a link to the initiative.
+ */
+export async function alertEarlyWarning(
+  tx: TenantTransactionClient,
+  initiativeId: string,
+  change: string,
+): Promise<number> {
+  const initiative = await tx.initiative.findUnique({
+    where: { id: initiativeId },
+    select: { code: true, title: true, ownerId: true, sponsorId: true },
+  });
+  if (!initiative) return 0;
+  return write(
+    tx,
+    {
+      subject: 'INITIATIVE',
+      subjectId: initiativeId,
+      title: initiative.title,
+      context: initiative.code,
+      link: `/initiatives/${initiativeId}`,
+      people: [initiative.ownerId, initiative.sponsorId],
+    },
+    change,
+  );
+}
+
+/**
  * A project task changed: its holder, its part's lead and the project's
  * owner and sponsor hear.
  */

@@ -26,6 +26,8 @@ import {
   createIndicatorSchema,
   idSchema,
   type IndicatorDetail,
+  type IndicatorFetchAllResult,
+  type IndicatorFetchResult,
   type IndicatorImportPreview,
   type IndicatorImportResult,
   type IndicatorList,
@@ -46,6 +48,7 @@ import { attachment } from '../documents/documents.controller.js';
 import type { IncomingFile } from '../documents/documents.service.js';
 import { SingleFileUploadInterceptor } from '../documents/single-file-upload.interceptor.js';
 import { AssumptionsService } from './assumptions.service.js';
+import { IndicatorFeedsService } from './indicator-feeds.service.js';
 import { IndicatorImportService } from './indicator-import.service.js';
 import { IndicatorsService } from './indicators.service.js';
 
@@ -58,6 +61,7 @@ export class IndicatorsController {
     private readonly indicators: IndicatorsService,
     private readonly imports: IndicatorImportService,
     private readonly assumptions: AssumptionsService,
+    private readonly feeds: IndicatorFeedsService,
   ) {}
 
   @Get('indicators')
@@ -84,6 +88,20 @@ export class IndicatorsController {
   @HttpCode(HttpStatus.OK)
   starter(): Promise<IndicatorStarterResult> {
     return this.indicators.addStarterSet();
+  }
+
+  @Roles(...STRATEGY_EDITOR_ROLES)
+  @Post('indicators/fetch')
+  @HttpCode(HttpStatus.OK)
+  fetchAll(): Promise<IndicatorFetchAllResult> {
+    return this.feeds.fetchAll();
+  }
+
+  @Roles(...STRATEGY_EDITOR_ROLES)
+  @Post('indicators/:id/fetch')
+  @HttpCode(HttpStatus.OK)
+  fetchOne(@Param('id', id) indicatorId: string): Promise<IndicatorFetchResult> {
+    return this.feeds.fetchOne(indicatorId);
   }
 
   // The upload routes come before :id, which would otherwise match "import".

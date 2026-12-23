@@ -67,6 +67,10 @@ export const CHECK_TEXT: Record<
     title: 'Initiatives past their end date',
     hint: 'Not closed by their forecast (or baseline) end.',
   },
+  INITIATIVE_SLIPPING: {
+    title: 'Initiatives slipping',
+    hint: 'Early warning: still green or amber, but falling behind, stalled, or with a milestone slipping. Heading for red first.',
+  },
   INITIATIVE_DELAYED: {
     title: 'Initiatives delayed',
     hint: 'In delivery and red.',

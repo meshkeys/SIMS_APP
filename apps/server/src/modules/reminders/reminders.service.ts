@@ -49,6 +49,7 @@ import { AlertsService } from '../alerts/alerts.service.js';
 import type { AuthContext } from '../auth/index.js';
 import { OversightService } from '../dashboard/oversight.service.js';
 import { EscalationsService } from '../governance/escalations.service.js';
+import { IndicatorFeedsService } from '../indicators/indicator-feeds.service.js';
 import type { RequestedWork } from '../invitations/work-request-email.js';
 import { WorkRequestsService } from '../invitations/work-requests.service.js';
 import {
@@ -135,6 +136,7 @@ export class RemindersService implements OnModuleInit {
     private readonly escalations: EscalationsService,
     private readonly workRequests: WorkRequestsService,
     private readonly alerts: AlertsService,
+    private readonly feeds: IndicatorFeedsService,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -222,6 +224,26 @@ export class RemindersService implements OnModuleInit {
   /** The escalation sweep, due-soon emails and nudges to people invited. */
   async daily(localDate: string): Promise<ReminderRunResult> {
     let result = { sent: 0, skipped: 0 };
+    // Market indicators from their feeds first (slice 51d), so a broken
+    // assumption is raised today and its escalation swept with the rest.
+    try {
+      const fetched = await this.feeds.fetchAll();
+      const failed = fetched.items.filter((i) => i.problem).length;
+      if (failed > 0)
+        this.logger.warn(`${failed} indicator feeds could not be read today`);
+    } catch (error) {
+      this.logger.error(
+        `Fetching indicator values failed: ${(error as Error).message}`,
+      );
+    }
+    // Early warnings of slipping work (slice 51e): new ones to owners and sponsors.
+    try {
+      await this.oversight.alertEarlyWarnings();
+    } catch (error) {
+      this.logger.error(
+        `Early warning alerts failed: ${(error as Error).message}`,
+      );
+    }
     try {
       await this.escalations.sweep();
     } catch (error) {

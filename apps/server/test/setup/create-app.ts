@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import type { Response } from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
+import { FEED_DOWNLOAD } from '../../src/modules/indicators/indicator-feeds.service.js';
 import { ContractCheckInterceptor } from './contract-check.js';
 
 /** The real application, configured exactly as in production (plus contract checks). */
@@ -18,7 +19,15 @@ export async function createTestApp(
     imports: [AppModule],
     controllers: options.controllers ?? [],
   });
-  for (const { provide, useValue } of options.overrides ?? []) {
+  // Tests never reach the publishers' sites: a feed is offline unless a test answers for it.
+  const overrides = [...(options.overrides ?? [])];
+  if (!overrides.some((o) => o.provide === FEED_DOWNLOAD)) {
+    overrides.push({
+      provide: FEED_DOWNLOAD,
+      useValue: () => Promise.reject(new Error('No internet in tests')),
+    });
+  }
+  for (const { provide, useValue } of overrides) {
     builder = builder.overrideProvider(provide).useValue(useValue);
   }
   const moduleRef = await builder.compile();

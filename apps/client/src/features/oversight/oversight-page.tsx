@@ -289,6 +289,7 @@ function CheckCard({ check }: { check: OversightCheck }) {
               key={`${item.kind}-${item.id}`}
               item={item}
               group={check.group}
+              sentence={check.key === 'INITIATIVE_SLIPPING'}
             />
           ))}
         </ul>
@@ -325,9 +326,12 @@ function toneOf(group: OversightGroup, detail: string): Tone {
 function ItemRow({
   item,
   group,
+  sentence = false,
 }: {
   item: OversightItem;
   group: OversightGroup;
+  /** The detail is a sentence (an early warning): shown under the item, not as a badge. */
+  sentence?: boolean;
 }) {
   const label = (
     <>
@@ -373,10 +377,17 @@ function ItemRow({
         <span className="text-ink-muted">
           {item.responsible ? personName(item.responsible) : 'Strategy Office'}
         </span>
-        {item.detail && (
-          <Badge tone={toneOf(group, item.detail)}>{item.detail}</Badge>
+        {sentence ? (
+          <Badge tone="warning">Early warning</Badge>
+        ) : (
+          item.detail && (
+            <Badge tone={toneOf(group, item.detail)}>{item.detail}</Badge>
+          )
         )}
       </div>
+      {sentence && item.detail && (
+        <p className="basis-full text-sm text-ink">{item.detail}</p>
+      )}
     </li>
   );
 }

@@ -1,4 +1,8 @@
-import type { InitiativeDetail } from '@sims/contracts';
+import {
+  EARLY_WARNING_LABELS,
+  type InitiativeDetail,
+} from '@sims/contracts';
+import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -135,6 +139,35 @@ export function ImpactCard({ initiative }: { initiative: InitiativeDetail }) {
         </p>
       </CardBody>
     </Card>
+  );
+}
+
+/**
+ * Early warning (slice 51e): signs of slipping while health is still green
+ * or amber, most serious first. Nothing shows when there are none.
+ */
+export function EarlyWarnings({
+  initiative,
+}: {
+  initiative: InitiativeDetail;
+}) {
+  const warnings = initiative.earlyWarnings;
+  if (warnings.length === 0) return null;
+  return (
+    <Alert tone="warning" title="Early warning">
+      <p>
+        Still {initiative.health.effective === 'GREEN' ? 'green' : 'amber'},
+        but slipping. Act now, before it turns red:
+      </p>
+      <ul className="mt-2 flex flex-col gap-1">
+        {warnings.map((w) => (
+          <li key={w.kind}>
+            <span className="font-semibold">{EARLY_WARNING_LABELS[w.kind]}:</span>{' '}
+            {w.detail}.
+          </li>
+        ))}
+      </ul>
+    </Alert>
   );
 }
 

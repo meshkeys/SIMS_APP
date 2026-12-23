@@ -81,7 +81,7 @@ describe('Market indicators (e2e)', () => {
     expect((await call(HASSAN, 'post', '/indicators/starter-set')).status).toBe(403);
     const added = await call(AMARA, 'post', '/indicators/starter-set');
     expect(added.status).toBe(200);
-    expect(added.body.added).toBe(7);
+    expect(added.body.added).toBe(6);
     expect((await call(AMARA, 'post', '/indicators/starter-set')).body.added).toBe(0);
 
     const list = await call(AMARA, 'get', '/indicators');
