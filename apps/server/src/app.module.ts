@@ -31,6 +31,7 @@ import { ReportingModule } from './modules/reporting/reporting.module.js';
 import { RemindersModule } from './modules/reminders/reminders.module.js';
 import { AlertsModule } from './modules/alerts/alerts.module.js';
 import { IndicatorsModule } from './modules/indicators/indicators.module.js';
+import { RealignmentModule } from './modules/realignment/realignment.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
 import { MeetingsModule } from './modules/meetings/meetings.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
@@ -66,6 +67,7 @@ import { StrategyModule } from './modules/strategy/strategy.module.js';
     RemindersModule,
     AlertsModule,
     IndicatorsModule,
+    RealignmentModule,
     AdminModule,
     OnboardingModule,
     PeopleModule,

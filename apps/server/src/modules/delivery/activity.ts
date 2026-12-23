@@ -4,6 +4,11 @@
  * so new event types never break the screen.
  */
 
+import {
+  REALIGNMENT_DECISION_LABELS,
+  type RealignmentDecisionKind,
+} from '@sims/contracts';
+
 export interface AuditEventLike {
   action: string;
   entityType: string;
@@ -62,6 +67,16 @@ export function describeActivity(
       return 'Strategy Office requested a recovery plan';
     case 'EVIDENCE_UPLOADED':
       return `Evidence uploaded for ${milestone ?? 'a milestone'}`;
+    case 'REALIGNMENT_APPLIED': {
+      const decision = REALIGNMENT_DECISION_LABELS[
+        String(after?.decision) as RealignmentDecisionKind
+      ];
+      const priority =
+        before?.priority !== after?.priority
+          ? `, priority ${String(before?.priority)} → ${String(after?.priority)}`
+          : '';
+      return `${String(after?.review)}: ${decision ?? 'decided'}${priority}`;
+    }
     case 'MILESTONE_FORECAST_CHANGED':
       return `Forecast for ${milestone ?? 'a milestone'} moved ${shortDate(before?.forecastDate)} → ${shortDate(after?.forecastDate)}`;
     default:

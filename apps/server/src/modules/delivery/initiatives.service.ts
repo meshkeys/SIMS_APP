@@ -48,6 +48,7 @@ import {
   INITIATIVE_FIELDS,
   type InitiativeDetail,
   type OverrideInput,
+  type RealignmentDecisionKind,
 } from '@sims/contracts';
 
 const SEVERITY_ORDER: Record<Severity, number> = {
@@ -144,7 +145,8 @@ export class InitiativesService {
 
     const now = this.clock.now();
     const milestoneIds = initiative.milestones.map((m) => m.id);
-    const [evidence, events, pillar, rules, warnings] = await Promise.all([
+    const [evidence, events, pillar, rules, warnings, realignment] =
+      await Promise.all([
       db.document.groupBy({
         by: ['entityId'],
         where: {
@@ -166,6 +168,21 @@ export class InitiativesService {
       this.db.transaction((tx) =>
         loadEarlyWarnings(tx, [initiative.id], now),
       ),
+      // The latest closed quarterly review that decided on it (slice 51f).
+      db.realignmentDecision.findFirst({
+        where: {
+          initiativeId: initiative.id,
+          review: { status: 'CLOSED' },
+        },
+        orderBy: { review: { closedAt: 'desc' } },
+        select: {
+          priority: true,
+          decision: true,
+          reason: true,
+          decidedAt: true,
+          review: { select: { id: true, title: true } },
+        },
+      }),
     ]);
     const actors = await db.membership.findMany({
       where: {
@@ -327,6 +344,16 @@ export class InitiativesService {
         updateOverdue: overdue ? { detail: overdue.detail } : null,
       },
       earlyWarnings: warnings.get(initiative.id) ?? [],
+      realignment: realignment
+        ? {
+            reviewId: realignment.review.id,
+            reviewTitle: realignment.review.title,
+            priority: realignment.priority,
+            decision: realignment.decision as RealignmentDecisionKind,
+            reason: realignment.reason,
+            decidedAt: realignment.decidedAt.toISOString(),
+          }
+        : null,
       impact: {
         score: toNumber(initiative.impactScore),
         summary: initiative.impactSummary,

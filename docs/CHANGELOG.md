@@ -2,6 +2,24 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-23 — Quarterly realignment review (slice 51f)
+
+- New **Quarterly review** page (after Oversight) for the Strategy Office and MD/CEO;
+  administrators and the Board read it. A review covers every initiative running or on
+  hold in the current plan, needing attention first: red, broken assumptions or heading
+  for red, then other early warnings, then amber. It also lists objectives with nothing
+  in delivery.
+- Each initiative gets a **priority** (1 to 5) and a decision: **continue, speed up, pause
+  or stop**, with a reason unless it continues. **Continue the rest** records continue for
+  every initiative not yet decided. Nothing changes until the review closes.
+- **Closing** needs every decision. It sets priorities, puts paused work on hold, cancels
+  stopped work and resumes work on hold that continues. It keeps the signals as they were
+  and alerts everyone on each changed initiative. The initiative page shows the latest
+  decision.
+- One review is open at a time; an open one can be discarded.
+- Migration `…_realignment_reviews`, chapter 30 (ADR-061). Next: decision rights (slice
+  51g); the decisions join the Board pack in slice 51h.
+
 ## 2026-12-23 — Early warning of slipping work (slice 51e)
 
 - An active initiative that is still **green or amber** but slipping now says so, before

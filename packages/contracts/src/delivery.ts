@@ -24,6 +24,7 @@ import {
   Trajectory,
 } from './enums.js';
 import { earlyWarningSchema } from './early-warning.js';
+import { initiativeRealignmentSchema } from './realignment.js';
 import { latestResponseSchema } from './responses.js';
 import { healthCountsSchema } from './strategy.js';
 
@@ -311,6 +312,8 @@ export const initiativeDetailSchema = z.object({
   }),
   /** Signs of slipping before health turns Red (slice 51e), most serious first. */
   earlyWarnings: z.array(earlyWarningSchema),
+  /** The latest quarterly review's decision on it (slice 51f), if any. */
+  realignment: initiativeRealignmentSchema.nullable(),
   impact: z.object({
     score: z.number().nullable(),
     summary: z.string().nullable(),

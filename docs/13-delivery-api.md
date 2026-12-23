@@ -93,6 +93,7 @@ restricted initiatives the caller may not see are never in the file.
 | Plan & money | baseline start/end, forecast end, actual end, budget, spent and % spent, last verified update |
 | Execution | verified %, planned %, variance (pp) |
 | Health | effective and calculated status, the rules engine's reasons, the active override (status, reason, who, when, expiry), the overdue-update flag |
+| Quarterly review | `realignment`: the latest closed review's decision on it (review, priority, decision, reason, when), or `null` (chapter 30) |
 | Early warning | `earlyWarnings`: signs of slipping while still Green or Amber, most serious first, each with `kind` (`HEADING_FOR_RED`, `MILESTONE_SLIPPING`, `STALLED`, `FINISHING_LATE`, `DATES_KEEP_MOVING`), a `detail` sentence and a `date` (when it would turn Red, or the milestone's date); empty otherwise (chapter 7.4) |
 | Impact | score, summary, trajectory |
 | Milestones | weight, critical, status, planned window, forecast/actual, claimed and verified completion, **contribution** (pp it adds to completion), **overdue days**, evidence count |

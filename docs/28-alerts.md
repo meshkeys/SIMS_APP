@@ -39,6 +39,7 @@ the item ("Project task: Book the hall"), where the item sits and when it happen
 | Removed | "removed it" |
 | Initiative status changed | "moved it to Active" |
 | Health overridden or override removed | "set its health to Red (reason)", "removed the health override" |
+| Quarterly review closed (chapter 30), to everyone on the initiative, unless it simply continues | "Q4 2026 review decided to pause it (funding moved to DIG-004); priority 2 → 3" |
 | New early warning, from the daily run (chapter 7.4); to the owner and sponsor only, by SIMS | "Early warning: Falling further behind plan by about 10.1 pp a month: at this pace it turns Red around 21 Nov 2026 · 1 more sign" |
 
 When one save changes several things, the alert lists them all, separated by commas. A

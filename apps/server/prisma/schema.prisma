@@ -378,54 +378,56 @@ model Organisation {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  subscription       Subscription?
-  memberships        Membership[]
-  invitations        Invitation[]
-  departments        Department[]
-  plans              StrategicPlan[]
-  frameworkLevels    FrameworkLevel[]
-  strategyElements   StrategyElement[]
-  kpis               Kpi[]
-  kpiTargets         KpiTarget[]
-  kpiActuals         KpiActual[]
-  reportingPeriods   ReportingPeriod[]
-  initiatives        Initiative[]
-  initiativeLinks    InitiativeObjectiveLink[]
-  initiativeKpiLinks InitiativeKpiLink[]
-  milestones         Milestone[]
-  tasks              Task[]
-  dependencies       Dependency[]
-  progressSnapshots  ProgressSnapshot[]
-  risks              RiskIssue[]
-  escalations        Escalation[]
-  escalationChanges  EscalationLevelChange[]
-  decisions          Decision[]
-  statusUpdates      StatusUpdate[]
-  statusUpdateLines  StatusUpdateLine[]
-  comments           Comment[]
-  benefits           Benefit[]
-  benefitProfiles    BenefitProfile[]
-  benefitActuals     BenefitActual[]
-  approvals          Approval[]
-  rulesets           Ruleset[]
-  customFields       CustomFieldDefinition[]
-  documents          Document[]
-  snapshots          ReportSnapshot[]
-  reportPacks        ReportPack[]
-  notifications      Notification[]
-  alerts             Alert[]
-  indicators         Indicator[]
-  indicatorValues    IndicatorValue[]
-  assumptions        InitiativeAssumption[]
-  auditEvents        AuditEvent[]
-  projects           Project[]
-  projectWorkstreams ProjectWorkstream[]
-  projectTasks       ProjectTask[]
-  projectBudgetLines ProjectBudgetLine[]
-  projectResources   ProjectResource[]
-  meetings           Meeting[]
-  meetingAttendees   MeetingAttendee[]
-  meetingActions     MeetingAction[]
+  subscription         Subscription?
+  memberships          Membership[]
+  invitations          Invitation[]
+  departments          Department[]
+  plans                StrategicPlan[]
+  frameworkLevels      FrameworkLevel[]
+  strategyElements     StrategyElement[]
+  kpis                 Kpi[]
+  kpiTargets           KpiTarget[]
+  kpiActuals           KpiActual[]
+  reportingPeriods     ReportingPeriod[]
+  initiatives          Initiative[]
+  initiativeLinks      InitiativeObjectiveLink[]
+  initiativeKpiLinks   InitiativeKpiLink[]
+  milestones           Milestone[]
+  tasks                Task[]
+  dependencies         Dependency[]
+  progressSnapshots    ProgressSnapshot[]
+  risks                RiskIssue[]
+  escalations          Escalation[]
+  escalationChanges    EscalationLevelChange[]
+  decisions            Decision[]
+  statusUpdates        StatusUpdate[]
+  statusUpdateLines    StatusUpdateLine[]
+  comments             Comment[]
+  benefits             Benefit[]
+  benefitProfiles      BenefitProfile[]
+  benefitActuals       BenefitActual[]
+  approvals            Approval[]
+  rulesets             Ruleset[]
+  customFields         CustomFieldDefinition[]
+  documents            Document[]
+  snapshots            ReportSnapshot[]
+  reportPacks          ReportPack[]
+  notifications        Notification[]
+  alerts               Alert[]
+  indicators           Indicator[]
+  indicatorValues      IndicatorValue[]
+  assumptions          InitiativeAssumption[]
+  realignmentReviews   RealignmentReview[]
+  realignmentDecisions RealignmentDecision[]
+  auditEvents          AuditEvent[]
+  projects             Project[]
+  projectWorkstreams   ProjectWorkstream[]
+  projectTasks         ProjectTask[]
+  projectBudgetLines   ProjectBudgetLine[]
+  projectResources     ProjectResource[]
+  meetings             Meeting[]
+  meetingAttendees     MeetingAttendee[]
+  meetingActions       MeetingAction[]
 }
 
 /// Billing for the SaaS tier. One active subscription per organisation.
@@ -545,6 +547,9 @@ model Membership {
   indicatorsAdded         Indicator[]             @relation("IndicatorCreatedBy")
   indicatorValuesRecorded IndicatorValue[]        @relation("IndicatorValueRecordedBy")
   assumptionsAdded        InitiativeAssumption[]  @relation("AssumptionCreatedBy")
+  realignmentsOpened      RealignmentReview[]     @relation("RealignmentOpenedBy")
+  realignmentsClosed      RealignmentReview[]     @relation("RealignmentClosedBy")
+  realignmentDecisions    RealignmentDecision[]   @relation("RealignmentDecidedBy")
   ownedProjects           Project[]               @relation("ProjectOwner")
   sponsoredProjects       Project[]               @relation("ProjectSponsor")
   ledWorkstreams          ProjectWorkstream[]     @relation("WorkstreamLead")
@@ -688,12 +693,13 @@ model StrategicPlan {
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
-  organisation Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
-  approvedBy   Membership?       @relation("PlanApprover", fields: [approvedById], references: [id], onDelete: SetNull)
-  levels       FrameworkLevel[]
-  elements     StrategyElement[]
-  initiatives  Initiative[]
-  periods      ReportingPeriod[]
+  organisation       Organisation        @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  approvedBy         Membership?         @relation("PlanApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  levels             FrameworkLevel[]
+  elements           StrategyElement[]
+  realignmentReviews RealignmentReview[]
+  initiatives        Initiative[]
+  periods            ReportingPeriod[]
 
   @@unique([id, organisationId])
   @@index([organisationId, status])
@@ -964,6 +970,7 @@ model Initiative {
   progressSnapshots ProgressSnapshot[]
   benefits          Benefit[]
   decisions         Decision[]
+  realignments      RealignmentDecision[]
 
   @@unique([organisationId, code])
   @@unique([id, organisationId])
@@ -1712,6 +1719,68 @@ model InitiativeAssumption {
 
   @@index([organisationId, indicatorId])
   @@index([initiativeId])
+}
+
+/// A quarterly realignment review (slice 51f, ADR-061): the initiatives in
+/// delivery looked at together, each given a priority and a decision. One is
+/// open at a time per organisation (a partial unique index); closing carries
+/// the decisions out.
+model RealignmentReview {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organisationId String    @db.Uuid
+  planId         String    @db.Uuid
+  title          String /// e.g. "Q1 2027 review"
+  /// OPEN or CLOSED
+  status         String    @default("OPEN")
+  openedById     String?   @db.Uuid
+  openedAt       DateTime  @default(now())
+  closedById     String?   @db.Uuid
+  closedAt       DateTime?
+  /// What it concluded, in the words of whoever closed it.
+  summary        String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organisation Organisation          @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  plan         StrategicPlan         @relation(fields: [planId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  openedBy     Membership?           @relation("RealignmentOpenedBy", fields: [openedById], references: [id], onDelete: SetNull)
+  closedBy     Membership?           @relation("RealignmentClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  decisions    RealignmentDecision[]
+
+  @@unique([id, organisationId])
+  @@unique([organisationId], map: "RealignmentReview_one_open", where: raw("status = 'OPEN'"))
+  @@index([organisationId, openedAt])
+}
+
+/// One initiative's priority and decision in a review. While the review is
+/// open it can change; on closing the signals and statuses are kept as they were.
+model RealignmentDecision {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  organisationId String            @db.Uuid
+  reviewId       String            @db.Uuid
+  initiativeId   String            @db.Uuid
+  priority       Int
+  /// CONTINUE, SPEED_UP, PAUSE or STOP
+  decision       String
+  reason         String?
+  decidedById    String?           @db.Uuid
+  decidedAt      DateTime          @default(now())
+  /// Kept when the review closes.
+  priorityBefore Int?
+  statusBefore   InitiativeStatus?
+  statusAfter    InitiativeStatus?
+  /// The signals as at closing (health, progress, early warnings, broken assumptions).
+  signals        Json?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  organisation Organisation      @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  review       RealignmentReview @relation(fields: [reviewId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  initiative   Initiative        @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+  decidedBy    Membership?       @relation("RealignmentDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([reviewId, initiativeId])
+  @@index([organisationId, initiativeId])
 }
 
 /// One value of an indicator, for the date it describes (the end of the

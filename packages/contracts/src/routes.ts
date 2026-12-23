@@ -22,6 +22,15 @@ import {
   recordIndicatorValueSchema,
   updateIndicatorSchema,
 } from './indicators.js';
+import {
+  closeRealignmentReviewSchema,
+  decideRealignmentSchema,
+  openRealignmentReviewSchema,
+  REALIGNMENT_DECIDER_ROLES,
+  REALIGNMENT_READER_ROLES,
+  realignmentReviewListSchema,
+  realignmentReviewSchema,
+} from './realignment.js';
 import { z } from 'zod';
 import {
   emailVerificationResultSchema,
@@ -305,6 +314,7 @@ const TAGS = {
   meetings: 'Meetings',
   alerts: 'Alerts',
   indicators: 'Market indicators',
+  realignment: 'Quarterly review',
 } as const;
 
 /**
@@ -2187,6 +2197,85 @@ export const API_ROUTES = {
     body: emailPreferencesSchema,
     status: 200,
     response: emailPreferencesSchema,
+  }),
+  listRealignmentReviews: route({
+    method: 'get',
+    path: '/realignment-reviews',
+    tag: TAGS.realignment,
+    summary: 'Quarterly realignment reviews, newest first',
+    description:
+      'With the name a new review would get and whether the caller may open one (slice 51f, ADR-061).',
+    access: REALIGNMENT_READER_ROLES,
+    status: 200,
+    response: realignmentReviewListSchema,
+  }),
+  openRealignmentReview: route({
+    method: 'post',
+    path: '/realignment-reviews',
+    tag: TAGS.realignment,
+    summary: 'Open a quarterly review of the initiatives in delivery',
+    description:
+      'For the current plan. One review is open at a time: `409 REVIEW_ALREADY_OPEN` otherwise.',
+    access: REALIGNMENT_DECIDER_ROLES,
+    body: openRealignmentReviewSchema,
+    status: 201,
+    response: realignmentReviewSchema,
+  }),
+  getRealignmentReview: route({
+    method: 'get',
+    path: '/realignment-reviews/{id}',
+    tag: TAGS.realignment,
+    summary: 'A review: each initiative with its signals and decision, and objectives with nothing in delivery',
+    description:
+      'While open the signals are live; once closed they are as they were when it closed. Sensitive initiatives the caller may not see are left out.',
+    access: REALIGNMENT_READER_ROLES,
+    status: 200,
+    response: realignmentReviewSchema,
+  }),
+  decideRealignment: route({
+    method: 'put',
+    path: '/realignment-reviews/{id}/initiatives/{initiativeId}',
+    tag: TAGS.realignment,
+    summary: 'Record the priority and decision for one initiative',
+    description:
+      'Nothing changes on the initiative until the review closes. A reason is needed unless it continues. `409 REVIEW_CLOSED` once closed; `404` when the initiative is not in delivery in the plan.',
+    access: REALIGNMENT_DECIDER_ROLES,
+    body: decideRealignmentSchema,
+    status: 200,
+    response: realignmentReviewSchema,
+  }),
+  continueRestOfRealignment: route({
+    method: 'post',
+    path: '/realignment-reviews/{id}/continue-rest',
+    tag: TAGS.realignment,
+    summary: 'Record continue, at their current priority, for every initiative not yet decided',
+    description:
+      'Decisions already recorded are kept, and these can be changed until the review closes. `409 REVIEW_CLOSED` once closed.',
+    access: REALIGNMENT_DECIDER_ROLES,
+    status: 200,
+    response: realignmentReviewSchema,
+  }),
+  closeRealignmentReview: route({
+    method: 'post',
+    path: '/realignment-reviews/{id}/close',
+    tag: TAGS.realignment,
+    summary: 'Close the review and carry out its decisions',
+    description:
+      'Every initiative in delivery needs a decision (`409 DECISIONS_MISSING`). Priorities are set; pause puts it on hold, stop cancels it, continue or speed up resumes one on hold. Each change is audited and its owner and sponsor are alerted.',
+    access: REALIGNMENT_DECIDER_ROLES,
+    body: closeRealignmentReviewSchema,
+    status: 200,
+    response: realignmentReviewSchema,
+  }),
+  removeRealignmentReview: route({
+    method: 'delete',
+    path: '/realignment-reviews/{id}',
+    tag: TAGS.realignment,
+    summary: 'Discard an open review and its decisions',
+    description: 'Closed reviews are kept: `409 REVIEW_CLOSED`.',
+    access: REALIGNMENT_DECIDER_ROLES,
+    status: 204,
+    response: null,
   }),
   getOversight: route({
     method: 'get',

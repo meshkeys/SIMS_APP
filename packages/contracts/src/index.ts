@@ -19,6 +19,7 @@ export * from './responses.js';
 export * from './alerts.js';
 export * from './indicators.js';
 export * from './early-warning.js';
+export * from './realignment.js';
 export * from './delivery.js';
 export * from './reporting.js';
 export * from './governance.js';

@@ -185,6 +185,26 @@ describe('Initiative detail', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('shows the latest quarterly review decision', async () => {
+    renderInitiative({
+      detail: {
+        ...DIG_004,
+        realignment: {
+          reviewId: '0192a1b2-c3d4-7e5f-8a9b-000000000999',
+          reviewTitle: 'Q4 2026 review',
+          priority: 1,
+          decision: 'SPEED_UP',
+          reason: 'Critical for the payment switch',
+          decidedAt: '2026-12-22T10:00:00.000Z',
+        },
+      },
+    });
+    expect(
+      await screen.findByText('Q4 2026 review: speed up, priority 1'),
+    ).toBeVisible();
+    expect(screen.getByText('Critical for the payment switch')).toBeVisible();
+  });
+
   it('puts an initiative on hold, asking why', async () => {
     const { user, sent } = renderInitiative();
     await user.click(

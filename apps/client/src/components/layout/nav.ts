@@ -1,5 +1,6 @@
 import {
   OVERSIGHT_ROLES,
+  REALIGNMENT_READER_ROLES,
   REPORT_READER_ROLES,
   type Role,
 } from '@sims/contracts';
@@ -18,6 +19,11 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
     items: [
       { to: '/', label: 'Dashboard' },
       { to: '/oversight', label: 'Oversight', roles: OVERSIGHT_ROLES },
+      {
+        to: '/realignment',
+        label: 'Quarterly review',
+        roles: REALIGNMENT_READER_ROLES,
+      },
       { to: '/strategy', label: 'Strategy map' },
       { to: '/plan', label: 'Plan' },
       { to: '/initiatives', label: 'Initiatives' },

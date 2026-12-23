@@ -91,8 +91,9 @@ with its tests and documentation.
 | 51c | Realised benefits after inflation, in the plan's starting prices; KPIs compared with the sector and competitors | Done |
 | 51d | Market indicators fetched automatically from official feeds (Central Bank of Nigeria, World Bank), each day and on request; exact source links on the starter set | Done |
 | 51e | Early warning of slipping work, before health turns red: on the initiative, in Oversight and as an alert to the owner and sponsor | Done |
-| 51f | Quarterly realignment review: priorities and continue, speed up, pause or stop | Next |
-| 51g | Decision rights: who approves what, by amount and size of change | Planned |
+| 51f | Quarterly realignment review: every initiative in delivery with its signals, a priority and continue, speed up, pause or stop; closing carries the decisions out and tells owners and sponsors | Done |
+| 51g | Decision rights: who approves what, by amount and size of change | Next |
+| 51h | Quarterly review decisions in the Board pack | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

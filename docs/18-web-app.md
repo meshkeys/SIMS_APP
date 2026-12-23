@@ -245,6 +245,26 @@ the row says "moved from 10 Dec 2026" (", 2 moves" after more), and Oversight's 
 list says "date moved once" / "date moved 2 times". People holding the work change only
 its status.
 
+### Quarterly review (`/realignment`)
+
+For the Strategy Office, administrators, the MD/CEO and the Board, after Oversight in the
+sidebar (chapter 30). The open review shows first; **Review** picks a past one (kept in the
+URL, `?review=`). The Strategy Office and MD/CEO see **Start the Q1 2027 review** when none
+is open.
+
+- **The review card:** who started or closed it and when, "12 of 27 decided · 2 pause", the
+  closing summary; **Discard** and **Close the review** while open, and **Continue the
+  rest (N)** while some are undecided.
+- **Objectives with nothing in delivery:** each linked to the strategy map.
+- **Initiatives in delivery:** those needing attention first. Each row has the code and
+  title (linked), health and on-hold badges, pillar, owner and priority, done against
+  planned, broken assumptions in red and early warnings. On the right: the decision badge,
+  priority ("(was 2)" when changed) and reason, and once closed "Moved to On hold".
+  **Decide** / **Change** opens a dialog: four decision cards saying what each does for
+  this initiative, a priority from 1 to 5 and the reason (required unless it continues).
+- **Close the review** says what will happen ("1 stopped, 1 resumed, 1 new priority"),
+  takes an optional summary, and is disabled while any initiative is undecided.
+
 ### Oversight (`/oversight`)
 
 For the Strategy Office, administrators, the MD/CEO and the Board, in the sidebar after the
@@ -430,7 +450,8 @@ From `GET /initiatives/:id` (chapter 13.3). The open tab is in the URL (`?tab=ri
   delivery**).
 - **Facts:** owner, sponsor, benefits owner (job titles; names on hover), baseline dates,
   budget ("₦500m · 58% spent"), last verified update; a later forecast end is flagged.
-- **Notices:** update overdue; **not started yet** (what is needed before its owner or
+- **Notices:** the latest quarterly review's decision when more than a plain continue
+  ("Q4 2026 review: speed up, priority 1", with the reason); update overdue; **not started yet** (what is needed before its owner or
   sponsor starts delivery — no approval is needed); on hold, closed or cancelled.
 - **Overview:** an **Early warning** box first when the initiative is still green or amber
   but slipping ("Still amber, but slipping. Act now, before it turns red:") with each sign

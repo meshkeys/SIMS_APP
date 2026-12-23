@@ -1325,3 +1325,36 @@ months old. Leaders asked to see slipping work while there is still time to act.
   pace and date so people can judge it.
 - An amber initiative that is slipping appears under two Oversight checks; the weekly
   email merges them into one line.
+
+## ADR-061 — A quarterly review that decides, then carries its decisions out
+
+**Context.** Initiatives link to objectives, and health, early warnings and broken
+assumptions show which are in trouble, but nothing made leaders look at the portfolio as
+a whole and decide. Priorities set at the start of the plan stayed as they were; paused
+or doomed work drifted on.
+
+**Decision.**
+
+- **A review each quarter, of everything in delivery** (active and on hold) in the current
+  plan, run by the Strategy Office or the MD/CEO; the Board and administrators read it.
+  One is open at a time, enforced by a partial unique index.
+- **Every initiative gets a priority and one of four decisions**: continue, speed up,
+  pause or stop. A reason is needed for any but continue, because the owner and sponsor
+  are told.
+- **Decide first, then act on closing.** Decisions can change while the review is open and
+  touch nothing; closing applies them together in one transaction. That keeps a meeting's
+  discussion from moving initiatives half-way, and makes discarding a review harmless.
+- **Through the lifecycle, not around it.** Pause is On hold, stop is Cancelled, and
+  continue or speed up resumes work on hold. Each change is audited on the initiative and
+  alerted. Rollups are recalculated.
+- **Kept as decided.** Each decision stores the signals, status and priority at closing,
+  so a closed review reads the same a year later whatever happened since.
+- **Attention order from signals already computed**: health, broken assumptions and early
+  warnings (ADR-057, ADR-060). No new scoring.
+
+**Consequences.**
+
+- Closing a large portfolio is one longer transaction (timeout raised to 60 seconds).
+- Speed up records intent only; how to go faster is for the owner and sponsor to plan.
+- The Board pack does not show the decisions yet: that needs a new snapshot version (slice
+  51h).

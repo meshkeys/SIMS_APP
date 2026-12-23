@@ -1,4 +1,8 @@
-import type { InitiativeDetail, InitiativeStatus } from '@sims/contracts';
+import {
+  type InitiativeDetail,
+  type InitiativeStatus,
+  REALIGNMENT_DECISION_LABELS,
+} from '@sims/contracts';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { useEffect, useState } from 'react';
@@ -307,6 +311,14 @@ function Notices({ initiative }: { initiative: InitiativeDetail }) {
       tone: 'info',
       title: 'Not started yet',
       text: 'Plan its milestones and tasks now. When it has an owner, a sponsor, baseline dates and a weighted milestone, its owner or sponsor starts delivery. No approval is needed.',
+    });
+  }
+  const review = initiative.realignment;
+  if (review && (review.decision !== 'CONTINUE' || review.reason)) {
+    notices.push({
+      tone: review.decision === 'STOP' || review.decision === 'PAUSE' ? 'warning' : 'info',
+      title: `${review.reviewTitle}: ${REALIGNMENT_DECISION_LABELS[review.decision].toLowerCase()}, priority ${review.priority}`,
+      text: review.reason ?? undefined,
     });
   }
   if (initiative.status === 'ON_HOLD') {

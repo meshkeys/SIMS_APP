@@ -102,6 +102,7 @@ export const DIG_004: InitiativeDetail = {
     updateOverdue: null,
   },
   earlyWarnings: [],
+  realignment: null,
   impact: {
     score: 10,
     summary: 'Pilot only. Benefits expected from Q1 2027',

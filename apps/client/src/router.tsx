@@ -277,6 +277,19 @@ const oversightRoute = createRoute({
   ),
 });
 
+/** The quarterly realignment review (slice 51f); the review shown is in the URL. */
+const realignmentRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/realignment',
+  validateSearch: z.object({
+    review: z.uuid().optional().catch(undefined),
+  }),
+  component: lazyRouteComponent(
+    () => import('@/features/realignment/realignment-page'),
+    'RealignmentPage',
+  ),
+});
+
 /** Bulk set-up from a spreadsheet, for the Strategy Office (ADR-041). */
 const bulkSetupRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -490,6 +503,7 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     dashboardRoute,
     oversightRoute,
+    realignmentRoute,
     strategyRoute,
     planRoute,
     bulkSetupRoute,

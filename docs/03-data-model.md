@@ -11,7 +11,7 @@ explains its structure and conventions.
 | Strategy framework | StrategicPlan, FrameworkLevel, StrategyElement, CustomFieldDefinition | No "Pillar" table: levels and elements are data |
 | Measurement (impact) | Kpi, KpiTarget, KpiActual | Interim targets are typed rows, not JSON |
 | Delivery (execution) | Initiative, InitiativeObjectiveLink, InitiativeKpiLink, Milestone, Task, Dependency, ProgressSnapshot | An initiative can contribute to several objectives with weights |
-| Risk & governance | RiskIssue, Escalation, EscalationLevelChange, Decision, Approval, Ruleset | Escalations come from risks, missed updates, missing KPI actuals, dependencies, resource conflicts |
+| Risk & governance | RiskIssue, Escalation, EscalationLevelChange, Decision, Approval, Ruleset, RealignmentReview, RealignmentDecision | Escalations come from risks, missed updates, missing KPI actuals, dependencies, resource conflicts |
 | Reporting cycle | ReportingPeriod, StatusUpdate, StatusUpdateLine, Comment, ReportSnapshot, ReportPack | Per-milestone claimed vs verified figures; challenge threads |
 | Benefits | Benefit, BenefitProfile, BenefitActual | Expected/forecast per period and realised actuals |
 | Platform | Document, Notification, AuditEvent | Audit is append-only |
@@ -64,7 +64,7 @@ About 40 CHECK constraints protect the data even from bugs, for example: progres
 weights between 0 and 100; end dates not before start dates; escalation level 1–10; risk
 likelihood and impact 1–5; a dependency cannot point at itself; an override must be
 complete; lower-case emails; valid workspace slugs. A partial unique index ensures only
-**one ACTIVE ruleset per organisation**.
+**one ACTIVE ruleset per organisation**, another one open quarterly review.
 
 ## 3.6 Migrations (to date)
 
@@ -88,6 +88,7 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_alerts` | `Alert` with row-level security (one row per person per change); `Membership.alertEmails` (`IMMEDIATE`, `DAILY` or `OFF`, checked); `sims_alert_organisations(since)` for the email timer (ADR-054) |
 | `…_indicators` | `Indicator` (name unique per organisation; category and frequency checked) and `IndicatorValue` (one per indicator per date, `Decimal(20,6)`), both with row-level security (ADR-056) |
 | `…_assumptions` | `InitiativeAssumption` (initiative, indicator, direction `AT_MOST`/`AT_LEAST`, threshold, severity, benefit at risk, why it matters, state `HOLDS`/`BROKEN`/`NO_DATA` with the breaking value and the escalation it opened), row-level security; `EscalationSource` gains `BROKEN_ASSUMPTION` (ADR-057) |
+| `…_realignment_reviews` | `RealignmentReview` (one open per organisation, a partial unique index) and `RealignmentDecision` (one per review and initiative: priority 1–5, `CONTINUE`/`SPEED_UP`/`PAUSE`/`STOP`, reason; at closing the priority and status before, the status after and the signals), row-level security (ADR-061) |
 | `…_early_warnings` | `Initiative.earlyWarningsAlerted`: the early-warning signs its owner and sponsor have been told about, so each new sign is told once (ADR-060) |
 | `…_indicator_feeds_cbn_crude` | The feed check keeps six feeds (Central Bank of Nigeria and World Bank); Brent from FRED becomes the bank's crude price while it has no values; quarterly GDP growth and the US federal funds rate leave the usual set (deleted without values, archived with them) (ADR-059) |
 | `…_indicator_feeds` | `Indicator.feed` (one of the official feeds, checked), `feedCheckedAt` and `feedProblem`; the starter indicators already added get their feed and exact link, and organisations with the set get *Real GDP growth (annual)* (ADR-059) |

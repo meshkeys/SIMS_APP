@@ -79,6 +79,10 @@ import {
   indicatorFetchAllResultSchema,
 } from './indicators.js';
 import {
+  realignmentReviewListSchema,
+  realignmentReviewSchema,
+} from './realignment.js';
+import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
   kpiDetailSchema,
@@ -224,6 +228,8 @@ const named: [string, z.ZodType][] = [
   ['IndicatorStarterResult', indicatorStarterResultSchema],
   ['IndicatorFetchResult', indicatorFetchResultSchema],
   ['IndicatorFetchAllResult', indicatorFetchAllResultSchema],
+  ['RealignmentReviewList', realignmentReviewListSchema],
+  ['RealignmentReview', realignmentReviewSchema],
   ['IndicatorImportPreview', indicatorImportPreviewSchema],
   ['IndicatorImportResult', indicatorImportResultSchema],
   ['AlertCount', alertCountSchema],
