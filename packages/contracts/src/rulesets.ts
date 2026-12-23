@@ -229,6 +229,94 @@ const impactSchema = z
   });
 
 // ---------------------------------------------------------------------------
+// Decision rights — who approves a change to an initiative in delivery
+// ---------------------------------------------------------------------------
+
+/** Who approves, lowest first: the sponsor, then the MD/CEO, then the Board. */
+export const DECISION_LEVELS = ['SPONSOR', 'CEO', 'BOARD'] as const;
+export type DecisionLevel = (typeof DECISION_LEVELS)[number];
+export const DECISION_LEVEL_LABELS: Record<DecisionLevel, string> = {
+  SPONSOR: 'Executive sponsor',
+  CEO: 'MD/CEO',
+  BOARD: 'Board',
+};
+/** The same, mid-sentence: "goes to the executive sponsor". */
+export const DECISION_LEVEL_WORDS: Record<DecisionLevel, string> = {
+  SPONSOR: 'executive sponsor',
+  CEO: 'MD/CEO',
+  BOARD: 'Board',
+};
+
+const amount = z.number().min(0).max(1e15).nullable();
+
+const budgetRightsSchema = z
+  .object({
+    /** The sponsor approves a rise up to this % of the baseline budget… */
+    sponsorMaxPct: z.number().min(0).max(1000),
+    /** …and up to this amount (null: no amount limit). */
+    sponsorMaxAmount: amount,
+    /** The MD/CEO approves a rise up to this %; above it goes to the Board (null: no limit). */
+    ceoMaxPct: z.number().min(0).max(1000).nullable(),
+    ceoMaxAmount: amount,
+  })
+  .superRefine((b, ctx) => {
+    if (b.ceoMaxPct !== null && b.ceoMaxPct < b.sponsorMaxPct) {
+      ctx.addIssue({
+        code: 'custom',
+        message: "The MD/CEO's limit must be at least the sponsor's",
+        path: ['ceoMaxPct'],
+      });
+    }
+    if (
+      b.ceoMaxAmount !== null &&
+      b.sponsorMaxAmount !== null &&
+      b.ceoMaxAmount < b.sponsorMaxAmount
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: "The MD/CEO's limit must be at least the sponsor's",
+        path: ['ceoMaxAmount'],
+      });
+    }
+  });
+
+const dateRightsSchema = z
+  .object({
+    /** The sponsor approves moving the end date up to this many days later. */
+    sponsorMaxDays: z.int().min(0).max(3650),
+    /** The MD/CEO up to this many; beyond goes to the Board (null: no limit). */
+    ceoMaxDays: z.int().min(0).max(3650).nullable(),
+  })
+  .refine((d) => d.ceoMaxDays === null || d.ceoMaxDays >= d.sponsorMaxDays, {
+    message: "The MD/CEO's limit must be at least the sponsor's",
+    path: ['ceoMaxDays'],
+  });
+
+const decisionRightsSchema = z.object({
+  budget: budgetRightsSchema,
+  dates: dateRightsSchema,
+  /** Who approves a change of scope. */
+  scope: z.enum(DECISION_LEVELS),
+});
+export type DecisionRights = z.infer<typeof decisionRightsSchema>;
+
+/**
+ * The defaults: a sponsor approves small changes, the MD/CEO larger ones,
+ * the Board anything beyond. Amounts are left open, since what is "large"
+ * depends on the organisation's size and currency.
+ */
+export const DEFAULT_DECISION_RIGHTS: DecisionRights = {
+  budget: {
+    sponsorMaxPct: 10,
+    sponsorMaxAmount: null,
+    ceoMaxPct: 25,
+    ceoMaxAmount: null,
+  },
+  dates: { sponsorMaxDays: 30, ceoMaxDays: 90 },
+  scope: 'SPONSOR',
+};
+
+// ---------------------------------------------------------------------------
 
 export const rulesetConfigSchema = z.object({
   schemaVersion: z.literal(1),
@@ -238,6 +326,8 @@ export const rulesetConfigSchema = z.object({
   escalation: escalationSchema,
   reportingCycle: reportingCycleSchema,
   impact: impactSchema,
+  /** Added after version 1 shipped: stored rulesets without it get the defaults. */
+  decisionRights: decisionRightsSchema.default(DEFAULT_DECISION_RIGHTS),
 });
 
 export type RulesetConfig = z.infer<typeof rulesetConfigSchema>;
@@ -314,4 +404,5 @@ export const DEFAULT_RULESET_CONFIG: RulesetConfig = {
     onTrajectoryMinPct: 50,
     slightlyBehindMinPct: 40,
   },
+  decisionRights: DEFAULT_DECISION_RIGHTS,
 };

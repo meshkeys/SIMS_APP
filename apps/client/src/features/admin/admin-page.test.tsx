@@ -208,6 +208,55 @@ describe('Administration: ladder, cycle and versions', () => {
     ).toBeVisible();
   });
 
+  it('sets who approves changes, by size (decision rights)', async () => {
+    const { user, container } = renderAdmin({
+      path: '/admin?section=rights',
+    });
+    expect(
+      await screen.findByText(
+        'Sponsor up to 10%; MD/CEO up to 25%, Board above.',
+      ),
+    ).toBeVisible();
+    const amount = screen.getByRole('spinbutton', {
+      name: 'Sponsor: and up to (NGN)',
+    });
+    expect(amount).toHaveValue(null);
+    await user.type(amount, '50000000');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Approved by' }),
+      'MD/CEO',
+    );
+    const panel = screen.getByRole('region', { name: 'Proposed changes' });
+    expect(
+      within(panel).getByText(
+        'Budget changes: Sponsor up to 10%; MD/CEO up to 25%, Board above → Sponsor up to 10% and 50,000,000; MD/CEO up to 25%, Board above',
+      ),
+    ).toBeVisible();
+    expect(
+      within(panel).getByText('Scope changes: Executive sponsor → MD/CEO'),
+    ).toBeVisible();
+
+    // The MD/CEO cannot have less than the sponsor.
+    const ceoDays = screen.getByRole('spinbutton', {
+      name: 'MD/CEO: up to (days later)',
+    });
+    await user.clear(ceoDays);
+    await user.type(ceoDays, '10');
+    expect(
+      await screen.findByText(
+        "The MD/CEO's limit must be at least the sponsor's",
+      ),
+    ).toBeVisible();
+    // Empty means no limit: nothing goes to the Board.
+    await user.clear(ceoDays);
+    expect(
+      await screen.findByText(
+        'Sponsor up to 30 days later; MD/CEO above that.',
+      ),
+    ).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it('flags windows that overlap', async () => {
     const { user } = renderAdmin({ path: '/admin?section=cycle' });
     const reviewFrom = (

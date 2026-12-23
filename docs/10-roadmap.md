@@ -93,8 +93,9 @@ with its tests and documentation.
 | 51e | Early warning of slipping work, before health turns red: on the initiative, in Oversight and as an alert to the owner and sponsor | Done |
 | 51f | Quarterly realignment review: every initiative in delivery with its signals, a priority and continue, speed up, pause or stop; closing carries the decisions out and tells owners and sponsors | Done |
 | 52 | Fewer sidebar entries: the dashboard, Oversight and the quarterly review become tabs of one Command Centre; my updates and update reviews become tabs of Monthly updates; Alerts opens from the bell only. Every page keeps its address | Done |
-| 51g | Decision rights: who approves what, by amount and size of change | Next |
-| 51h | Quarterly review decisions in the Board pack | Planned |
+| 51g | Decision rights: change requests go to the sponsor, the MD/CEO or the Board by the size of the change (budget rise as a share and an amount, days the end date moves, scope), set in the versioned rules and shown before sending | Done |
+| 51h | Quarterly review decisions in the Board pack | Next |
+| 51i | Decision rights for project budgets and resource requests (today the Strategy Office approves them) | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

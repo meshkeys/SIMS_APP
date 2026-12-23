@@ -527,11 +527,13 @@ exist.
 - **Request change** (active initiatives, for its owner, sponsor and the Strategy Office):
   choose dates and milestones, budget or scope; values start as today's baseline and only
   what changes is sent, with a justification (20+ characters) and an optional decision
-  date. The dialog names the approver (MD/CEO for dates and milestones, the sponsor for
-  budget and scope). Afterwards the Change requests tab opens with a confirmation.
+  date. As values change (0.4 s after typing stops) the dialog asks the server who would
+  approve under the decision rights and shows it with the reason: "Goes to the MD/CEO:
+  Ngozi Eze — The end date moves 45 days later, more than the sponsor's 30 days" (chapter
+  7.7). Afterwards the Change requests tab opens with a confirmation.
 - **Change requests** tab: each request in plain words ("Budget: ₦500m → ₦550m",
   "Commercial launch due: 31 Jan 2027"), its justification, who is deciding or decided,
-  and **Withdraw** for a pending request (its requester or the Strategy Office).
+  where it went and why ("Goes to the Board: …"), and **Withdraw** for a pending request (its requester or the Strategy Office).
 
 **Pickers.** `SearchPicker` (`components/ui/search-picker.tsx`) is the one accessible
 search-and-choose control (Downshift combobox); `PeoplePicker` and `InitiativePicker` are
@@ -850,7 +852,7 @@ Below the header:
 
 "Administration" in the sidebar, for the Strategy Office, administrators, the MD/CEO and
 internal audit. The open section is in the URL
-(`?section=organisation|reminders|projects|rules|escalation|cycle|versions|people|departments|audit`). Each
+(`?section=organisation|reminders|projects|rules|escalation|cycle|rights|versions|people|departments|audit`). Each
 person sees only the sections their roles allow; a section they cannot open falls back to
 the rules (or their first section). For the Strategy Office and administrators, the menu
 starts with a **Strategy set-up** link (pillars, objectives, KPIs, vision), which reopens
@@ -888,6 +890,11 @@ approved 12 Jan 2026").
   10). Choose where critical items start.
 - **Reporting cycles:** cadence, the three stage windows (working days), report day and
   reminder days.
+- **Decision rights** (`?section=rights`): who approves a change to an initiative in
+  delivery (chapter 7.7). Budget: a % of the baseline and an amount for the sponsor and for
+  the MD/CEO (an empty field means no limit); dates: days later for each; scope: who
+  approves. Each card ends with the rule in a sentence ("Sponsor up to 10%; MD/CEO up to
+  25%, Board above"). Changes join the same proposal as the other rules.
 - **Rule versions:** every version with its status, reason, changes, who proposed and
   approved it, and when it took effect.
 - **Proposed changes** (appears once something differs): the changes in plain words, the

@@ -67,6 +67,12 @@ const SECTIONS = [
     roles: RULES_READERS,
   },
   {
+    key: 'rights',
+    label: 'Decision rights',
+    note: 'Who approves changes, by size',
+    roles: RULES_READERS,
+  },
+  {
     key: 'versions',
     label: 'Rule versions',
     note: 'Every rule change, read-only',
@@ -97,6 +103,7 @@ const RULES_SECTIONS: readonly SectionKey[] = [
   'rules',
   'escalation',
   'cycle',
+  'rights',
   'versions',
 ];
 const isRulesSection = (key: SectionKey): key is RulesSection =>

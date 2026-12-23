@@ -32,6 +32,7 @@ import {
 } from './delivery.js';
 import {
   changeRequestViewSchema,
+  changeRouteSchema,
   decisionPageSchema,
   decisionViewSchema,
   requestedChangesSchema,
@@ -269,6 +270,7 @@ const named: [string, z.ZodType][] = [
   ['DecisionPage', decisionPageSchema],
   ['RequestedChanges', requestedChangesSchema],
   ['ChangeRequestView', changeRequestViewSchema],
+  ['ChangeRoute', changeRouteSchema],
   ['CycleStage', cycleStageSchema],
   ['ElementPerformance', elementPerformanceSchema],
   ['MatrixPoint', matrixPointSchema],

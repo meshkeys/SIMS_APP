@@ -19,6 +19,9 @@ import {
   type ChangeRequestQuery,
   changeRequestQuerySchema,
   type ChangeRequestView,
+  type ChangeRoute,
+  type ChangeRouteQuery,
+  changeRouteQuerySchema,
   type CreateChangeRequestInput,
   createChangeRequestSchema,
   type CreateDecisionInput,
@@ -141,6 +144,18 @@ export class GovernanceController {
     input: CreateChangeRequestInput,
   ): Promise<ChangeRequestView> {
     return this.changeRequests.create(caller, initiativeId, input);
+  }
+
+  /** Who would approve a change, and why; nothing is saved. */
+  @Post('initiatives/:id/change-requests/route')
+  @HttpCode(HttpStatus.OK)
+  previewChangeRoute(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', id) initiativeId: string,
+    @Body(new ZodValidationPipe(changeRouteQuerySchema))
+    input: ChangeRouteQuery,
+  ): Promise<ChangeRoute> {
+    return this.changeRequests.preview(caller, initiativeId, input);
   }
 
   @Get('change-requests')

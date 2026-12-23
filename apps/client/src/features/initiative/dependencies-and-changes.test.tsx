@@ -62,6 +62,36 @@ function renderDetail(
           reference: 'CR-0150',
         } satisfies ChangeRequestView);
       },
+      [`POST /api/v1/initiatives/${DIG_004_ID}/change-requests/route`]: (
+        init,
+      ) => {
+        const body = JSON.parse(String(init.body)) as { type: string };
+        return json(
+          200,
+          body.type === 'BUDGET_CHANGE'
+            ? {
+                level: 'CEO',
+                reason:
+                  "The budget rises by ₦50m (10%), above the sponsor's limit of 10% and ₦20m",
+                approver: {
+                  membershipId: '0192a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a99',
+                  name: 'Ngozi Eze',
+                  jobTitle: 'MD/CEO',
+                },
+                note: null,
+              }
+            : {
+                level: 'SPONSOR',
+                reason: 'The end date does not move later',
+                approver: {
+                  membershipId: '0192a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a98',
+                  name: 'Tunde Bakare',
+                  jobTitle: 'ED, Business',
+                },
+                note: null,
+              },
+        );
+      },
       'GET /api/v1/change-requests': () => json(200, CHANGE_REQUESTS),
       [`POST /api/v1/change-requests/${CHANGE_REQUESTS[0]!.id}/withdraw`]:
         () => {
@@ -160,7 +190,7 @@ describe('Change requests', () => {
 
     await user.click(within(dialog).getByLabelText('Budget'));
     expect(
-      within(dialog).getByText(/goes to the executive sponsor/),
+      within(dialog).getByText(/depends on the size of the change/),
     ).toBeVisible();
 
     // Nothing changed yet: say so instead of sending an empty request.
@@ -174,6 +204,13 @@ describe('Change requests', () => {
     const budget = within(dialog).getByLabelText('New budget (NGN)');
     await user.clear(budget);
     await user.type(budget, '550000000');
+    // The decision rights say who approves, and why, before it is sent.
+    expect(
+      await within(dialog).findByText('Goes to the MD/CEO: Ngozi Eze'),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByText(/above the sponsor's limit of 10% and ₦20m/),
+    ).toBeVisible();
     await user.type(
       within(dialog).getByLabelText(/Why is the change needed/),
       'Too short',
@@ -215,7 +252,6 @@ describe('Change requests', () => {
       await screen.findByRole('button', { name: 'Request change' }),
     );
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/goes to the MD\/CEO/)).toBeVisible();
     const due = within(dialog).getByLabelText('Due date for Commercial launch');
     await user.clear(due);
     await user.type(due, '2027-01-31');
@@ -223,6 +259,11 @@ describe('Change requests', () => {
       within(dialog).getByLabelText(/Why is the change needed/),
       'Launch moves after the core banking API delay',
     );
+    expect(
+      await within(dialog).findByText(
+        'Goes to the executive sponsor: Tunde Bakare',
+      ),
+    ).toBeVisible();
     await user.click(
       within(dialog).getByRole('button', { name: 'Send for approval' }),
     );

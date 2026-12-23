@@ -4,18 +4,6 @@ import type {
   Role,
 } from '../../generated/prisma/enums.js';
 
-/** Who must approve each kind of change request. */
-export const CHANGE_APPROVER: Record<
-  'BASELINE_CHANGE' | 'BUDGET_CHANGE' | 'SCOPE_CHANGE',
-  'CEO' | 'SPONSOR'
-> = {
-  // Moving dates or the milestone plan changes what the Board was promised.
-  BASELINE_CHANGE: 'CEO',
-  // Money and scope sit with the executive accountable for the initiative.
-  BUDGET_CHANGE: 'SPONSOR',
-  SCOPE_CHANGE: 'SPONSOR',
-};
-
 export interface DecisionFacts {
   requiredFrom: Role;
   requiredFromId: string | null;

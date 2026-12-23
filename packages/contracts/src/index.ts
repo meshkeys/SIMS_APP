@@ -27,6 +27,7 @@ export * from './escalations.js';
 export * from './documents.js';
 export * from './reports.js';
 export * from './rulesets.js';
+export * from './decision-rights.js';
 export * from './ruleset-changes.js';
 export * from './rulesets-api.js';
 export * from './admin.js';

@@ -22,8 +22,8 @@ value") — surfacing that gap is a core purpose of the product.
 
 | Role | Typical person | What they do in SIMS |
 |---|---|---|
-| Board | Board members | Read Board packs; decide items escalated to the Board |
-| CEO | MD/CEO | Command Centre; decides L3 escalations and change requests |
+| Board | Board members | Read Board packs; decide items escalated to the Board and changes above the MD/CEO's decision rights |
+| CEO | MD/CEO | Command Centre; decides L3 escalations and change requests within their decision rights |
 | Strategy Office | Head of Strategy, analysts | Own the plan, run the reporting cycle, verify and challenge updates, build packs |
 | Executive Sponsor | Executive Directors, COO | Sponsor pillars and initiatives; confirm status; approve overrides |
 | Initiative Owner | Heads of department | Submit monthly updates with evidence; manage milestones, risks |

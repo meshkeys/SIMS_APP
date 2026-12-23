@@ -17,10 +17,7 @@ import {
   isEmptyChange,
   type RequestedChanges,
 } from '../../domain/governance/change-requests.js';
-import {
-  CHANGE_APPROVER,
-  nextReference,
-} from '../../domain/governance/decisions.js';
+import { nextReference } from '../../domain/governance/decisions.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { Role } from '../../generated/prisma/enums.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
@@ -30,15 +27,37 @@ import {
   type TenantTransactionClient,
 } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
+import { loadActiveRules } from '../delivery/element-rollups.js';
 import { HealthRecalculationService } from '../delivery/health-recalculation.service.js';
 import { seesAllInitiatives } from '../delivery/visibility.js';
 import { loadForWrite } from '../delivery/write-access.js';
 import { personSelect, toPersonRef } from '../people/person.js';
-import type {
-  ChangeRequestQuery,
-  ChangeRequestView,
-  CreateChangeRequestInput,
+import { money } from '../reports/render/formatting.js';
+import {
+  type ChangeMeasure,
+  type ChangeRequestQuery,
+  type ChangeRequestView,
+  type ChangeRoute,
+  type ChangeRouteQuery,
+  type CreateChangeRequestInput,
+  type DecisionLevel,
+  routeChange,
 } from '@sims/contracts';
+
+/** Where a request goes: the rule's level, who holds it, and why. */
+interface ResolvedRoute {
+  level: DecisionLevel;
+  role: Role;
+  membershipId: string | null;
+  reason: string;
+  note: string | null;
+}
+
+const LEVEL_ROLE: Record<DecisionLevel, Role> = {
+  SPONSOR: 'EXECUTIVE_SPONSOR',
+  CEO: 'CEO',
+  BOARD: 'BOARD',
+};
 
 const TYPE_LABEL: Record<string, string> = {
   BASELINE_CHANGE: 'baseline change',
@@ -112,10 +131,11 @@ export class ChangeRequestsService {
         });
       }
 
-      const approver = await this.approverFor(
+      const approver = await this.routeFor(
         tx,
-        input.type,
-        initiative.sponsorId,
+        input,
+        current,
+        initiative,
         caller.membershipId,
       );
       const references = await this.allReferences(tx);
@@ -132,7 +152,16 @@ export class ChangeRequestsService {
           type: input.type,
           entityType: 'Initiative',
           entityId: initiativeId,
-          payload: { changes: input.changes, before } as Prisma.InputJsonValue,
+          payload: {
+            changes: input.changes,
+            before,
+            route: {
+              level: approver.level,
+              reason: approver.note
+                ? `${approver.reason}. ${approver.note}`
+                : approver.reason,
+            },
+          } as Prisma.InputJsonValue,
           justification: input.justification,
           requestedById: caller.membershipId,
           reviewerId: approver.membershipId,
@@ -158,10 +187,47 @@ export class ChangeRequestsService {
         action: 'CHANGE_REQUESTED',
         entityType: 'Initiative',
         entityId: initiativeId,
-        after: { reference, type: input.type, changes: input.changes },
+        after: {
+          reference,
+          type: input.type,
+          changes: input.changes,
+          approvedBy: approver.level,
+          reason: approver.reason,
+        },
       });
     });
     return this.get(caller, id);
+  }
+
+  /** Who would approve a change, and why, before it is asked for. */
+  async preview(
+    caller: AuthContext,
+    initiativeId: string,
+    input: ChangeRouteQuery,
+  ): Promise<ChangeRoute> {
+    return this.db.transaction(async (tx) => {
+      const { initiative } = await loadForWrite(tx, caller, initiativeId);
+      const current = await this.baselineOf(tx, initiativeId);
+      const route = await this.routeFor(
+        tx,
+        input,
+        current,
+        initiative,
+        caller.membershipId,
+      );
+      const person = route.membershipId
+        ? await tx.membership.findUnique({
+            where: { id: route.membershipId },
+            ...personSelect,
+          })
+        : null;
+      return {
+        level: route.level,
+        reason: route.reason,
+        approver: person ? toPersonRef(person) : null,
+        note: route.note,
+      };
+    });
   }
 
   async list(
@@ -434,33 +500,90 @@ export class ChangeRequestsService {
   }
 
   /**
-   * Baseline changes go to the CEO; budget and scope to the initiative's
-   * sponsor — unless the sponsor is the requester, in which case the CEO
-   * decides (nobody approves their own request).
+   * Who approves, under the organisation's decision rights (ADR-063). The
+   * rule picks a level; then nobody approves their own request (a sponsor who
+   * asked, or the only MD/CEO, passes it up), an initiative without a sponsor
+   * goes to the MD/CEO, and the Board, which cannot see sensitive
+   * initiatives, hands those to the MD/CEO.
    */
-  private async approverFor(
+  private async routeFor(
     tx: TenantTransactionClient,
-    type: CreateChangeRequestInput['type'],
-    sponsorId: string | null,
+    input: ChangeRouteQuery,
+    current: BaselineState,
+    initiative: { sponsorId: string | null; isSensitive: boolean },
     requesterId: string,
-  ): Promise<{ role: Role; membershipId: string | null }> {
-    if (
-      CHANGE_APPROVER[type] === 'SPONSOR' &&
-      sponsorId &&
-      sponsorId !== requesterId
-    ) {
-      return { role: 'EXECUTIVE_SPONSOR', membershipId: sponsorId };
-    }
-    const ceo = await tx.membership.findFirst({
-      where: {
-        roles: { has: 'CEO' },
-        status: 'ACTIVE',
-        id: { not: requesterId },
-      },
-      orderBy: { joinedAt: 'asc' },
-      select: { id: true },
+  ): Promise<ResolvedRoute> {
+    const { config } = await loadActiveRules(tx);
+    const { organisationId } = TenantContext.require();
+    const { currency } = await tx.organisation.findUniqueOrThrow({
+      where: { id: organisationId },
+      select: { currency: true },
     });
-    return { role: 'CEO', membershipId: ceo?.id ?? null };
+    const changes = input.changes;
+    const measure: ChangeMeasure =
+      input.type === 'BUDGET_CHANGE'
+        ? {
+            kind: 'BUDGET',
+            before: current.baselineBudget,
+            after:
+              changes.baselineBudget === undefined
+                ? current.baselineBudget
+                : changes.baselineBudget,
+          }
+        : input.type === 'SCOPE_CHANGE'
+          ? { kind: 'SCOPE' }
+          : {
+              kind: 'DATES',
+              endBefore: current.baselineEnd,
+              endAfter:
+                changes.baselineEnd === undefined
+                  ? current.baselineEnd
+                  : changes.baselineEnd,
+            };
+    const rule = routeChange(config.decisionRights, measure, (v) =>
+      money(v, currency),
+    );
+
+    let level = rule.level;
+    let note: string | null = null;
+    const done = (membershipId: string | null): ResolvedRoute => ({
+      level,
+      role: LEVEL_ROLE[level],
+      membershipId,
+      reason: rule.reason,
+      note,
+    });
+
+    if (level === 'BOARD' && initiative.isSensitive) {
+      note =
+        'The initiative is sensitive and hidden from the Board, so the MD/CEO decides';
+      level = 'CEO';
+    }
+    if (level === 'SPONSOR') {
+      if (initiative.sponsorId && initiative.sponsorId !== requesterId) {
+        return done(initiative.sponsorId);
+      }
+      note = initiative.sponsorId
+        ? 'The sponsor asked for it, so the MD/CEO decides'
+        : 'The initiative has no sponsor, so the MD/CEO decides';
+      level = 'CEO';
+    }
+    if (level === 'CEO') {
+      const ceo = await tx.membership.findFirst({
+        where: {
+          roles: { has: 'CEO' },
+          status: 'ACTIVE',
+          id: { not: requesterId },
+        },
+        orderBy: { joinedAt: 'asc' },
+        select: { id: true },
+      });
+      if (ceo || initiative.isSensitive) return done(ceo?.id ?? null);
+      note = 'No other MD/CEO can decide it, so it goes to the Board';
+      level = 'BOARD';
+    }
+    // The Board decides together: any member may record it.
+    return done(null);
   }
 
   private async allReferences(tx: TenantTransactionClient): Promise<string[]> {
@@ -574,6 +697,7 @@ export class ChangeRequestsService {
     const payload = approval.payload as {
       changes?: RequestedChanges;
       before?: Record<string, unknown>;
+      route?: { level: DecisionLevel; reason: string };
     };
     return {
       id: approval.id,
@@ -586,6 +710,7 @@ export class ChangeRequestsService {
       justification: approval.justification,
       requestedBy: toPersonRef(approval.requestedBy),
       approver: toPersonRef(approval.reviewer),
+      route: payload.route ?? null,
       decisionId: approval.decision?.id ?? null,
       decisionReason: approval.decisionReason,
       decidedAt: approval.decidedAt?.toISOString() ?? null,

@@ -25,6 +25,9 @@ enforced by the database.
 | | `reminderDaysBeforeDue` | 2 and 0 |
 | `impact` | `lowValueThresholdPct` — below this % of expected impact, delivered work is "not creating value" | 50 |
 | | `onTrajectoryMinPct` / `slightlyBehindMinPct` — KPI trajectory bands, in % of the way from baseline to the target due (chapter 20.3) | 50 / 40 |
+| `decisionRights` | `budget` — the sponsor approves a rise up to `sponsorMaxPct` of the baseline and `sponsorMaxAmount`; the MD/CEO up to `ceoMaxPct` and `ceoMaxAmount`; above goes to the Board. An empty amount (or MD/CEO %) means no limit — see 7.7 | 10% / no amount; 25% / no amount |
+| | `dates` — days later the end date may move: `sponsorMaxDays`, `ceoMaxDays` (empty: no limit, nothing goes to the Board) | 30 / 90 days |
+| | `scope` — who approves a change of scope: sponsor, MD/CEO or Board | Sponsor |
 
 ## 7.2 Escalation ladder
 
@@ -167,3 +170,34 @@ added with a migration function; stored rulesets are never reinterpreted.
 
 Escalation ladder and reporting-cycle changes apply to what happens next: escalations move on
 the new timings from their current level, and a period already open keeps its deadlines.
+
+## 7.7 Decision rights: who approves a change (slice 51g)
+
+A change to an initiative in delivery goes through a change request (chapter 15.4). Who
+approves it depends on its size, under the `decisionRights` rules (ADR-063). The ladder is
+always the sponsor, then the MD/CEO, then the Board; the request goes to the **lowest level
+whose limits it stays within**:
+
+- **Budget:** the rise is measured as a share of the baseline budget *and* as an amount, and
+  must be within both of a level's limits. With the defaults, a 10% rise stays with the
+  sponsor, 18% goes to the MD/CEO, 30% to the Board. A cut stays with the sponsor. A first
+  budget (none before) can only be judged by an amount limit; with none set it goes up.
+- **Dates:** measured by how many days later the end date moves. Moving milestones while
+  keeping the end date, or bringing it forward, stays with the sponsor.
+- **Scope:** always the level chosen.
+
+Then three safeguards, in this order:
+
+1. The Board cannot see **sensitive** initiatives, so their Board-level changes go to the
+   MD/CEO.
+2. **Nobody approves their own request:** when the sponsor asks (or there is no sponsor),
+   the MD/CEO decides; when the only MD/CEO asks, the Board does.
+3. **The Board decides together:** no one person is named, and any Board member may record
+   the decision (never the requester).
+
+The request keeps the level and the reason ("The budget rises by ₦45m (18%), above the
+sponsor's limit of 10%"), shown in the request dialog before sending, on the initiative's
+change history, and in the audit trail. Rights are part of the versioned rules, so a change
+to them is proposed, previewed and approved like any other rule; requests already waiting
+keep the approver they were sent to.
+

@@ -1,3 +1,4 @@
+import { decisionRightsWords } from './decision-rights.js';
 import { ROLE_LABELS } from './roles.js';
 import type { RulesetConfig } from './rulesets.js';
 
@@ -117,5 +118,12 @@ export function describeRulesetChanges(
     `${before.impact.slightlyBehindMinPct}%`,
     `${after.impact.slightlyBehindMinPct}%`,
   );
+
+  const plain = (n: number) => new Intl.NumberFormat('en-GB').format(n);
+  const rights = (c: RulesetConfig) =>
+    decisionRightsWords(c.decisionRights, plain);
+  add('Budget changes', rights(before).budget, rights(after).budget);
+  add('Date changes', rights(before).dates, rights(after).dates);
+  add('Scope changes', rights(before).scope, rights(after).scope);
   return lines;
 }

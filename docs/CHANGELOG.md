@@ -2,6 +2,24 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-23 — Decision rights (slice 51g)
+
+- **Who approves a change request now depends on its size.** A request goes to the
+  executive sponsor, the MD/CEO or the Board: budget rises by their share of the baseline
+  and their amount, date changes by how many days later the end date moves, and scope to
+  whichever level is chosen. The defaults are: the sponsor up to 10% or 30 days, the MD/CEO
+  up to 25% or 90 days, and the Board above that.
+- **Set in Administration → Decision rights**, as part of the rules: proposed, previewed and
+  approved by the MD/CEO like other rule changes. Amount limits are optional.
+- **The request dialog shows where it will go and why** before it is sent, e.g. "Goes to
+  the MD/CEO: The end date moves 45 days later, more than the sponsor's 30 days". The
+  reason stays on the change history and in the audit trail.
+- **Nobody approves their own request:** when the sponsor asks, the MD/CEO decides, and when
+  the only MD/CEO asks, the Board does. Sensitive initiatives never go to the Board. Any
+  Board member may record the Board's decision.
+- No migration. Chapter 7.7, ADR-063. Next: quarterly review decisions in the Board pack
+  (slice 51h).
+
 ## 2026-12-23 — Fewer sidebar entries (slice 52)
 
 - **Command Centre** in the sidebar now has tabs: **Overview** (the dashboard),

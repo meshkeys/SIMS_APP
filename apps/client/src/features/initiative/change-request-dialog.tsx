@@ -1,33 +1,29 @@
 import {
   type ChangeRequestType,
+  type ChangeRouteQuery,
+  changeRouteQuerySchema,
   createChangeRequestSchema,
+  DECISION_LEVEL_WORDS,
   type InitiativeDetail,
   type RequestedChanges,
 } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSession } from '@/auth/use-auth';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/form';
 import { errorMessage } from '@/lib/api/errors';
-import { useApiMutation } from '@/lib/api/query';
+import { useApiMutation, useApiQuery } from '@/lib/api/query';
 import { formatMoney } from '@/lib/format';
+import { useDebounced } from '@/lib/use-debounced';
 
-const TYPES: { value: ChangeRequestType; label: string; approver: string }[] = [
-  {
-    value: 'BASELINE_CHANGE',
-    label: 'Dates and milestones',
-    approver: 'the MD/CEO',
-  },
-  {
-    value: 'BUDGET_CHANGE',
-    label: 'Budget',
-    approver: 'the executive sponsor',
-  },
-  { value: 'SCOPE_CHANGE', label: 'Scope', approver: 'the executive sponsor' },
+const TYPES: { value: ChangeRequestType; label: string }[] = [
+  { value: 'BASELINE_CHANGE', label: 'Dates and milestones' },
+  { value: 'BUDGET_CHANGE', label: 'Budget' },
+  { value: 'SCOPE_CHANGE', label: 'Scope' },
 ];
 
 interface MilestoneEdit {
@@ -143,7 +139,24 @@ export function ChangeRequestDialog({
     submit.mutate({ params: { id: initiative.id }, body });
   };
 
-  const approver = TYPES.find((t) => t.value === type)!.approver;
+  // Who approves follows the decision rights: ask once the edits settle.
+  // (Debounced as text: a fresh object each render would never settle.)
+  const askedText = useDebounced(
+    JSON.stringify({ type, changes: changes() }),
+    400,
+  );
+  const asked = useMemo(
+    () => JSON.parse(askedText) as ChangeRouteQuery,
+    [askedText],
+  );
+  const askable =
+    Object.keys(asked.changes).length > 0 &&
+    changeRouteQuerySchema.safeParse(asked).success;
+  const route = useApiQuery(
+    'previewChangeRoute',
+    { params: { id: initiative.id }, body: asked },
+    { enabled: askable, placeholderData: (previous) => previous },
+  );
   const generalError =
     errors.changes ??
     (submit.error && Object.keys(submit.error.fieldErrors).length === 0
@@ -155,7 +168,7 @@ export function ChangeRequestDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={`Request a change to ${initiative.code}`}
-      description={`Its baseline is locked. This request goes to ${approver} for approval; once approved, the change is applied and recorded.`}
+      description="Its baseline is locked. Who approves depends on the size of the change (the decision rights); once approved, the change is applied and recorded."
       className="max-w-2xl"
       footer={
         <>
@@ -337,6 +350,12 @@ export function ChangeRequestDialog({
           </Field>
         )}
 
+        {askable && route.data && (
+          <Alert tone="info" title={approverLine(route.data)}>
+            {route.data.reason}.{route.data.note && ` ${route.data.note}.`}
+          </Alert>
+        )}
+
         <Field
           label="Why is the change needed?"
           hint="At least 20 characters. The approver and the audit trail will see this."
@@ -370,4 +389,13 @@ export function ChangeRequestDialog({
       </div>
     </Dialog>
   );
+}
+
+/** "Goes to the MD/CEO: Ngozi Eze", "Goes to the Board". */
+function approverLine(route: {
+  level: keyof typeof DECISION_LEVEL_WORDS;
+  approver: { name: string } | null;
+}): string {
+  const who = `Goes to the ${DECISION_LEVEL_WORDS[route.level]}`;
+  return route.approver ? `${who}: ${route.approver.name}` : who;
 }

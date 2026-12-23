@@ -7,12 +7,14 @@ import { ErrorState, Skeleton } from '@/components/ui/states';
 import { useApiQuery } from '@/lib/api/query';
 import { formatInstantDate } from '@/lib/format';
 import { CycleRules } from './cycle-rules';
+import { DecisionRightsRules } from './decision-rights-rules';
 import { EscalationRules } from './escalation-rules';
 import { PendingProposal, ProposalPanel, RuleVersions } from './proposal-panel';
 import { RagRules } from './rag-rules';
 import { changed, draftErrors } from './rules-draft';
 
-export type RulesSection = 'rules' | 'escalation' | 'cycle' | 'versions';
+export type RulesSection =
+  'rules' | 'escalation' | 'cycle' | 'rights' | 'versions';
 
 /**
  * The rules sections share one draft: edits in any of them build a single
@@ -103,6 +105,7 @@ function RulesEditor({
       {section === 'rules' && <RagRules {...props} />}
       {section === 'escalation' && <EscalationRules {...props} />}
       {section === 'cycle' && <CycleRules {...props} />}
+      {section === 'rights' && <DecisionRightsRules {...props} />}
       {section === 'versions' && <RuleVersions history={overview.history} />}
       {editable && (
         <ProposalPanel

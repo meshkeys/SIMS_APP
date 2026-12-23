@@ -15,6 +15,7 @@ const ED_RETAIL = emailFor('edRetail'); // sponsor of CX-004
 const AISHA = emailFor('headService'); // owner of CX-004
 const COO = emailFor('coo');
 const COMPLIANCE = emailFor('headCompliance'); // owns the SEC approval risk
+const BOARD_CHAIR = emailFor('boardChair');
 
 const DEMO_NOW = new Date('2026-10-16T09:00:00Z');
 
@@ -264,7 +265,7 @@ describe('Governance (e2e)', () => {
   describe('change requests', () => {
     let crId: string;
 
-    it('are the only way to change an active baseline, routed to the MD/CEO', async () => {
+    it('are the only way to change an active baseline; milestone changes that keep the end date go to the sponsor', async () => {
       const dig004 = await initiative('DIG-004');
       const vendor = dig004.milestones.find(
         (m: { title: string }) => m.title === 'Vendor contract signed',
@@ -295,7 +296,8 @@ describe('Governance (e2e)', () => {
         reference: 'CR-0143',
         status: 'PENDING',
         requestedBy: { name: 'Hassan Danjuma' },
-        approver: { name: 'Ngozi Eze' },
+        approver: { jobTitle: 'ED, Business' },
+        route: { level: 'SPONSOR', reason: 'The end date does not move later' },
       });
       const decision = (await openDecisions()).find(
         (d) => d.reference === 'CR-0143',
@@ -345,11 +347,13 @@ describe('Governance (e2e)', () => {
     });
 
     it('when approved, apply and recalculate health (the forced Red goes)', async () => {
-      const ceoDecisions = await openDecisions(CEO);
-      const decision = ceoDecisions.find((d) => d.changeRequestId === crId)!;
+      const sponsorDecisions = await openDecisions(ED_BUSINESS);
+      const decision = sponsorDecisions.find(
+        (d) => d.changeRequestId === crId,
+      )!;
       expect(decision.canDecide).toBe(true);
 
-      await call(CEO, 'post', `/decisions/${decision.id}/decide`, {
+      await call(ED_BUSINESS, 'post', `/decisions/${decision.id}/decide`, {
         outcome: 'APPROVED',
       });
       const dig004 = await initiative('DIG-004');
@@ -375,10 +379,68 @@ describe('Governance (e2e)', () => {
         },
       );
       expect(response.body.approver).toMatchObject({ name: 'Ngozi Eze' });
+      expect(response.body.route.level).toBe('CEO');
       const decision = (await openDecisions(ED_BUSINESS)).find(
         (d) => d.changeRequestId === response.body.id,
       )!;
       expect(decision.canDecide).toBe(false);
+    });
+
+    it('go higher the further the end date moves (decision rights)', async () => {
+      const preview = (baselineEnd: string) =>
+        call(
+          HASSAN,
+          'post',
+          `/initiatives/${ids['DIG-004']}/change-requests/route`,
+          { type: 'BASELINE_CHANGE', changes: { baselineEnd } },
+        );
+      const sponsor = await preview('2027-01-20');
+      expect(sponsor.status).toBe(200);
+      expect(sponsor.body).toMatchObject({
+        level: 'SPONSOR',
+        reason:
+          "The end date moves 20 days later, within the sponsor's 30 days",
+        approver: { jobTitle: 'ED, Business' },
+        note: null,
+      });
+      expect((await preview('2027-02-14')).body).toMatchObject({
+        level: 'CEO',
+        reason:
+          "The end date moves 45 days later, more than the sponsor's 30 days",
+        approver: { name: 'Ngozi Eze' },
+      });
+      expect((await preview('2027-06-30')).body).toMatchObject({
+        level: 'BOARD',
+        reason:
+          "The end date moves 181 days later, more than the MD/CEO's 90 days",
+        approver: null,
+      });
+
+      // The Board decides together: any member may record it.
+      const asked = await call(
+        HASSAN,
+        'post',
+        `/initiatives/${ids['DIG-004']}/change-requests`,
+        {
+          type: 'BASELINE_CHANGE',
+          changes: { baselineEnd: '2027-06-30' },
+          justification: 'The regulator moved the licence window to mid-2027.',
+        },
+      );
+      expect(asked.status).toBe(201);
+      expect(asked.body).toMatchObject({
+        approver: null,
+        route: { level: 'BOARD' },
+      });
+      const forBoard = (await openDecisions(BOARD_CHAIR)).find(
+        (d) => d.changeRequestId === asked.body.id,
+      );
+      expect(forBoard?.canDecide).toBe(true);
+      const forCeo = (await openDecisions(CEO)).find(
+        (d) => d.changeRequestId === asked.body.id,
+      );
+      expect(forCeo?.canDecide).toBe(false);
+      await call(HASSAN, 'post', `/change-requests/${asked.body.id}/withdraw`);
     });
 
     it('can be withdrawn by the requester', async () => {

@@ -18,6 +18,7 @@ follows in slice 8c.)
 | `POST /api/v1/decisions` | Strategy Office, Admin | Raise a decision for management |
 | `POST /api/v1/decisions/:id/decide` | see 15.3 | Approve, reject or defer |
 | `POST /api/v1/initiatives/:id/change-requests` | initiative's owner/sponsor, Office | Request a change to an active baseline |
+| `POST /api/v1/initiatives/:id/change-requests/route` | initiative's owner/sponsor, Office | Who would approve a change, and why (saves nothing) |
 | `GET /api/v1/change-requests` | any member | `?status=`, `?initiativeId=` |
 | `GET /api/v1/change-requests/:id` | any member who may see it | One request with before/after |
 | `POST /api/v1/change-requests/:id/withdraw` | requester, Office | Withdraw a pending request |
@@ -76,17 +77,24 @@ Once an initiative is active, its baseline — dates, budget, scope and mileston
 directly by anyone**, the Strategy Office included (`409 BASELINE_LOCKED`). It changes only
 through an approved change request.
 
-| Type | May change | Approver |
+| Type | May change | Approver (decision rights, chapter 7.7) |
 |---|---|---|
-| `BASELINE_CHANGE` | start/end dates; milestones (weight, critical, start/due dates); add or remove milestones | MD/CEO |
-| `BUDGET_CHANGE` | baseline budget | the initiative's sponsor |
-| `SCOPE_CHANGE` | scope statement | the initiative's sponsor |
+| `BASELINE_CHANGE` | start/end dates; milestones (weight, critical, start/due dates); add or remove milestones | by how many days later the end date moves |
+| `BUDGET_CHANGE` | baseline budget | by the rise, as a share of the baseline and as an amount |
+| `SCOPE_CHANGE` | scope statement | the level chosen in the rules (default: sponsor) |
 
 - A justification (20+ characters) is required. The request is checked against the current
   baseline (dates in order, milestones of this initiative, at least one weighted milestone,
   milestones with progress cannot be removed).
-- If the sponsor is the requester, the MD/CEO approves instead — nobody approves their own
-  request.
+- The approver is the sponsor, the MD/CEO or the Board, by the size of the change
+  (ADR-063). If the sponsor is the requester (or there is none), the MD/CEO approves
+  instead; if the only MD/CEO asks, the Board does — nobody approves their own request. A
+  sensitive initiative's Board-level change goes to the MD/CEO. The Board's decision names
+  no one: any Board member may record it.
+- The request carries `route` (`level` and `reason`, e.g. "The end date moves 45 days later,
+  more than the sponsor's 30 days"); requests made before slice 51g have `route: null`.
+  `POST …/change-requests/route` answers the same for a change not yet sent, with the
+  `approver` who would decide and a `note` when a safeguard moved it.
 - Creating a request also creates its decision (same `CR-…` reference) in the approver's
   "Decisions required", titled with a summary ("Approve baseline change for DIG-007: end
   15 Oct 2026 → 26 Nov 2026"). The request stores the values it replaces (`before`).

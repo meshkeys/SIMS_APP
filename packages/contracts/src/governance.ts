@@ -17,6 +17,7 @@ import {
   Role,
   Severity,
 } from './enums.js';
+import { DECISION_LEVELS } from './rulesets.js';
 
 const scale = z.int().min(1).max(5);
 
@@ -303,6 +304,23 @@ export type CreateChangeRequestInput = z.output<
   typeof createChangeRequestSchema
 >;
 
+/** What a change would be, to see who approves it before asking. */
+export const changeRouteQuerySchema = z.object({
+  type: z.enum(CHANGE_REQUEST_TYPES),
+  changes: requestedChangesSchema,
+});
+export type ChangeRouteQuery = z.output<typeof changeRouteQuerySchema>;
+
+export const changeRouteSchema = z.object({
+  level: z.enum(DECISION_LEVELS),
+  reason: z.string(),
+  /** The person who will decide, when one is named (the Board decides together). */
+  approver: personRefSchema.nullable(),
+  /** Set when the rule's approver could not take it, e.g. the sponsor asked. */
+  note: z.string().nullable(),
+});
+export type ChangeRoute = z.infer<typeof changeRouteSchema>;
+
 export const changeRequestQuerySchema = z.object({
   status: z.enum(ApprovalStatus).optional(),
   initiativeId: z.uuid().optional(),
@@ -321,6 +339,10 @@ export const changeRequestViewSchema = z.object({
   justification: z.string().nullable(),
   requestedBy: personRefSchema.nullable(),
   approver: personRefSchema.nullable(),
+  /** Where the decision rights sent it and why (null on requests made before them). */
+  route: z
+    .object({ level: z.enum(DECISION_LEVELS), reason: z.string() })
+    .nullable(),
   decisionId: z.uuid().nullable(),
   decisionReason: z.string().nullable(),
   decidedAt: isoDateTime.nullable(),

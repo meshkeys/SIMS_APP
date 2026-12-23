@@ -1388,3 +1388,39 @@ the bell. People were unsure where to look.
 - Kept apart on purpose: Plan and the strategy map (Plan carries set-up and bulk upload),
   Market indicators (a distinct feature that would be hidden inside Performance) and
   Initiatives and Projects (different things).
+
+## ADR-063 — Decision rights: who approves a change depends on its size
+
+**Context.** Change requests had fixed approvers: date changes always went to the MD/CEO,
+budget and scope always to the sponsor. A ₦5m top-up and a ₦5bn one went to the same
+person, a one-week slip took the MD/CEO's time, and nothing ever reached the Board.
+Organisations run on a delegation of authority that grows with the size of the decision.
+
+**Decision.**
+
+- **One ladder, three levels:** executive sponsor, MD/CEO, Board. A request goes to the
+  lowest level whose limits it stays within.
+- **Measured by what matters for each kind:** a budget rise as a share of the baseline and
+  as an amount (within both); dates by how many days later the end date moves; scope by a
+  chosen level. Cuts, earlier dates and milestone moves within the end date stay with the
+  sponsor.
+- **Part of the versioned rules** (`decisionRights`), so changing them is proposed,
+  previewed and approved by the MD/CEO like every other rule. Stored rules from before get
+  the defaults (10% and 25%; 30 and 90 days; scope with the sponsor). Amounts default to
+  none, because what is "large" depends on the organisation's size and currency.
+- **Safeguards after the rule:** sensitive initiatives never go to the Board (it cannot
+  see them); nobody approves their own request (a requesting sponsor passes it to the
+  MD/CEO, the only MD/CEO to the Board); the Board decides together, so any member records
+  it.
+- **The reason travels with the request**, stored in its payload (no migration): shown in
+  the dialog before sending (a preview endpoint that saves nothing), on the change history
+  and in the audit trail.
+
+**Consequences.**
+
+- With the defaults, the demo's milestone-only change that kept the end date now goes to the
+  sponsor instead of the MD/CEO; large slips and rises reach the Board.
+- Requests already waiting keep their approver when the rights change.
+- Project budgets and resource requests are still approved by the Strategy Office; giving
+  them decision rights is slice 51i.
+

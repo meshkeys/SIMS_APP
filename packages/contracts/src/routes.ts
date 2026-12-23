@@ -116,6 +116,8 @@ import {
   changeRequestQuerySchema,
   changeRequestViewSchema,
   createChangeRequestSchema,
+  changeRouteQuerySchema,
+  changeRouteSchema,
   createDecisionSchema,
   createRiskSchema,
   decideSchema,
@@ -1889,6 +1891,18 @@ export const API_ROUTES = {
     status: 201,
     response: changeRequestViewSchema,
   }),
+  previewChangeRoute: route({
+    method: 'post',
+    path: '/initiatives/{id}/change-requests/route',
+    tag: TAGS.changes,
+    summary: 'Who would approve a change, and why (decision rights)',
+    description:
+      'Nothing is saved: the dialog shows where a request will go before it is sent.',
+    access: 'member',
+    body: changeRouteQuerySchema,
+    status: 200,
+    response: changeRouteSchema,
+  }),
   listChangeRequests: route({
     method: 'get',
     path: '/change-requests',
@@ -2006,7 +2020,8 @@ export const API_ROUTES = {
     method: 'get',
     path: '/indicators',
     tag: TAGS.indicators,
-    summary: 'What the organisation watches outside: the economy, its sector and competitors',
+    summary:
+      'What the organisation watches outside: the economy, its sector and competitors',
     description:
       'Each with its latest and previous value, the change, and whether a new value is due (slice 51a). Archived ones with `?archived=true`.',
     access: 'member',
@@ -2029,7 +2044,8 @@ export const API_ROUTES = {
     method: 'post',
     path: '/indicators/starter-set',
     tag: TAGS.indicators,
-    summary: 'Add the usual indicators for Nigeria and the world, with no values',
+    summary:
+      'Add the usual indicators for Nigeria and the world, with no values',
     description:
       'The naira exchange rate, inflation, food inflation, the policy rate, the crude oil price and annual GDP growth, each with its official feed. Ones already there by name are left alone.',
     access: STRATEGY_EDITOR_ROLES,
@@ -2125,7 +2141,8 @@ export const API_ROUTES = {
     method: 'post',
     path: '/indicators/import/preview',
     tag: TAGS.indicators,
-    summary: 'Check a filled-in indicator values sheet without changing anything',
+    summary:
+      'Check a filled-in indicator values sheet without changing anything',
     access: STRATEGY_EDITOR_ROLES,
     uploadField: 'file',
     status: 200,
@@ -2147,7 +2164,8 @@ export const API_ROUTES = {
     method: 'get',
     path: '/initiatives/{id}/assumptions',
     tag: TAGS.indicators,
-    summary: 'What an initiative depends on in the market, and whether it still holds',
+    summary:
+      'What an initiative depends on in the market, and whether it still holds',
     description:
       'Each assumption against a market indicator, checked against its latest value (slice 51b). Its owner, sponsor and the Strategy Office add and change them.',
     access: 'member',
@@ -2225,7 +2243,8 @@ export const API_ROUTES = {
     method: 'get',
     path: '/realignment-reviews/{id}',
     tag: TAGS.realignment,
-    summary: 'A review: each initiative with its signals and decision, and objectives with nothing in delivery',
+    summary:
+      'A review: each initiative with its signals and decision, and objectives with nothing in delivery',
     description:
       'While open the signals are live; once closed they are as they were when it closed. Sensitive initiatives the caller may not see are left out.',
     access: REALIGNMENT_READER_ROLES,
@@ -2248,7 +2267,8 @@ export const API_ROUTES = {
     method: 'post',
     path: '/realignment-reviews/{id}/continue-rest',
     tag: TAGS.realignment,
-    summary: 'Record continue, at their current priority, for every initiative not yet decided',
+    summary:
+      'Record continue, at their current priority, for every initiative not yet decided',
     description:
       'Decisions already recorded are kept, and these can be changed until the review closes. `409 REVIEW_CLOSED` once closed.',
     access: REALIGNMENT_DECIDER_ROLES,

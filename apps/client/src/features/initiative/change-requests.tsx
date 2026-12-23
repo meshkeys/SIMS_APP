@@ -1,4 +1,8 @@
-import type { ChangeRequestView, InitiativeDetail } from '@sims/contracts';
+import {
+  type ChangeRequestView,
+  DECISION_LEVEL_WORDS,
+  type InitiativeDetail,
+} from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -126,14 +130,23 @@ export function ChangeRequests({
                     <p className="mt-2 text-xs text-ink-muted">
                       Requested by {cr.requestedBy?.name ?? 'unknown'} on{' '}
                       {formatInstantDate(cr.createdAt, timeZone)}
-                      {cr.approver &&
-                        cr.status === 'PENDING' &&
-                        ` · waiting for ${cr.approver.name}`}
+                      {cr.status === 'PENDING' &&
+                        (cr.approver
+                          ? ` · waiting for ${cr.approver.name}`
+                          : cr.route?.level === 'BOARD'
+                            ? ' · waiting for the Board'
+                            : '')}
                       {cr.approver &&
                         cr.status !== 'PENDING' &&
                         cr.decidedAt &&
                         ` · decided by ${cr.approver.name} on ${formatInstantDate(cr.decidedAt, timeZone)}`}
                     </p>
+                    {cr.route && (
+                      <p className="mt-1 text-xs text-ink-muted">
+                        Goes to the {DECISION_LEVEL_WORDS[cr.route.level]}:{' '}
+                        {cr.route.reason}.
+                      </p>
+                    )}
                     {cr.decisionReason && (
                       <p className="mt-1 text-xs text-ink-muted">
                         Decision: “{cr.decisionReason}”
