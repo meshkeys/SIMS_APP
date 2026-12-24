@@ -1451,3 +1451,30 @@ colour tokens (ADR-045), with almost no colours written into components.
 - New colours must be added as tokens, with a dark value, rather than written into
   components.
 - PDFs and emails stay light; they are printed and read outside the app.
+
+## ADR-065 — A plain-language User Guide, built from Markdown with scripted screenshots
+
+**Context.** Staff across the organisation, not only the Strategy Office, need to know
+what each page and card means and how to use it. The technical documentation is written
+for builders and operators, and the screens change every slice.
+
+**Decision.**
+
+- **A separate guide** in `docs/user-guide/`, in everyday words, for all staff. It stays
+  generic: rules are given as samples, and the pictures show the demo organisation.
+- **Pictures first.** Each section shows a screenshot with numbered gold markers, then a
+  numbered key. Concepts are drawn as small HTML diagrams styled by the builder, not as
+  image files, so they stay sharp and are easy to change.
+- **Screenshots are made by a script** (`scripts/guide/capture-screens.mjs`, headless
+  Chrome) that signs in as the right person, opens each page and draws the markers. It runs
+  against a seeded test copy on test ports, never live data. Retaking them all takes a few
+  minutes, so the pictures can follow every change.
+- **Built like the technical documentation:** Markdown to one HTML page with the images
+  embedded, then a PDF from headless Chrome.
+
+**Consequences.**
+
+- Every slice that changes what people see updates the guide, its markers and pictures.
+- The marker positions live in the capture script; a renamed button shows up as a
+  "markers not found" warning.
+- In-app help (a ? on each page linking to its section) can be added on top later.

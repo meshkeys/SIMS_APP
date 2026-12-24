@@ -1,0 +1,91 @@
+# 13. How do I…?
+
+Short recipes for the most common jobs. The chapter in brackets has the pictures.
+
+## …sign in for the first time?
+
+1. Open the invitation email and press **Accept the invitation**.
+2. Choose a password and sign in. (Chapter 2)
+
+## …reset a forgotten password?
+
+1. On the sign-in page press **Forgot your password?**
+2. Type your email and open the link SIMS sends you. (Chapter 2)
+
+## …switch to dark mode?
+
+Press the **moon** beside your name at the bottom of the menu, or choose **Appearance**
+in your account menu. (Chapter 2)
+
+## …see how the whole plan is doing?
+
+Open the **Command Centre**. The banner gives the overall health; the matrix shows
+**delivery** against **value**. (Chapter 3)
+
+## …send my monthly update?
+
+1. Open **Monthly updates → My updates**.
+2. Type each milestone's progress this month, and **upload evidence** for any increase.
+3. Fill in the commentary; explain any delay and how you will recover.
+4. When **Before you submit** is all green, press **Submit for review**. (Chapter 6)
+
+## …answer a challenge on my update?
+
+1. Open **Monthly updates → My updates**. The challenged update says **Needs your
+   changes**.
+2. Read the question at the top, fix the figures or evidence, reply in **Conversation**
+   if helpful, and submit again. (Chapter 6)
+
+## …verify or approve an update?
+
+Open **Monthly updates → To review**, press **Review** on a row, check the evidence, then
+**Verify** / **Confirm and approve**, or **Challenge** with a comment. (Chapter 6)
+
+## …add a new initiative?
+
+**Initiatives → Add initiative**. Fill the four sections and press **Add initiative**.
+Plan its milestones, then press **Change status → Start delivery**. (Chapter 5)
+
+## …change the dates or budget of an active initiative?
+
+On the initiative press **Request change**, type the new values, read who will approve
+it, explain why and **Send for approval**. (Chapter 5)
+
+## …find all the delayed initiatives in my pillar?
+
+**Initiatives**, choose your **pillar**, press the **Delayed** chip. Press **Export to
+Excel** to keep the list. (Chapter 5)
+
+## …raise a problem I cannot solve?
+
+On the initiative add it under **Risks & issues**, or open **Risks → Raise escalation**
+and say what decision you need. (Chapter 8)
+
+## …record a market figure?
+
+**Indicators**, open the indicator, and use **Record a value** (Strategy Office). Most
+figures are fetched automatically each day. (Chapter 7)
+
+## …make the Board pack?
+
+**Reports**: choose the **Quarterly Board pack**, the locked quarter and the Board as the
+audience, tick the sections, write the narrative and generate it. (Chapter 9)
+
+## …update a project task given to me?
+
+**My work → Your project tasks**: change the status in the box, or **Add a response**.
+(Chapter 11)
+
+## …write the minutes of a meeting?
+
+Open the meeting from **Meetings**, type or upload the **minutes** and add **action
+items** for each follow-up. (Chapter 10)
+
+## …stop getting so many emails?
+
+**Alerts → Alert emails**: choose **once a day** or **never**. Reminder emails can be
+turned off on **My work**. (Chapter 11)
+
+## …invite a colleague?
+
+**Administration → Users & roles → Invite someone** (administrators only). (Chapter 12)

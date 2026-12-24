@@ -26,6 +26,9 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build -w @sims/contracts && npm run build -w @sims/server && npm run build -w @sims/client",
     "docs:build": "node scripts/build-docs.mjs",
+    "guide:build": "node scripts/build-user-guide.mjs",
+    "guide:sample": "node scripts/guide/sample-work.mjs",
+    "guide:screens": "node scripts/guide/capture-screens.mjs",
     "prepare": "npm run build -w @sims/contracts"
   },
   "allowScripts": {

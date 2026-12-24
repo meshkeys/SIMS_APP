@@ -2,6 +2,23 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-24 — User Guide for all staff (slice 54)
+
+- **A plain-language User Guide** (`npm run guide:build` → `docs/dist/SIMS-User-Guide.pdf`
+  and `.html`), separate from this technical documentation. It is written for anyone in
+  the organisation, explains what every page and card means, what it is for and how to
+  use it, and stays generic: the pictures show the sample organisation.
+- **Picture-led.** 57 annotated screenshots with gold, numbered markers, each followed by a
+  key that explains every number, plus diagrams: the strategy ladder, roles, health
+  colours, the monthly cycle, the initiative life stages, who approves a change, the
+  escalation ladder, the delivery against value matrix and the emails SIMS sends.
+- **Fourteen chapters:** welcome, getting started, the Command Centre, strategy, initiatives,
+  monthly updates, performance and market indicators, risks, reports, projects and
+  meetings, my work and alerts, administration, how-do-I recipes and a glossary.
+- **Retaken by script.** `npm run guide:sample` adds a sample project and meetings to a
+  test copy; `npm run guide:screens` signs in as the right people and retakes every
+  picture with its markers against test servers; `docs/user-guide/README.md` explains how.
+
 ## 2026-12-24 — Light and dark mode (slice 53)
 
 - **Each person chooses light, dark or match device.** The sun or moon button beside the

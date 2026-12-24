@@ -1,0 +1,52 @@
+# 14. Glossary
+
+| Word | What it means |
+|---|---|
+| **Action item** | A job agreed in a meeting, given to a person with a due date. |
+| **Amber** | Health colour: somewhat behind plan, or with a problem that needs watching. |
+| **Assumption** | Something outside the organisation an initiative depends on, such as an exchange rate, tied to a market indicator. |
+| **Audit trail** | The permanent record of who changed what, and when. |
+| **Baseline** | The original approved plan: dates, budget and milestone weights. Locked once delivery starts. |
+| **Benefit** | The money earned or saved (or another measured gain) that an initiative promised. |
+| **Benefits owner** | The person responsible for making sure the benefits arrive. |
+| **Board pack** | The report for the Board of Directors, built from a locked snapshot. |
+| **Business case** | Why an initiative is worth doing, and how success will be known. |
+| **Challenge** | Sending a monthly update back to its owner with a question. |
+| **Change request** | A request to change the locked dates, milestones, budget or scope of an active initiative. |
+| **Command Centre** | The home page: the whole plan at a glance, Oversight and the quarterly review. |
+| **Cycle** | One reporting month: the window when monthly updates are sent and reviewed. |
+| **Decision rights** | The rules for who approves a change request, by its size. |
+| **Dependency** | Another initiative this one waits on. |
+| **Early warning** | A sign that green or amber work is slipping, before it turns red. |
+| **Escalation** | A problem passed up to someone with more authority to decide. |
+| **Evidence** | A file that proves progress: a sign-off, report, test result or photo. |
+| **Executive sponsor** | The senior person who backs an initiative and approves its updates. |
+| **Green** | Health colour: on plan or close to it. |
+| **Health (RAG)** | Red, amber or green, worked out by the organisation's rules from how far behind plan the work is. |
+| **Heatmap** | The grid placing risks by how likely and how serious they are. |
+| **Initiative** | A funded piece of work that delivers part of the strategy. |
+| **Issue** | A problem that has already happened. |
+| **KPI** | Key performance indicator: a number that shows whether an objective is being met. |
+| **Locked** | Final and unchangeable, such as an approved month or the baseline. |
+| **Maker-checker** | One person proposes a change and another approves it. |
+| **Market indicator** | A figure from outside, such as inflation or the exchange rate. |
+| **Milestone** | A big step inside an initiative, with a weight. |
+| **MMO** | Meeting Management Office: the Meetings pages. |
+| **Objective** | What a pillar must achieve, measured by KPIs. |
+| **Owner** | The person who runs an initiative and sends its monthly update. |
+| **Pillar** | One of the few big areas the strategy is built on. |
+| **Pipeline** | Initiatives added but not started yet. |
+| **PMO** | Project Management Office: the Projects pages. |
+| **pp (percentage points)** | The gap between two percentages: 40% done against 55% planned is 15 pp behind. |
+| **Quarterly review** | The review each quarter that decides, for every initiative, to continue, speed up, pause or stop. |
+| **Realised** | Benefit that has actually arrived, checked by the Strategy Office. |
+| **Red** | Health colour: far behind plan, or with a serious problem. |
+| **Restricted** | A sensitive initiative only the people involved can see. |
+| **Risk** | Something that might go wrong. |
+| **Snapshot** | A locked copy of a month's or quarter's figures, used for reports. |
+| **Strategy Office** | The team that runs the plan, checks updates and prepares reports. |
+| **Task** | An everyday job with a person and a due date. |
+| **Trajectory** | Whether a KPI is heading for its target. |
+| **Verified** | Checked against the evidence by the Strategy Office. |
+| **Weight** | A milestone's share of the whole initiative. All weights add up to 100%. |
+| **Workstream** | One department's or team's part of a project. |

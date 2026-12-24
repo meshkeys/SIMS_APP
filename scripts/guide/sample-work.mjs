@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+/**
+ * Adds a sample project and two meetings to the demo organisation, so the
+ * user guide's screenshots of the PMO and MMO pages have something to show.
+ * Run once against a test copy after `npm run db:seed`, through the API.
+ *
+ * Usage: node scripts/guide/sample-work.mjs
+ *   GUIDE_API  the API (default http://localhost:3100/api/v1)
+ */
+const API = process.env.GUIDE_API ?? "http://localhost:3100/api/v1";
+const PASSWORD = process.env.GUIDE_PASSWORD ?? "Meridian-demo-2026";
+
+let token = "";
+
+async function call(method, path, body) {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  if (!res.ok)
+    throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+const items = (r) => (Array.isArray(r) ? r : (r?.items ?? r?.data ?? []));
+
+const login = await call("POST", "/auth/login", {
+  email: "amara.bello@meridian.example",
+  password: PASSWORD,
+});
+token = login.accessToken;
+
+async function person(name) {
+  const found = items(
+    await call("GET", `/members?q=${encodeURIComponent(name)}`),
+  );
+  const m = found.find((x) => x.name === name);
+  if (!m) throw new Error(`No member called ${name}`);
+  return m.membershipId;
+}
+
+const departments = items(await call("GET", "/departments"));
+const dept = (word) =>
+  departments.find((d) => d.name.toLowerCase().includes(word))?.id ?? null;
+
+const existing = items(await call("GET", "/projects"));
+// Run again, it starts over: the earlier sample project and meetings go.
+for (const p of existing.filter(
+  (p) => p.name === "Lagos Island flagship branch",
+))
+  await call("DELETE", `/projects/${p.id}`);
+const SAMPLE_MEETINGS = [
+  "Flagship branch progress review",
+  "January strategy committee",
+];
+for (const m of items(await call("GET", "/meetings")).filter((m) =>
+  SAMPLE_MEETINGS.includes(m.title),
+))
+  await call("DELETE", `/meetings/${m.id}`);
+
+const owner = await person("Bola Johnson");
+const sponsor = await person("Tunde Bakare");
+const leadIt = await person("Hassan Danjuma");
+const leadOps = await person("Adaeze Okafor");
+const staff = await person("Victor Ekpo");
+const staff2 = await person("Sade Adewale");
+
+const project = await call("POST", "/projects", {
+  name: "Lagos Island flagship branch",
+  description:
+    "Open a flagship branch on Lagos Island with a digital banking lounge, ready for customers by March 2027.",
+  ownerId: owner,
+  sponsorId: sponsor,
+  startDate: "2026-09-01",
+  endDate: "2027-03-31",
+});
+const id = project.id;
+await call("PATCH", `/projects/${id}`, { status: "ACTIVE" }).catch(() => {});
+
+await call("POST", `/projects/${id}/workstreams`, {
+  name: "Building and fit-out",
+  departmentId: dept("oper"),
+  leadId: leadOps,
+});
+const detail = await call("POST", `/projects/${id}/workstreams`, {
+  name: "Technology and systems",
+  departmentId: dept("tech"),
+  leadId: leadIt,
+});
+
+const ws = (name) => detail.workstreams.find((w) => w.name === name).id;
+const ws1 = { id: ws("Building and fit-out") };
+const ws2 = { id: ws("Technology and systems") };
+
+const tasks = [
+  [ws1.id, "Sign the lease", staff, "2026-09-30", true, "DONE"],
+  [
+    ws1.id,
+    "Complete the interior fit-out",
+    staff,
+    "2026-12-12",
+    false,
+    "IN_PROGRESS",
+  ],
+  [ws1.id, "Fire and safety certificate", staff2, "2027-01-20", true, "TODO"],
+  [
+    ws2.id,
+    "Install the network and ATMs",
+    staff2,
+    "2026-12-15",
+    false,
+    "BLOCKED",
+  ],
+  [
+    ws2.id,
+    "Set up the digital lounge tablets",
+    staff2,
+    "2027-02-10",
+    false,
+    "TODO",
+  ],
+  [ws2.id, "Branch go-live", leadIt, "2027-03-15", true, "TODO"],
+];
+for (const [
+  workstreamId,
+  title,
+  assigneeId,
+  dueDate,
+  isMilestone,
+  status,
+] of tasks) {
+  const after = await call("POST", `/projects/${id}/tasks`, {
+    workstreamId,
+    title,
+    assigneeId,
+    dueDate,
+    isMilestone,
+  });
+  if (status !== "TODO") {
+    const taskId = after.workstreams
+      .flatMap((w) => w.tasks)
+      .find((x) => x.title === title).id;
+    await call("PATCH", `/project-tasks/${taskId}`, { status }).catch((e) =>
+      console.warn(" ", e.message),
+    );
+  }
+}
+
+const budget = await call("POST", `/projects/${id}/budget-lines`, {
+  category: "Fit-out",
+  description: "Contractor, furniture and signage",
+  budgeted: 180_000_000,
+  spent: 126_000_000,
+});
+await call("POST", `/projects/${id}/budget-lines`, {
+  category: "Technology",
+  description: "Network, ATMs and lounge tablets",
+  budgeted: 95_000_000,
+  spent: 31_000_000,
+});
+await call("POST", `/projects/${id}/resources`, {
+  name: "Two customer service officers",
+  type: "PEOPLE",
+  quantity: 2,
+  estimatedCost: 14_000_000,
+  neededBy: "2027-02-15",
+  justification: "Staff the digital lounge from opening day.",
+  workstreamId: ws1.id,
+  budgetLineId: budget.lines.find((l) => l.category === "Fit-out").id,
+}).catch((e) => console.warn(" ", e.message));
+
+const review = await call("POST", "/meetings", {
+  title: "Flagship branch progress review",
+  meetingDate: "2026-12-18",
+  startTime: "10:00",
+  endTime: "11:00",
+  location: "Board room, Head Office",
+  agenda: "1. Fit-out progress\n2. Network and ATM delay\n3. Opening date",
+  projectId: id,
+  chairId: owner,
+  attendeeIds: [sponsor, leadIt, leadOps, staff],
+});
+await call("PATCH", `/meetings/${review.id}`, {
+  status: "HELD",
+  minutes:
+    "Fit-out is 70% done. The ATM vendor is two weeks late; Technology will escalate. Opening date kept at 15 March.",
+}).catch((e) => console.warn(" ", e.message));
+await call("POST", `/meetings/${review.id}/actions`, {
+  title: "Escalate the ATM delivery delay to the vendor",
+  assigneeId: leadIt,
+  dueDate: "2026-12-22",
+});
+await call("POST", `/meetings/${review.id}/actions`, {
+  title: "Share the revised fit-out schedule",
+  assigneeId: leadOps,
+  dueDate: "2027-01-09",
+});
+
+await call("POST", "/meetings", {
+  title: "January strategy committee",
+  meetingDate: "2027-01-14",
+  startTime: "09:00",
+  endTime: "11:30",
+  location: "Executive floor",
+  agenda:
+    "1. October cycle results\n2. Quarterly review decisions\n3. Board pack for Q4",
+  attendeeIds: [
+    sponsor,
+    await person("Ngozi Eze"),
+    await person("Daniel Okoro"),
+  ],
+});
+
+console.log("Added a sample project and two meetings.");

@@ -37,6 +37,8 @@ Postgres is published on **5433** so it never collides with a locally installed 
 | `npm run test:e2e -w @sims/server` | End-to-end tests against `sims_test` |
 | `npm run lint` / `npm run build` | All workspaces |
 | `npm run docs:build` | Build this documentation as PDF and HTML |
+| `npm run guide:build` | Build the User Guide for staff as PDF and HTML (see `docs/user-guide/README.md`) |
+| `npm run guide:screens` | Retake the User Guide pictures against test servers on ports 3100 and 4174 |
 | `npm run mail:test -- you@example.com` | Send one test email with the SMTP settings in `.env`, explaining any failure |
 
 ## 8.4 Environment variables

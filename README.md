@@ -13,6 +13,13 @@ the code). Build a downloadable PDF/HTML copy with:
 npm run docs:build    # → docs/dist/SIMS-Technical-Documentation.pdf
 ```
 
+A plain-language **User Guide** for all staff, with annotated screenshots, lives in
+[`docs/user-guide/`](docs/user-guide/README.md):
+
+```bash
+npm run guide:build   # → docs/dist/SIMS-User-Guide.pdf
+```
+
 ## Repository layout
 
 ```
