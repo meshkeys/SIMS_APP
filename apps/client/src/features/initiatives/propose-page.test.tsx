@@ -97,6 +97,10 @@ describe('Add initiative', () => {
     expect(
       await screen.findByRole('heading', { name: 'Add initiative' }),
     ).toBeVisible();
+    // A clear way back to the register, above the title.
+    expect(
+      screen.getByRole('link', { name: 'Back to initiatives' }),
+    ).toHaveAttribute('href', '/initiatives');
     for (const name of [
       '1 · Details',
       '2 · Strategic fit',

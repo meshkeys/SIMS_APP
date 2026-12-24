@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
 import { useApiMutation, useApiQuery } from '@/lib/api/query';
@@ -72,7 +73,7 @@ export function IndicatorsPage() {
         description="The economy, the sector and competitors: what the plan depends on, with the latest figures."
         actions={
           manage && (
-            <div className="flex flex-wrap gap-2">
+            <>
               {items.some((i) => i.feed) && (
                 <Button
                   variant="secondary"
@@ -96,7 +97,7 @@ export function IndicatorsPage() {
                 <Plus aria-hidden="true" />
                 Add indicator
               </Button>
-            </div>
+            </>
           )
         }
       />
@@ -126,40 +127,34 @@ export function IndicatorsPage() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <fieldset className="flex flex-wrap gap-1">
-          <legend className="sr-only">Show indicators</legend>
-          {[
+        <Segmented
+          label="Show indicators"
+          value={archived}
+          onChange={setArchived}
+          options={[
             { value: false, label: 'Watching' },
             { value: true, label: 'Archived' },
-          ].map((option) => (
+          ]}
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          {!archived && due > 0 && (
+            <Badge tone="warning">
+              {plural(due, 'indicator')} {due === 1 ? 'needs' : 'need'} a new
+              value
+            </Badge>
+          )}
+          {manage && !archived && (
             <Button
-              key={option.label}
+              variant="secondary"
               size="sm"
-              variant={archived === option.value ? 'primary' : 'secondary'}
-              aria-pressed={archived === option.value}
-              onClick={() => setArchived(option.value)}
+              loading={starter.isPending}
+              onClick={() => starter.mutate({})}
             >
-              {option.label}
+              {!starter.isPending && <ListPlus aria-hidden="true" />}
+              Add the usual indicators
             </Button>
-          ))}
-        </fieldset>
-        {!archived && due > 0 && (
-          <p className="text-sm text-ink-muted">
-            {plural(due, 'indicator')} {due === 1 ? 'needs' : 'need'} a new
-            value.
-          </p>
-        )}
-        {manage && !archived && (
-          <Button
-            variant="ghost"
-            size="sm"
-            loading={starter.isPending}
-            onClick={() => starter.mutate({})}
-          >
-            {!starter.isPending && <ListPlus aria-hidden="true" />}
-            Add the usual indicators
-          </Button>
-        )}
+          )}
+        </div>
       </div>
 
       {list.isPending ? (

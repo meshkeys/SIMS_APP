@@ -2,6 +2,25 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-24 — Tidy page layout (slice 54c)
+
+- **Buttons on the title's row.** Every page's buttons now sit level with its title at the
+  right, instead of sinking to the description line (Market indicators, Plan, Projects),
+  stacking unevenly (Meetings) or piling up beside a picker (Record KPI actuals). On a
+  phone they drop below the title and wrap neatly.
+- **A clear way back.** Every page reached from another has a **Back to …** button with an
+  arrow above its title: Add initiative and an initiative (**Back to initiatives**), a
+  project and its uploads, a meeting, an indicator, the uploads and Record KPI actuals.
+  It replaces faint text links, a breadcrumb and a link hidden in the context line.
+- **One look for view switches:** Watching / Archived on Market indicators and the status
+  filter in Users & roles now match Your meetings / All meetings and Oversight.
+- **Card actions together:** the quarterly review's Continue the rest sits beside Discard
+  and Close the review; a meeting's Save minutes and Upload minutes file share one row;
+  Add task on each workstream is outlined so it no longer competes with the page's main
+  buttons. On Market indicators, how many need a new value is a yellow note beside
+  Add the usual indicators.
+- **User Guide:** text, markers and 20 pictures updated.
+
 ## 2026-12-24 — Help in the app (slice 54b)
 
 - **A ? beside the bell** (in the phone's top bar, and on the sign-in pages) opens the User

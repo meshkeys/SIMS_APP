@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { FileSpreadsheet, Flag, Pencil, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
+import { BackLink } from '@/components/ui/back-link';
 import { Alert } from '@/components/ui/alert';
 import { Badge, HealthBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -84,12 +85,7 @@ function Project({ project }: { project: ProjectDetail }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/projects"
-        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        Project Management Office
-      </Link>
+      <BackLink to="/projects">Back to projects</BackLink>
       <header className="rounded-card bg-sidebar p-6 text-white shadow-card">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
@@ -291,7 +287,11 @@ function Workstream({
             {formatPercent(workstream.progress)}
           </span>
           {workstream.can.manageTasks && (
-            <Button size="sm" onClick={() => setTask('new')}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setTask('new')}
+            >
               <Plus aria-hidden="true" />
               Add task
             </Button>

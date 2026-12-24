@@ -59,9 +59,9 @@ sector's figures and competitors' results.
 
 ![Market indicators](images/indicators.jpg)
 
-1. **Watching / Archived:** the indicators you follow, or those put aside. The line beside
-   them says how many need a new value. **Add the usual indicators** adds a ready-made set
-   for Nigeria, each linked to its official source.
+1. **Watching / Archived:** the indicators you follow, or those put aside. The yellow note
+   on the right says how many need a new value. **Add the usual indicators** adds a
+   ready-made set for Nigeria, each linked to its official source.
 2. **Fetch latest values** (Strategy Office): reads every automatic source now. SIMS also
    does this by itself **every day**. It never overwrites a figure someone typed in.
 3. **Add indicator:** add your own, such as a sector figure or a competitor's result.

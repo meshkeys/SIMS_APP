@@ -1506,3 +1506,29 @@ they are, on the page that puzzles them, and the guide must match the version th
 - The generated `apps/client/public/guide/` is ignored by git; the build needs `marked`
   (a root dev dependency) and `docs/user-guide/`, both present in the Docker build stage.
 - Per-card help (small ? next to individual cards) can be added later on the same map.
+
+## ADR-067 — One page layout: actions on the title row, a Back button, one view switch
+
+**Context.** Pages had grown their own headers. Actions were aligned to the bottom of
+the title block, so with a description they sank level with its last line, and long
+descriptions squeezed them until they stacked. The way back was a breadcrumb on one page,
+a link in the context line on another, faint text at the right on others, and a button
+on one. View switches came in two looks.
+
+**Decision.**
+
+- `PageHeader` puts the actions on the title's row, in a row that wraps as a whole, with
+  the description below. Pages pass actions and never wrap them in their own containers.
+- A shared `BackLink` (outlined small button, left arrow, "Back to …") goes in
+  `PageHeader`'s `back` slot, or above a page's own header (initiative, project and
+  meeting pages), on every page reached from another. Typed like the router's `Link`.
+- A shared `Segmented` switch for views of one list; links that act as a switch use the
+  same classes.
+- A card's actions sit together in its header; repeated per-row actions are outlined
+  rather than navy.
+
+**Consequences.**
+
+- New pages get the alignment and the way back by using `PageHeader` and `BackLink`;
+  review for hand-made headers or text links that say "Back".
+- Breadcrumbs are not used; the page's own context line and title say where you are.

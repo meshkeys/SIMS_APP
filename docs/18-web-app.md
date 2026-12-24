@@ -46,6 +46,28 @@ WCAG AA contrast (checked when the palette was defined). Status is never shown b
 alone — badges always carry their word ("At risk"). Health labels come from one table
 (`lib/health.ts`), so every screen says the same thing.
 
+### Page layout: headers, back buttons and switches (slice 54c)
+
+Every page is put together the same way, from shared pieces in `components/ui/`:
+
+- **`PageHeader`**: the way back, the gold context line, the title, and the page's
+  actions **on the title's row** at the right (the main action in navy, the others
+  outlined), with the description underneath. The row wraps as a whole: on a narrow
+  screen the actions drop below the title and then wrap among themselves, so they never
+  sink to the description line, stack unevenly or run off the screen.
+- **`BackLink`**: a small outlined button with a left arrow, always worded "Back to …"
+  ("Back to initiatives", "Back to the project"), above the title of every page reached
+  from another: Add initiative, an initiative, a project and its uploads, a meeting, the
+  meetings upload, an indicator and its upload, the plan's bulk set-up and Record KPI
+  actuals. It takes the same props as the router's `Link`, typed per route.
+- **`Segmented`**: the two-or-three-way switch between views of one list (Watching /
+  Archived, Your meetings / All meetings, people by status); Oversight's switch uses the
+  same look (`segmentFrame`, `segmentOption` in `styles.ts`).
+- **Button looks** (`buttonVariants`) live in `styles.ts`, shared by `Button`, `BackLink`
+  and links styled as buttons. A card's actions sit together in its header, not split
+  between the header and the body; repeated row actions (Add task on each workstream) are
+  outlined, so the navy stays for the page's main action.
+
 ### Light and dark mode (slice 53)
 
 Each person chooses **Light**, **Dark** or **Match device** (the default, which follows

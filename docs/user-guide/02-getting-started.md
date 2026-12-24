@@ -62,6 +62,13 @@ Once you are signed in, every page has the same frame:
 6. **Your account.** Your name and role. Click it to open the account menu (below).
 7. **Light or dark mode.** One click switches between a light and a dark screen.
 
+Every page is laid out the same way: its **title** at the top left, with the page's
+**buttons on the same line** at the right (the main one in dark blue). A page you reach
+from another page, such as an initiative or **Add initiative**, has a **Back to …**
+button with an arrow above its title, for example **Back to initiatives**. Where a list
+has two views, such as **Watching / Archived** or **Your meetings / All meetings**, a
+two-part switch under the title chooses between them.
+
 ## The account menu {#account-menu}
 
 Click your name at the bottom of the menu:

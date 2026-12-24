@@ -3,10 +3,11 @@ import {
   type InitiativeStatus,
   REALIGNMENT_DECISION_LABELS,
 } from '@sims/contracts';
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { Tabs } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { useSession } from '@/auth/use-auth';
+import { BackLink } from '@/components/ui/back-link';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -65,12 +66,7 @@ export function InitiativePage() {
   if (initiative.isError) {
     return (
       <div className="flex flex-col gap-6">
-        <Link
-          to="/initiatives"
-          className="text-sm text-primary underline underline-offset-4"
-        >
-          Back to the register
-        </Link>
+        <BackLink to="/initiatives">Back to initiatives</BackLink>
         <Card>
           {initiative.error.status === 404 ? (
             <EmptyState
@@ -316,7 +312,10 @@ function Notices({ initiative }: { initiative: InitiativeDetail }) {
   const review = initiative.realignment;
   if (review && (review.decision !== 'CONTINUE' || review.reason)) {
     notices.push({
-      tone: review.decision === 'STOP' || review.decision === 'PAUSE' ? 'warning' : 'info',
+      tone:
+        review.decision === 'STOP' || review.decision === 'PAUSE'
+          ? 'warning'
+          : 'info',
       title: `${review.reviewTitle}: ${REALIGNMENT_DECISION_LABELS[review.decision].toLowerCase()}, priority ${review.priority}`,
       text: review.reason ?? undefined,
     });

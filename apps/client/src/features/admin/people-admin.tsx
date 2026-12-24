@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
+import { Segmented } from '@/components/ui/segmented';
 import { Field, Input } from '@/components/ui/form';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
@@ -75,24 +76,18 @@ export function PeopleAdmin() {
           }
         />
         <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-4">
-          <fieldset className="flex flex-wrap gap-1">
-            <legend className="sr-only">Show members by status</legend>
-            {STATUSES.map((s) => (
-              <Button
-                key={s.key}
-                size="sm"
-                variant={status === s.key ? 'primary' : 'secondary'}
-                aria-pressed={status === s.key}
-                onClick={() => {
-                  setStatus(s.key);
-                  setPage(1);
-                }}
-              >
-                {s.label}
-                {counts && ` (${counts[s.key]})`}
-              </Button>
-            ))}
-          </fieldset>
+          <Segmented
+            label="Show members by status"
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+            options={STATUSES.map((s) => ({
+              value: s.key,
+              label: counts ? `${s.label} (${counts[s.key]})` : s.label,
+            }))}
+          />
           <Field label="Search people" className="w-full sm:w-64">
             {(control) => (
               <Input

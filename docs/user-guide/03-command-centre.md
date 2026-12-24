@@ -163,8 +163,9 @@ out.
 
 1. **The review.** Its name, who started it, and how many initiatives are decided so far
    ("0 of 32 decided").
-2. **Continue the rest.** Marks every initiative not yet decided as "continue" in one go,
-   once you have dealt with the ones that need a real decision.
+2. **Continue the rest.** Beside **Close the review**. Marks every initiative not yet
+   decided as "continue" in one go, once you have dealt with the ones that need a real
+   decision.
 3. **Close the review.** Carries out the decisions. It is only possible once every
    initiative has a decision. **Discard** throws an open review away.
 4. **Each initiative** shows how much is done against plan ("65% done vs 74% planned ·

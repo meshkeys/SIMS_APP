@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { BackLink } from '@/components/ui/back-link';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { download, upload } from '@/lib/api/client';
@@ -47,14 +48,10 @@ export function ProjectBulkPage() {
         title="Bulk upload"
         documentTitle={`Bulk upload · ${code}`}
         description={`Add many workstreams and tasks to ${name} at once, from one sheet.`}
-        actions={
-          <Link
-            to="/projects/$id"
-            params={{ id }}
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
+        back={
+          <BackLink to="/projects/$id" params={{ id }}>
             Back to the project
-          </Link>
+          </BackLink>
         }
       />
       {can.plan ? (

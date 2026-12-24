@@ -1,20 +1,11 @@
 import { Link } from '@tanstack/react-router';
-import { cn } from '@/lib/cn';
+import { segmentFrame, segmentOption } from '@/components/ui/styles';
 
 /** Oversight of the plan, or of projects and meetings (slice 48b). */
 export function ViewSwitch({ view }: { view: 'plan' | 'delivery' }) {
-  const tab = (active: boolean) =>
-    cn(
-      'rounded px-4 py-1.5 text-sm font-medium',
-      active
-        ? 'bg-sidebar text-white dark:bg-sidebar-active'
-        : 'text-ink-muted hover:text-ink',
-    );
+  const tab = segmentOption;
   return (
-    <nav
-      aria-label="What to oversee"
-      className="flex w-fit gap-1 rounded-md border border-border bg-surface p-1"
-    >
+    <nav aria-label="What to oversee" className={segmentFrame}>
       <Link
         to="/oversight"
         search={{}}

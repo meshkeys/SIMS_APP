@@ -10,6 +10,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { BackLink } from '@/components/ui/back-link';
 import { PageHeader } from '@/components/ui/page-header';
 import { download, upload } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/errors';
@@ -29,14 +30,7 @@ export function MeetingsBulkPage() {
         eyebrow="Meeting Management Office"
         title="Meetings upload"
         description="Add many meetings, their attendees and action items at once, from one sheet. You are recorded as having scheduled each one."
-        actions={
-          <Link
-            to="/meetings"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Back to meetings
-          </Link>
-        }
+        back={<BackLink to="/meetings">Back to meetings</BackLink>}
       />
       <BulkUpload />
     </div>

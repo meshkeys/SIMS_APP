@@ -1,8 +1,8 @@
 import type { InitiativeDetail, InitiativeStatus } from '@sims/contracts';
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
+import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -41,22 +41,7 @@ export function InitiativeHeader({
 
   return (
     <header className="flex flex-col gap-4">
-      <nav aria-label="Breadcrumb" className="text-sm text-ink-muted">
-        <ol className="flex gap-1.5">
-          <li>
-            <Link
-              to="/initiatives"
-              className="text-primary underline underline-offset-4"
-            >
-              Initiatives
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="font-mono">
-            {initiative.code}
-          </li>
-        </ol>
-      </nav>
+      <BackLink to="/initiatives">Back to initiatives</BackLink>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">

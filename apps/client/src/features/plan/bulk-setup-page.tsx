@@ -14,6 +14,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { BackLink } from '@/components/ui/back-link';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/states';
 import { hasAnyRole } from '@/lib/access';
@@ -46,14 +47,7 @@ export function BulkSetupPage() {
         eyebrow="Plan"
         title="Bulk set-up"
         description="Add many pillars, objectives, initiatives and tasks at once from a spreadsheet, for example a plan the Board approved."
-        actions={
-          <Link
-            to="/plan"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Back to the plan
-          </Link>
-        }
+        back={<BackLink to="/plan">Back to the plan</BackLink>}
       />
       {allowed ? (
         <BulkSetup />

@@ -4,10 +4,11 @@ import type {
   PeriodSummary,
 } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useSession } from '@/auth/use-auth';
 import { Alert } from '@/components/ui/alert';
+import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -47,6 +48,7 @@ export function KpiActualsPage() {
 
   const header = (
     <PageHeader
+      back={<BackLink to="/performance">Back to KPIs &amp; benefits</BackLink>}
       eyebrow="Performance · KPI actuals"
       title="Record KPI actuals"
       description={
@@ -55,14 +57,10 @@ export function KpiActualsPage() {
           : 'Enter the readings for the KPIs you own. The Strategy Office verifies them before they count.'
       }
       actions={
-        <>
-          {periods.data && periods.data.length > 0 && (
-            <PeriodSelect periods={periods.data} value={periodId} />
-          )}
-          <Button variant="secondary" asChild>
-            <Link to="/performance">Back to KPIs & benefits</Link>
-          </Button>
-        </>
+        periods.data &&
+        periods.data.length > 0 && (
+          <PeriodSelect periods={periods.data} value={periodId} />
+        )
       }
     />
   );

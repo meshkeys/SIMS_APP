@@ -5,7 +5,7 @@ import {
   type MapElement,
 } from '@sims/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import {
   Controller,
@@ -20,6 +20,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Field, Input, Select, Textarea } from '@/components/ui/form';
+import { BackLink } from '@/components/ui/back-link';
 import { PageHeader } from '@/components/ui/page-header';
 import { PeoplePicker } from '@/components/ui/people-picker';
 import { inviteeValue, splitPerson } from '@/lib/assignee';
@@ -174,11 +175,8 @@ function ProposeForm({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={
-          <Link to="/initiatives" className="hover:underline">
-            Initiatives
-          </Link>
-        }
+        back={<BackLink to="/initiatives">Back to initiatives</BackLink>}
+        eyebrow="Initiatives"
         title="Add initiative"
         description="Describe what you want to do, which part of the strategy it delivers, who is accountable, and when."
       />

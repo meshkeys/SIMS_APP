@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Download, Pencil, Plus, Trash2, Upload, Users } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { BackLink } from '@/components/ui/back-link';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -83,12 +84,7 @@ function Meeting({ meeting }: { meeting: MeetingDetail }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to="/meetings"
-        className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-      >
-        Meeting Management Office
-      </Link>
+      <BackLink to="/meetings">Back to meetings</BackLink>
       <header className="rounded-card bg-sidebar p-6 text-white shadow-card">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
@@ -296,14 +292,26 @@ function Minutes({ meeting }: { meeting: MeetingDetail }) {
               onChange={(e) => setText(e.target.value)}
               placeholder="Decisions, discussion points, next steps…"
             />
-            <div>
-              <Button
-                type="submit"
-                variant="secondary"
-                disabled={!dirty}
-                loading={save.isPending}
-              >
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" disabled={!dirty} loading={save.isPending}>
                 Save minutes
+              </Button>
+              <span className="px-1 text-sm text-ink-muted">or</span>
+              <input
+                ref={input}
+                type="file"
+                aria-label="Minutes file"
+                tabIndex={-1}
+                className="sr-only"
+                onChange={(e) => void send(e.target.files?.[0])}
+              />
+              <Button
+                variant="secondary"
+                loading={busy}
+                onClick={() => input.current?.click()}
+              >
+                {!busy && <Upload aria-hidden="true" />}
+                Upload minutes file
               </Button>
             </div>
           </form>
@@ -352,26 +360,6 @@ function Minutes({ meeting }: { meeting: MeetingDetail }) {
               </li>
             ))}
           </ul>
-        )}
-        {meeting.can.edit && (
-          <div>
-            <input
-              ref={input}
-              type="file"
-              aria-label="Minutes file"
-              tabIndex={-1}
-              className="sr-only"
-              onChange={(e) => void send(e.target.files?.[0])}
-            />
-            <Button
-              variant="secondary"
-              loading={busy}
-              onClick={() => input.current?.click()}
-            >
-              {!busy && <Upload aria-hidden="true" />}
-              Upload minutes file
-            </Button>
-          </div>
         )}
       </CardBody>
     </Card>

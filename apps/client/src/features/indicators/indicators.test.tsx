@@ -129,7 +129,9 @@ describe('Market indicators', () => {
     const fx = within(economy).getByRole('link', { name: /Exchange rate/ });
     expect(fx).toHaveTextContent('1,520.5 ₦ per $');
     expect(fx).toHaveTextContent('+22.25');
-    const cpi = within(economy).getByRole('link', { name: /Headline inflation/ });
+    const cpi = within(economy).getByRole('link', {
+      name: /Headline inflation/,
+    });
     expect(cpi).toHaveTextContent('32.7%');
     expect(cpi).toHaveTextContent('−0.4 pts');
     expect(cpi).toHaveTextContent('Needs updating');
@@ -138,7 +140,7 @@ describe('Market indicators', () => {
         'No value yet',
       ),
     ).toBeVisible();
-    expect(screen.getByText('2 indicators need a new value.')).toBeVisible();
+    expect(screen.getByText('2 indicators need a new value')).toBeVisible();
     expect(screen.getByRole('link', { name: /Upload values/ })).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -171,9 +173,7 @@ describe('Market indicators', () => {
   it('records a value, saying when it corrects one already there', async () => {
     const { user, sent, container } = renderAt(`/indicators/${FX.id}`);
 
-    expect(
-      await screen.findByRole('heading', { name: FX.name }),
-    ).toBeVisible();
+    expect(await screen.findByRole('heading', { name: FX.name })).toBeVisible();
     expect(
       screen.getByRole('img', { name: /1,520\.5 ₦ per \$ on 19 Dec 2026/ }),
     ).toBeVisible();
@@ -230,9 +230,24 @@ describe('Market indicators', () => {
         'GET /api/v1/performance': () =>
           json(200, {
             scorecard: [
-              { id: id(801), code: 'K01', name: 'Non-interest income share', unit: '%' },
-              { id: id(802), code: 'K02', name: 'Cost-to-income ratio', unit: ' % ' },
-              { id: id(803), code: 'K03', name: 'Active digital users', unit: 'users' },
+              {
+                id: id(801),
+                code: 'K01',
+                name: 'Non-interest income share',
+                unit: '%',
+              },
+              {
+                id: id(802),
+                code: 'K02',
+                name: 'Cost-to-income ratio',
+                unit: ' % ',
+              },
+              {
+                id: id(803),
+                code: 'K03',
+                name: 'Active digital users',
+                unit: 'users',
+              },
             ],
           }),
         [`PATCH /api/v1/kpis/${id(802)}`]: (init) => {
@@ -242,8 +257,12 @@ describe('Market indicators', () => {
       },
     });
 
-    const card = await screen.findByRole('region', { name: 'KPIs compared with it' });
-    expect(within(card).getByText('K01 · Non-interest income share')).toBeVisible();
+    const card = await screen.findByRole('region', {
+      name: 'KPIs compared with it',
+    });
+    expect(
+      within(card).getByText('K01 · Non-interest income share'),
+    ).toBeVisible();
     expect(within(card).getByText('Behind')).toBeVisible();
     expect(within(card).getAllByRole('listitem')[0]).toHaveTextContent(
       /23% on 30 Sept? 2026 · −9\.7 pts against itBehind/,
@@ -251,9 +270,13 @@ describe('Market indicators', () => {
     // Only KPIs in % not already compared are offered.
     const select = within(card).getByLabelText('Compare a KPI');
     expect(
-      await within(select).findByRole('option', { name: 'K02 · Cost-to-income ratio' }),
+      await within(select).findByRole('option', {
+        name: 'K02 · Cost-to-income ratio',
+      }),
     ).toBeInTheDocument();
-    expect(within(select).queryByRole('option', { name: /K01|K03/ })).toBeNull();
+    expect(
+      within(select).queryByRole('option', { name: /K01|K03/ }),
+    ).toBeNull();
     await user.selectOptions(select, id(802));
     await user.click(within(card).getByRole('button', { name: 'Compare' }));
 
@@ -269,7 +292,8 @@ describe('Market indicators', () => {
       ...FX,
       feed: 'CBN_USD_OFFICIAL',
       feedCheckedAt: '2026-12-22T06:00:00.000Z',
-      feedProblem: 'Central Bank of Nigeria did not answer, so nothing was recorded.',
+      feedProblem:
+        'Central Bank of Nigeria did not answer, so nothing was recorded.',
     };
     let calls = 0;
     const { user, container } = renderAt(`/indicators/${FX.id}`, {
@@ -294,7 +318,9 @@ describe('Market indicators', () => {
     expect(
       screen.getByText(/Central Bank of Nigeria did not answer/),
     ).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Fetch latest values' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Fetch latest values' }),
+    );
 
     expect(
       await screen.findByText(
@@ -316,7 +342,15 @@ describe('Market indicators', () => {
         'POST /api/v1/indicators/fetch': () =>
           json(200, {
             items: [
-              { id: FX.id, name: FX.name, added: 5, alreadyRecorded: 0, keptYours: 0, latest: null, problem: null },
+              {
+                id: FX.id,
+                name: FX.name,
+                added: 5,
+                alreadyRecorded: 0,
+                keptYours: 0,
+                latest: null,
+                problem: null,
+              },
               {
                 id: CPI.id,
                 name: CPI.name,
@@ -324,7 +358,8 @@ describe('Market indicators', () => {
                 alreadyRecorded: 0,
                 keptYours: 0,
                 latest: null,
-                problem: 'Central Bank of Nigeria did not answer, so nothing was recorded.',
+                problem:
+                  'Central Bank of Nigeria did not answer, so nothing was recorded.',
               },
             ],
           }),
@@ -333,22 +368,28 @@ describe('Market indicators', () => {
 
     const fx = await screen.findByRole('link', { name: /Exchange rate/ });
     expect(fx).toHaveTextContent('Fetched automatically');
-    await user.click(screen.getByRole('button', { name: 'Fetch latest values' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Fetch latest values' }),
+    );
 
-    expect(await screen.findByText('Added 5 new values from 1 source.')).toBeVisible();
     expect(
-      screen.getByText(/Headline inflation \(year on year\): Central Bank of Nigeria did not answer/),
+      await screen.findByText('Added 5 new values from 1 source.'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Headline inflation \(year on year\): Central Bank of Nigeria did not answer/,
+      ),
     ).toBeVisible();
   });
 
   it('shows the figures read-only to everyone else', async () => {
     renderAt(`/indicators/${FX.id}`, { manage: false });
 
-    expect(
-      await screen.findByRole('heading', { name: FX.name }),
-    ).toBeVisible();
+    expect(await screen.findByRole('heading', { name: FX.name })).toBeVisible();
     expect(screen.queryByText('Record a value')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Remove the value/ })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /Remove the value/ }),
+    ).toBeNull();
     expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
   });
 });

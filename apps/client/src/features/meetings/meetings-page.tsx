@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import { Segmented } from '@/components/ui/segmented';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
@@ -35,46 +36,30 @@ export function MeetingsPage() {
         title="Meeting Management Office (MMO)"
         description="Committees, reviews and any other meeting you are part of: those you chair, scheduled or attend, or hold an action item from. The Strategy Office keeps a register of all meetings and reads those not marked confidential."
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/meetings/bulk"
-              className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-muted"
-            >
-              <FileSpreadsheet aria-hidden="true" className="size-4" />
-              Upload meetings sheet
-            </Link>
+          <>
+            <Button variant="secondary" asChild>
+              <Link to="/meetings/bulk">
+                <FileSpreadsheet aria-hidden="true" />
+                Upload meetings sheet
+              </Link>
+            </Button>
             <Button onClick={() => setScheduling(true)}>
               <CalendarPlus aria-hidden="true" />
               Schedule a meeting
             </Button>
-          </div>
+          </>
         }
       />
       {keepsRegister && (
-        <fieldset className="inline-flex w-fit rounded-md border border-border bg-surface p-1">
-          <legend className="sr-only">Which meetings</legend>
-          {(
-            [
-              ['mine', 'Your meetings'],
-              ['all', 'All meetings'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={view === key}
-              onClick={() => setView(key)}
-              className={cn(
-                'rounded px-4 py-1.5 text-sm font-medium',
-                view === key
-                  ? 'bg-sidebar text-white dark:bg-sidebar-active'
-                  : 'text-ink-muted hover:text-ink',
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </fieldset>
+        <Segmented
+          label="Which meetings"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'mine', label: 'Your meetings' },
+            { value: 'all', label: 'All meetings' },
+          ]}
+        />
       )}
       {view === 'all' && keepsRegister ? <Register /> : <Mine />}
       {scheduling && (

@@ -156,6 +156,7 @@ function ReviewView({ id }: { id: string }) {
   const r = review.data;
   const open = r.status === 'OPEN';
   const missing = r.counts.initiatives - r.counts.decided;
+  const canContinue = open && missing > 0 && r.can.decide;
 
   return (
     <>
@@ -169,8 +170,20 @@ function ReviewView({ id }: { id: string }) {
               : `Closed by ${r.closedBy?.name ?? 'someone'} on ${formatInstantDay(r.closedAt!, timeZone)} · ${r.plan.name}`
           }
           action={
-            (r.can.close || r.can.remove) && (
-              <div className="flex flex-wrap gap-2">
+            (r.can.close || r.can.remove || canContinue) && (
+              <div className="flex flex-wrap justify-end gap-2">
+                {canContinue && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={continueRest.isPending}
+                    onClick={() =>
+                      continueRest.mutate({ params: { id: r.id } })
+                    }
+                  >
+                    Continue the rest ({missing})
+                  </Button>
+                )}
                 {r.can.remove && (
                   <Button
                     variant="secondary"
@@ -191,24 +204,13 @@ function ReviewView({ id }: { id: string }) {
         />
         <CardBody className="flex flex-col gap-3 pt-0">
           <p className="text-sm text-ink">{countsLine(r.counts)}</p>
-          {open && missing > 0 && r.can.decide && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="max-w-2xl text-sm text-ink-muted">
-                Decide on each initiative, then close the review: priorities
-                are set, paused work goes on hold, stopped work is cancelled,
-                and owners and sponsors are told.
-              </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={continueRest.isPending}
-                onClick={() =>
-                  continueRest.mutate({ params: { id: r.id } })
-                }
-              >
-                Continue the rest ({missing})
-              </Button>
-            </div>
+          {canContinue && (
+            <p className="max-w-2xl text-sm text-ink-muted">
+              Decide on each initiative, then close the review: priorities are
+              set, paused work goes on hold, stopped work is cancelled, and
+              owners and sponsors are told. Continue the rest marks every
+              initiative not yet decided as continue.
+            </p>
           )}
           {continueRest.isError && (
             <Alert tone="danger">{errorMessage(continueRest.error)}</Alert>
@@ -290,9 +292,7 @@ function ReviewView({ id }: { id: string }) {
           onClose={() => setDeciding(null)}
         />
       )}
-      {closing && (
-        <CloseDialog review={r} onClose={() => setClosing(false)} />
-      )}
+      {closing && <CloseDialog review={r} onClose={() => setClosing(false)} />}
       {discarding && (
         <Dialog
           open

@@ -287,6 +287,7 @@ screen("add-initiative", async (b) => {
     marks: [
       { n: 1, text: "1 · Details", up: "card" },
       { n: 2, text: "What happens next", up: "card" },
+      { n: 3, text: "Back to initiatives", at: "right" },
     ],
   });
 });

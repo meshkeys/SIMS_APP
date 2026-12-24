@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select } from '@/components/ui/form';
+import { BackLink } from '@/components/ui/back-link';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { ApiError, errorMessage } from '@/lib/api/errors';
@@ -81,14 +82,7 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
         eyebrow={`Market indicators · ${INDICATOR_CATEGORY_LABELS[indicator.category]}`}
         title={indicator.name}
         description={indicator.description ?? undefined}
-        actions={
-          <Link
-            to="/indicators"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            All indicators
-          </Link>
-        }
+        back={<BackLink to="/indicators">Back to indicators</BackLink>}
       />
 
       {indicator.archived && (
@@ -114,8 +108,8 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
       )}
       {indicator.usedForInflation && (
         <Alert tone="info" title="The inflation measure">
-          Realised benefits are also shown after inflation, in the prices of
-          the plan's start, using this rate.
+          Realised benefits are also shown after inflation, in the prices of the
+          plan's start, using this rate.
         </Alert>
       )}
 
@@ -181,7 +175,9 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
             )}
             {feed && (
               <div>
-                <dt className="text-xs text-ink-muted">Fetched automatically</dt>
+                <dt className="text-xs text-ink-muted">
+                  Fetched automatically
+                </dt>
                 <dd className="text-ink">{feed.label}</dd>
                 <dd className="text-xs text-ink-muted">
                   {indicator.feedCheckedAt
@@ -227,9 +223,7 @@ function IndicatorView({ indicator }: { indicator: IndicatorDetail }) {
         <RecordValue indicator={indicator} />
       )}
 
-      {indicator.dependents.length > 0 && (
-        <Dependents indicator={indicator} />
-      )}
+      {indicator.dependents.length > 0 && <Dependents indicator={indicator} />}
 
       {(indicator.comparedKpis.length > 0 ||
         (can.manage && !indicator.archived)) && (
@@ -431,7 +425,11 @@ function ComparedKpis({ indicator }: { indicator: IndicatorDetail }) {
   const queryClient = useQueryClient();
   const manage = indicator.can.manage && !indicator.archived;
   // The current plan's KPIs, with their units.
-  const kpis = useApiQuery('getPerformance', { query: {} }, { enabled: manage });
+  const kpis = useApiQuery(
+    'getPerformance',
+    { query: {} },
+    { enabled: manage },
+  );
   const [kpiId, setKpiId] = useState('');
   const link = useApiMutation('updateKpi', {
     onSuccess: async () => {
@@ -601,7 +599,9 @@ function Values({ indicator }: { indicator: IndicatorDetail }) {
   const { organisation } = useSession();
   const queryClient = useQueryClient();
   const [all, setAll] = useState(false);
-  const shown = all ? indicator.values : indicator.values.slice(0, FIRST_VALUES);
+  const shown = all
+    ? indicator.values
+    : indicator.values.slice(0, FIRST_VALUES);
   const remove = useApiMutation('removeIndicatorValue', {
     onSuccess: () => queryClient.invalidateQueries(),
   });
@@ -661,7 +661,10 @@ function Values({ indicator }: { indicator: IndicatorDetail }) {
                   </td>
                   <td className="py-2 pr-4 text-ink-muted">{v.note ?? '—'}</td>
                   <td className="py-2 pr-4 text-ink-muted">
-                    {v.recordedBy?.name ?? (v.note?.includes('fetched automatically') ? 'SIMS' : '—')}
+                    {v.recordedBy?.name ??
+                      (v.note?.includes('fetched automatically')
+                        ? 'SIMS'
+                        : '—')}
                     <span className="block text-xs">
                       {formatInstantDate(v.recordedAt, organisation.timezone)}
                     </span>

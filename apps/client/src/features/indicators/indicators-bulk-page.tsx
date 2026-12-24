@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { BackLink } from '@/components/ui/back-link';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { download, upload } from '@/lib/api/client';
@@ -39,14 +40,7 @@ export function IndicatorsBulkPage() {
         title="Upload values"
         documentTitle="Upload indicator values"
         description="Record many values at once, for example a year of monthly inflation figures, from one sheet."
-        actions={
-          <Link
-            to="/indicators"
-            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Back to the indicators
-          </Link>
-        }
+        back={<BackLink to="/indicators">Back to indicators</BackLink>}
       />
       {!list.data.can.manage ? (
         <Card>

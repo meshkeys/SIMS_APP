@@ -75,6 +75,7 @@ searchable list.
      owner and the department.
    - **4 · Baseline and budget:** start date, end date and budget.
 2. **What happens next:** a reminder of the steps after you press **Add initiative**.
+3. **Back to initiatives** returns to the register without adding anything.
 
 ## An initiative's page {#initiative-page}
 
