@@ -368,7 +368,7 @@ function HealthChips({
       'rounded-full border px-3 py-1.5 text-sm transition-colors',
       'inline-flex items-center gap-2',
       selected
-        ? 'border-primary bg-primary font-medium text-white'
+        ? 'border-primary bg-primary font-medium text-on-primary'
         : 'border-border-strong bg-surface text-ink hover:border-ink-subtle',
     );
   return (

@@ -63,7 +63,7 @@ export function InitiativeHeader({
           <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight text-ink md:text-[1.75rem]">
             <span
               aria-hidden="true"
-              className="rounded-md bg-primary px-2 py-0.5 font-mono text-sm font-medium tracking-normal text-white"
+              className="rounded-md bg-primary px-2 py-0.5 font-mono text-sm font-medium tracking-normal text-on-primary"
             >
               {initiative.code}
             </span>

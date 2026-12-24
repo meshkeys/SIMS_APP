@@ -46,6 +46,27 @@ WCAG AA contrast (checked when the palette was defined). Status is never shown b
 alone — badges always carry their word ("At risk"). Health labels come from one table
 (`lib/health.ts`), so every screen says the same thing.
 
+### Light and dark mode (slice 53)
+
+Each person chooses **Light**, **Dark** or **Match device** (the default, which follows
+the computer's or phone's own setting and changes with it). The sun or moon button beside
+the account menu (beside the bell on phones, top right on the signed-out pages) switches
+between light and dark in one click; the account menu's **Appearance** group also offers
+Match device. The choice is kept in this browser (`localStorage`, key `sims-theme`), not
+on the account, and other open tabs follow it at once.
+
+Dark mode is the same design tokens given dark values (`html[data-theme='dark']` in
+`styles/index.css`), so every screen follows without its own styling: cool blue-grey
+surfaces rather than black, soft white text (about 14:1, no glare), and lighter brand and
+status colours that read on dark. The navy sidebar and banners keep their colours. Every
+text and background pair still meets WCAG AA; most are 6:1 or more. Filled buttons use
+`text-on-primary` and `text-on-danger`, which turn dark on the lighter dark-mode fills;
+the `dark:` variant is there for the few places that need more (selected view switches,
+the banner edge). `public/theme-init.js` applies the choice before the page paints, so a
+dark choice never flashes white; it is a file, not an inline script, so the security
+policy (scripts from this site only) allows it. `lib/theme.ts` keeps the choice, follows
+the device and other tabs, and sets the phone's browser bar colour.
+
 Every page ends with the company credit, "© 2026 D'egisTech. All rights reserved." It is
 written once, in `components/layout/site-footer.tsx` (`COMPANY`), and the year is the
 current one.
@@ -781,7 +802,7 @@ with a note) on waiting requests; the requester has **Mark secured** once approv
 
 ### Your designation (account menu)
 
-The account menu at the foot of the sidebar shows the person's designation under their
+The account menu at the foot of the sidebar has the **Appearance** choice (18.3) and shows the person's designation under their
 email, and **Your designation** opens a dialog to change it (`PUT /me/designation`). The
 invitation page asks for it too, pre-filled with the inviter's. It shows beside names on
 action items, project tasks and attendee lists.

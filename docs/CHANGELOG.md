@@ -2,6 +2,19 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-24 — Light and dark mode (slice 53)
+
+- **Each person chooses light, dark or match device.** The sun or moon button beside the
+  account menu (beside the bell on phones, and on the sign-in pages) switches in one click;
+  the account menu's **Appearance** group also offers **Match device**, the default, which
+  follows the computer's or phone's own setting.
+- **A calm dark mode:** cool blue-grey surfaces rather than black, soft white text, and
+  lighter brand and status colours. The navy sidebar and banners stay as they are. Every
+  text and background pair meets WCAG AA contrast.
+- The choice is kept in the browser, and other open tabs follow. A dark choice never
+  flashes white when a page opens.
+- No server change. Chapter 18.3, ADR-064.
+
 ## 2026-12-23 — Decision rights (slice 51g)
 
 - **Who approves a change request now depends on its size.** A request goes to the

@@ -40,7 +40,11 @@ export function Brand({ dark = true }: { dark?: boolean }) {
   return (
     <div className="flex items-center gap-3">
       <LogoMark
-        className={dark ? 'ring-1 ring-white/10 rounded-lg' : undefined}
+        className={
+          dark
+            ? 'ring-1 ring-white/10 rounded-lg'
+            : 'rounded-lg dark:ring-1 dark:ring-white/10'
+        }
       />
       <span className="leading-tight">
         <span

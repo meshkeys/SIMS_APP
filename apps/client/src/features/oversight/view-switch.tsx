@@ -6,7 +6,9 @@ export function ViewSwitch({ view }: { view: 'plan' | 'delivery' }) {
   const tab = (active: boolean) =>
     cn(
       'rounded px-4 py-1.5 text-sm font-medium',
-      active ? 'bg-sidebar text-white' : 'text-ink-muted hover:text-ink',
+      active
+        ? 'bg-sidebar text-white dark:bg-sidebar-active'
+        : 'text-ink-muted hover:text-ink',
     );
   return (
     <nav

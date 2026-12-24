@@ -229,7 +229,7 @@ export function AttendeesField({
               {p.name}
               <button
                 type="button"
-                className="rounded-full p-0.5 hover:bg-white"
+                className="rounded-full p-0.5 hover:bg-surface"
                 aria-label={`Remove ${p.name}`}
                 onClick={() =>
                   onChange(

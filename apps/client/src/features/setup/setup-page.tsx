@@ -195,7 +195,7 @@ function Wizard({ state }: { state: OnboardingState }) {
                   className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium',
                     done
-                      ? 'border-primary bg-primary text-white'
+                      ? 'border-primary bg-primary text-on-primary'
                       : number === current
                         ? 'border-primary text-primary'
                         : 'border-border-strong text-ink-muted',

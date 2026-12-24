@@ -28,7 +28,7 @@ export function HeroBanner({
   }, [documentTitle, title]);
 
   return (
-    <header className="relative overflow-hidden rounded-card bg-sidebar text-sidebar-text shadow-card">
+    <header className="relative overflow-hidden rounded-card bg-sidebar text-sidebar-text shadow-card dark:ring-1 dark:ring-white/5">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 -right-16 size-80 rounded-full bg-gold/20 blur-3xl"

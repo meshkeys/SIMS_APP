@@ -67,7 +67,7 @@ export function MeetingsPage() {
               className={cn(
                 'rounded px-4 py-1.5 text-sm font-medium',
                 view === key
-                  ? 'bg-sidebar text-white'
+                  ? 'bg-sidebar text-white dark:bg-sidebar-active'
                   : 'text-ink-muted hover:text-ink',
               )}
             >

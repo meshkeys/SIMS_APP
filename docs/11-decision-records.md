@@ -1424,3 +1424,30 @@ Organisations run on a delegation of authority that grows with the size of the d
 - Project budgets and resource requests are still approved by the Strategy Office; giving
   them decision rights is slice 51i.
 
+## ADR-064 — Dark mode from the same tokens, chosen per browser
+
+**Context.** People asked to choose between light and dark. The screens are built on named
+colour tokens (ADR-045), with almost no colours written into components.
+
+**Decision.**
+
+- **The same tokens, given dark values,** under `html[data-theme='dark']`, so every screen
+  follows without its own dark styling. A `dark:` variant exists for the few exceptions.
+- **Cool, not black:** blue-grey surfaces stepping up from the canvas to the cards, soft
+  white text, and lighter blue, gold and status colours. Every pair checked for WCAG AA.
+  The navy sidebar and banners keep their light-mode colours, which already pass.
+- **Text on filled buttons is a token** (`on-primary`, `on-danger`): white in light mode,
+  dark on the lighter dark-mode fills.
+- **Three choices: light, dark and match device** (the default). Kept in the browser
+  (`localStorage`), not on the account: no migration or API, it works on the sign-in pages,
+  and a shared or presentation screen can differ from a person's laptop.
+- **Applied before the page paints** by a small script file (an inline script would break
+  the security policy), so a dark choice never flashes white.
+
+**Consequences.**
+
+- The choice does not follow a person to another browser or device; saving it on the
+  account can be added later if asked for.
+- New colours must be added as tokens, with a dark value, rather than written into
+  components.
+- PDFs and emails stay light; they are printed and read outside the app.

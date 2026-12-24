@@ -9,11 +9,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-white hover:bg-primary-hover',
+        primary: 'bg-primary text-on-primary hover:bg-primary-hover',
         secondary:
           'border border-border-strong bg-surface text-ink hover:bg-surface-muted',
         ghost: 'text-ink hover:bg-neutral-soft',
-        danger: 'bg-danger text-white hover:bg-danger/90',
+        danger: 'bg-danger text-on-danger hover:bg-danger/90',
         link: 'h-auto px-0 text-primary underline underline-offset-4 hover:no-underline',
       },
       size: {

@@ -91,7 +91,7 @@ function StageIcon({ state }: { state: 'DONE' | 'CURRENT' | 'UPCOMING' }) {
       aria-hidden="true"
       className={cn(
         'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2',
-        state === 'DONE' && 'border-primary bg-primary text-white',
+        state === 'DONE' && 'border-primary bg-primary text-on-primary',
         state === 'CURRENT' && 'border-impact bg-surface',
         state === 'UPCOMING' && 'border-border-strong',
       )}

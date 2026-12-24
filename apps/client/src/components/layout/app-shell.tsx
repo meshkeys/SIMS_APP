@@ -2,10 +2,12 @@ import { ROLE_LABELS } from '@sims/contracts';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import {
   BadgeCheck,
+  Check,
   ChevronsUpDown,
   KeyRound,
   LogOut,
   Menu,
+  Palette,
   X,
 } from 'lucide-react';
 import { Dialog, DropdownMenu, VisuallyHidden } from 'radix-ui';
@@ -24,6 +26,8 @@ import { CycleWidget } from './cycle-widget';
 import { NAV, onPage, UPDATE_REVIEWER_ROLES } from './nav';
 import { SectionTabs } from './section-tabs';
 import { SiteFooter } from './site-footer';
+import { ThemeToggle } from './theme-toggle';
+import { THEME_CHOICES, useTheme, type ThemeChoice } from '@/lib/theme';
 
 /** Signed-in layout: sidebar on wide screens, a menu drawer on small ones. */
 export function AppShell() {
@@ -45,6 +49,7 @@ export function AppShell() {
       <div className="flex items-center justify-between bg-sidebar px-4 py-3 lg:hidden">
         <Brand />
         <span className="ml-auto" />
+        <ThemeToggle />
         <AlertsBell />
         <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
           <Dialog.Trigger asChild>
@@ -158,7 +163,10 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <CycleWidget />
-      <UserMenu />
+      <div className="m-3 flex items-center gap-1">
+        <UserMenu />
+        <ThemeToggle />
+      </div>
     </>
   );
 }
@@ -177,6 +185,7 @@ function UserMenu() {
   );
   const [designating, setDesignating] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const { choice, setChoice } = useTheme();
 
   return (
     <>
@@ -184,7 +193,7 @@ function UserMenu() {
         <DropdownMenu.Trigger asChild>
           <button
             type="button"
-            className="m-3 flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-sidebar-hover focus-visible:outline-sidebar-text"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-sidebar-hover focus-visible:outline-sidebar-text"
             aria-label={`Account: ${session.user.name}`}
           >
             <span
@@ -247,6 +256,30 @@ function UserMenu() {
                 ))}
               </>
             )}
+            <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Label className="flex items-center gap-2 px-3 pt-1 pb-1 text-xs text-ink-subtle">
+              <Palette aria-hidden="true" className="size-3.5" />
+              Appearance
+            </DropdownMenu.Label>
+            <DropdownMenu.RadioGroup
+              value={choice}
+              onValueChange={(value) => setChoice(value as ThemeChoice)}
+              aria-label="Appearance"
+            >
+              {THEME_CHOICES.map((option) => (
+                <DropdownMenu.RadioItem
+                  key={option.value}
+                  value={option.value}
+                  onSelect={(event) => event.preventDefault()}
+                  className={cn(menuItem, 'justify-between')}
+                >
+                  {option.label}
+                  <DropdownMenu.ItemIndicator>
+                    <Check aria-hidden="true" className="size-4 text-primary" />
+                  </DropdownMenu.ItemIndicator>
+                </DropdownMenu.RadioItem>
+              ))}
+            </DropdownMenu.RadioGroup>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
             <DropdownMenu.Item
               onSelect={() => setDesignating(true)}

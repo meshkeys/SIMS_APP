@@ -33,6 +33,9 @@
   --color-primary: #1b3a66;
   --color-primary-hover: #142d50;
   --color-primary-soft: #e6edf7;
+  /* Text on a filled primary or danger button */
+  --color-on-primary: #ffffff;
+  --color-on-danger: #ffffff;
   --color-impact: #c9952f;
   --color-impact-text: #7d5a12;
   --color-gold: #d4a849;
@@ -54,6 +57,53 @@
   --radius-card: 0.75rem;
   --shadow-card:
     0 1px 2px rgb(15 27 45 / 0.04), 0 4px 12px -4px rgb(15 27 45 / 0.08);
+}
+
+/*
+ * Dark mode: the same tokens, given dark values, so every screen follows
+ * without per-component styling. Cool blue-grey surfaces rather than black,
+ * soft white text (no glare), and lighter brand and status colours that read
+ * on dark. The navy sidebar and banners keep their colours. Every pair used
+ * together still meets WCAG AA (4.5:1); most are 6:1 or more.
+ * Set by data-theme on <html> (public/theme-init.js, src/lib/theme.ts).
+ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-canvas: #0b1220;
+  --color-surface: #111a29;
+  --color-surface-muted: #0e1624;
+  --color-border: #223047;
+  --color-border-strong: #33445e;
+
+  --color-ink: #e4eaf2;
+  --color-ink-muted: #a7b3c4;
+  --color-ink-subtle: #8d9aae;
+
+  --color-primary: #86aee8;
+  --color-primary-hover: #a3c2ee;
+  --color-primary-soft: #16263f;
+  --color-on-primary: #0a1424;
+  --color-impact: #d4a849;
+  --color-impact-text: #e2bb62;
+
+  --color-success: #7dd3a0;
+  --color-success-soft: #102a1c;
+  --color-success-dot: #3fa86a;
+  --color-warning: #f0c46c;
+  --color-warning-soft: #2e2209;
+  --color-warning-dot: #e0a63a;
+  --color-danger: #f4a097;
+  --color-danger-soft: #361513;
+  --color-danger-dot: #e0574a;
+  --color-on-danger: #2a0d0b;
+  --color-neutral: #b6c0ce;
+  --color-neutral-soft: #1a2434;
+  --color-neutral-dot: #7c8798;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 4px 14px -4px rgb(0 0 0 / 0.45);
 }
 
 @layer base {
