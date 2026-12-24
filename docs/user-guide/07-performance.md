@@ -1,6 +1,6 @@
 # 7. Performance & benefits, and market indicators
 
-## Performance & benefits
+## Performance & benefits {#performance}
 
 This page answers the second SIMS question: **is the finished work creating the value it
 promised?** It is the home of the **KPIs** and the **benefits** (money earned or saved).
@@ -51,7 +51,7 @@ captured **in the prices of the plan's first year**. If prices have risen 30%, â
 today is worth what â‚¦1bn was then. This stops inflation from making the benefits look
 bigger than they really are.
 
-## Market indicators
+## Market indicators {#market-indicators}
 
 Market indicators are figures from **outside** the organisation that the plan depends on:
 the exchange rate, inflation, the interest rate, the oil price, economic growth, your
@@ -71,7 +71,7 @@ Each row shows the **latest value** and its date, the **change** since the one b
 **Fetched automatically** when SIMS reads it by itself. **Needs updating** means a newer
 value is due.
 
-### One indicator
+### One indicator {#indicator-page}
 
 Click an indicator to open its page:
 

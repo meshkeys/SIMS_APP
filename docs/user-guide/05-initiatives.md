@@ -27,7 +27,7 @@ No approval is needed to add an initiative or to start it. The Strategy Office *
 each new one: until then it carries an amber **To be reviewed** badge, but the work can go
 ahead.
 
-## The initiative register
+## The initiative register {#initiative-register}
 
 **Initiatives** in the menu opens the register: every initiative you can see, in one
 searchable list.
@@ -60,7 +60,7 @@ searchable list.
 > **Tip:** The filters are kept in the page address. Bookmark a view you use often, such
 > as "my pillar, delayed only", or send its link to a colleague.
 
-## Adding an initiative
+## Adding an initiative {#add-initiative}
 
 ![Adding an initiative](images/add-initiative.jpg)
 
@@ -76,7 +76,7 @@ searchable list.
    - **4 · Baseline and budget:** start date, end date and budget.
 2. **What happens next:** a reminder of the steps after you press **Add initiative**.
 
-## An initiative's page
+## An initiative's page {#initiative-page}
 
 Click any initiative to open its page.
 

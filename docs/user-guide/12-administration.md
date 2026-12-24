@@ -1,4 +1,4 @@
-# 12. Administration
+# 12. Administration {#administration}
 
 **Administration** is for the Strategy Office and system administrators. It holds the
 organisation's settings and **the rules SIMS follows**. Most staff never need it, but it
@@ -23,7 +23,7 @@ helps to know what is set here.
    overrides** (for example "an overdue critical milestone forces red") can be switched on
    or off.
 
-## Decision rights
+## Decision rights {#decision-rights}
 
 ![Decision rights](images/admin-rights.jpg)
 
@@ -36,7 +36,7 @@ Who approves a **change request** (chapter 5), by size:
   MD/CEO.
 - **Scope changes:** who approves a change to what the initiative will deliver.
 
-## Users & roles
+## Users & roles {#users-and-roles}
 
 ![Users and roles](images/admin-users.jpg)
 
@@ -50,7 +50,7 @@ Who approves a **change request** (chapter 5), by size:
   **Deactivate** ends their access (their history is kept). Role changes apply within 15
   minutes.
 
-## Reminder emails
+## Reminder emails {#reminder-emails}
 
 ![Reminder emails](images/admin-reminders.jpg)
 

@@ -1,6 +1,6 @@
 # 10. Projects and meetings
 
-## Projects (PMO)
+## Projects (PMO) {#projects}
 
 **Projects** are pieces of work run **outside** the strategic plan, such as opening a new
 branch or moving offices. They are tracked here, but they do **not** count in the strategy
@@ -26,7 +26,7 @@ figures.
 The tiles at the top count the projects running, delayed (a key milestone or the end date
 missed), the overdue tasks and the projects completed.
 
-### A project's page
+### A project's page {#project-page}
 
 ![A project's page](images/project-page.jpg)
 
@@ -50,7 +50,7 @@ missed), the overdue tasks and the projects completed.
 - **Resources needed:** people, equipment or money the project asks for. The Strategy
   Office presses **Decide** to approve or decline each request.
 
-## Meetings (MMO)
+## Meetings (MMO) {#meetings}
 
 **Meetings** keeps the committees and reviews you are part of, with their agenda, minutes
 and action items.
@@ -66,7 +66,7 @@ and action items.
 **Your meetings** shows only those you chair, attend or hold an action from; **All
 meetings** (Strategy Office) shows the full register, apart from confidential ones.
 
-### A meeting's page
+### A meeting's page {#meeting-page}
 
 ![A meeting's page](images/meeting-page.jpg)
 

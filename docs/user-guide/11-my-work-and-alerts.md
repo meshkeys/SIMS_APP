@@ -1,6 +1,6 @@
 # 11. My work, alerts and emails
 
-## My work
+## My work {#my-work}
 
 **My work** is your personal to-do list: everything given to **you**, in one place.
 
@@ -20,7 +20,7 @@
 > **Tip:** Start each week here. If something is late, change its status or ask for a new
 > due date, so the people waiting on you know where it stands.
 
-## Alerts
+## Alerts {#alerts}
 
 The **bell** at the top shows a number when something changed on work you hold or help
 run. Click it for the latest, or open the full **Alerts** page:

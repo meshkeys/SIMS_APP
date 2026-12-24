@@ -1,4 +1,4 @@
-# 9. Reports
+# 9. Reports {#reports}
 
 **Reports** builds the packs that go to management and the Board, as PDF or PowerPoint.
 Every pack is built from a **locked snapshot** of a month or quarter, so its figures are

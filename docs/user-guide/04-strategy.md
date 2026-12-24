@@ -7,7 +7,7 @@ Two pages hold the strategy itself:
 - **Plan:** to **fill in** the strategy: the objectives under each pillar, the initiatives
   under each objective, and the tasks under each initiative.
 
-## Strategy map
+## Strategy map {#strategy-map}
 
 ![The strategy map](images/strategy-map.jpg)
 
@@ -42,7 +42,7 @@ Clicking a pillar or an objective opens its detail panel under the map:
 > **Note:** Restricted (sensitive) initiatives are counted but not named to people who
 > may not see them.
 
-## Plan
+## Plan {#plan}
 
 The Plan page is where the plan is written, under the pillars the Board has set. It has
 three tabs.
@@ -81,7 +81,7 @@ three tabs.
 > due on that task's date. You can rename and reshape milestones later on the
 > initiative's own page (chapter 5).
 
-### Bulk set-up from a spreadsheet
+### Bulk set-up from a spreadsheet {#plan-bulk}
 
 For a large plan, the Strategy Office can fill in an Excel template instead of typing
 box by box:

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Brand, LogoMark } from '@/components/brand/logo';
 import { StrategyIllustration } from '@/components/brand/strategy-illustration';
 import { SiteFooter } from '@/components/layout/site-footer';
+import { HelpButton } from '@/components/layout/help-button';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/cn';
@@ -63,7 +64,10 @@ export function AuthLayout({
       </aside>
 
       <div className="relative flex min-h-dvh flex-col bg-surface">
-        <ThemeToggle tone="page" className="absolute top-4 right-4" />
+        <div className="absolute top-4 right-4 flex items-center gap-0.5">
+          <HelpButton tone="page" />
+          <ThemeToggle tone="page" />
+        </div>
         <main className="flex flex-1 items-center justify-center px-6 py-12">
           <div className={cn('w-full', wide ? 'max-w-xl' : 'max-w-sm')}>
             <div className="mb-10">

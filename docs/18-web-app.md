@@ -67,6 +67,24 @@ dark choice never flashes white; it is a file, not an inline script, so the secu
 policy (scripts from this site only) allows it. `lib/theme.ts` keeps the choice, follows
 the device and other tabs, and sets the phone's browser bar colour.
 
+### Help: the User Guide in the app (slice 54b)
+
+A **?** beside the bell (in the phone's top bar, and top right on the signed-out pages)
+opens the User Guide in a new tab at the part about the page you are on; the account menu
+has **User guide** too. The guide is the same one as the PDF (`docs/user-guide/`), built
+for the web by `scripts/build-user-guide.mjs --web` into `public/guide/` whenever the
+client's `dev` or `build` script runs, so every deploy carries the current guide at
+`/guide/index.html`. That folder is generated and not committed. The web edition loads
+its pictures as you scroll and has a bar with **Print or save as PDF** (a script file,
+for the security policy) and **Back to SIMS**. It needs no sign-in: it shows only the
+sample organisation.
+
+`lib/help.ts` maps each address to a fixed anchor in the guide (headings written
+`## Heading {#id}`), most specific first, with Administration's sections by `?section=`;
+an address it does not know opens the guide at the start. `help.test.tsx` fails if the
+map names an anchor the guide does not have, and the builder fails if an anchor is used
+twice, so renaming a heading cannot quietly break a link.
+
 Every page ends with the company credit, "© 2026 D'egisTech. All rights reserved." It is
 written once, in `components/layout/site-footer.tsx` (`COMPANY`), and the year is the
 current one.

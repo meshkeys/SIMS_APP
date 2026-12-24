@@ -4,6 +4,13 @@
  *   docs/dist/SIMS-User-Guide.html   (pictures embedded, works offline)
  *   docs/dist/SIMS-User-Guide.pdf    (via headless Chrome/Edge)
  *
+ * With --web it writes the edition served inside the app instead, at
+ * /guide/index.html: pictures as separate files that load as you scroll,
+ * a bar to go back to SIMS or print, and no PDF. The web app's build runs
+ * this, so the guide ships with every deploy.
+ *   node scripts/build-user-guide.mjs --web [outDir]
+ *   (default outDir: apps/client/public/guide)
+ *
  * Usage: npm run guide:build   (set CHROME_PATH to override browser discovery)
  *
  * Writing conventions (docs/user-guide/README.md):
@@ -12,10 +19,19 @@
  *   markers in the picture.
  * - "> **Tip:**" and "> **Note:**" become coloured boxes.
  * - Diagrams are plain HTML blocks with the classes styled below.
+ * - "## Heading {#some-id}" fixes a heading's anchor. The app's ? buttons
+ *   link to these (apps/client/src/lib/help.ts), so never rename one.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Marked } from "marked";
 
@@ -23,6 +39,20 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const guideDir = join(root, "docs", "user-guide");
 const outDir = join(root, "docs", "dist");
 const baseName = "SIMS-User-Guide";
+
+const webAt = process.argv.indexOf("--web");
+const web = webAt !== -1;
+const webDir = web
+  ? resolve(
+      process.argv[webAt + 1] ??
+        join(root, "apps", "client", "public", "guide"),
+    )
+  : null;
+if (web) {
+  // Start clean, so renamed or removed pictures do not linger.
+  rmSync(webDir, { recursive: true, force: true });
+  mkdirSync(join(webDir, "images"), { recursive: true });
+}
 
 /** Reading order. New chapters must be added here. */
 const CHAPTERS = [
@@ -63,6 +93,10 @@ function embed(src) {
     console.warn(`  missing picture: ${src}`);
     return src;
   }
+  if (web) {
+    copyFileSync(path, join(webDir, "images", basename(path)));
+    return `images/${basename(path)}`;
+  }
   const type = MIME[extname(path).toLowerCase()] ?? "application/octet-stream";
   return `data:${type};base64,${readFileSync(path).toString("base64")}`;
 }
@@ -70,6 +104,13 @@ function embed(src) {
 const toc = [];
 const usedIds = new Set();
 const chapterAnchor = {};
+
+/** A fixed anchor ({#id}) must be unique: the app links to it. */
+function fixedId(id) {
+  if (usedIds.has(id)) throw new Error(`Anchor #${id} is used twice.`);
+  usedIds.add(id);
+  return id;
+}
 
 function uniqueId(base) {
   let id = base || "section";
@@ -85,8 +126,10 @@ function renderChapter(file) {
   marked.use({
     renderer: {
       heading({ tokens, depth }) {
-        const text = this.parser.parseInline(tokens);
-        const id = uniqueId(slug(text));
+        let text = this.parser.parseInline(tokens);
+        const fixed = /\s*\{#([a-z0-9-]+)\}\s*$/.exec(text);
+        if (fixed) text = text.slice(0, fixed.index);
+        const id = fixed ? fixedId(fixed[1]) : uniqueId(slug(text));
         if (first) {
           chapterAnchor[file] = id;
           first = false;
@@ -101,7 +144,7 @@ function renderChapter(file) {
         if (only.length === 1 && only[0].type === "image") {
           const img = only[0];
           const caption = img.title || img.text;
-          return `<figure><img src="${embed(img.href)}" alt="${img.text}"><figcaption>${caption}</figcaption></figure>\n`;
+          return `<figure><img src="${embed(img.href)}" alt="${img.text}"${web ? ' loading="lazy"' : ""}><figcaption>${caption}</figcaption></figure>\n`;
         }
         return `<p>${this.parser.parseInline(tokens)}</p>\n`;
       },
@@ -150,7 +193,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIMS User Guide</title>
-<style>
+${web ? '<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n' : ""}<style>
   @page { size: A4; margin: 16mm 15mm 18mm; @bottom-center { content: "SIMS User Guide · " counter(page); font: 8pt system-ui, sans-serif; color: #8a94a3; } }
   @page :first { @bottom-center { content: none; } }
   :root { --ink: #0f1b2d; --muted: #4f5d72; --line: #e2e7ee; --navy: #1b3a66; --deep: #0c1a2e; --gold: #d4a849; --gold-ink: #7d5a12; --soft: #f4f6f9; }
@@ -246,10 +289,22 @@ const html = `<!doctype html>
   .roles div b { display: block; color: var(--navy); font-size: 10.5pt; margin-bottom: 2px; }
   .roles div .icon { font-size: 18px; }
 
+  .webbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 24px; background: var(--deep); color: #fff; font-size: 10.5pt; }
+  .webbar a, .webbar button { color: #fff; background: transparent; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 6px 12px; font: inherit; text-decoration: none; cursor: pointer; }
+  .webbar a:hover, .webbar button:hover { background: rgba(255,255,255,.1); }
+  .webbar .title { font-weight: 600; margin-right: auto; }
+  h1[id], h2[id], h3[id] { scroll-margin-top: 64px; }
+  @media print { .webbar { display: none; } }
+
   @media screen { .chapter { border-top: 1px solid var(--line); padding-top: 36px; margin-top: 56px; } }
 </style>
 </head>
 <body>
+${
+  web
+    ? `<header class="webbar"><span class="title">SIMS User Guide</span><button type="button" id="print">Print or save as PDF</button><a href="/">Back to SIMS</a></header>`
+    : ""
+}
 <main>
   <section class="cover">
     <div class="band">
@@ -266,8 +321,20 @@ const html = `<!doctype html>
   </nav>
 ${body}
 </main>
+${web ? '<script src="print.js"></script>' : ""}
 </body>
 </html>`;
+
+if (web) {
+  writeFileSync(join(webDir, "index.html"), html);
+  // A file, not inline: the app's security policy blocks inline scripts.
+  writeFileSync(
+    join(webDir, "print.js"),
+    'document.getElementById("print")?.addEventListener("click", () => window.print());\n',
+  );
+  console.log(`Guide ${join(webDir, "index.html")}`);
+  process.exit(0);
+}
 
 mkdirSync(outDir, { recursive: true });
 const htmlPath = join(outDir, `${baseName}.html`);

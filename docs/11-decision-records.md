@@ -1478,3 +1478,31 @@ for builders and operators, and the screens change every slice.
 - The marker positions live in the capture script; a renamed button shows up as a
   "markers not found" warning.
 - In-app help (a ? on each page linking to its section) can be added on top later.
+
+## ADR-066 — In-app help opens the User Guide, shipped with the app
+
+**Context.** The User Guide (ADR-065) is a PDF people must be sent. Staff need help where
+they are, on the page that puzzles them, and the guide must match the version they use.
+
+**Decision.**
+
+- **One guide, two editions.** `scripts/build-user-guide.mjs --web` writes a web edition
+  into the client's `public/guide/`; the client's `dev` and `build` scripts run it first,
+  so the Docker build and every deploy carry it. Pictures are separate files loaded as
+  you scroll; the PDF keeps them embedded.
+- **A ? per screen, not per card.** One button in the shell (beside the bell; top right
+  on signed-out pages) and a **User guide** menu item open the guide in a new tab at the
+  section for the current address. A map in `lib/help.ts` keeps this in one place rather
+  than a button on every page.
+- **Fixed anchors.** Linked headings carry `{#id}`; a test checks every mapped id exists
+  and the builder rejects duplicates.
+- **No sign-in for the guide.** It is static and shows only the sample organisation, so it
+  can help on the sign-in pages too.
+
+**Consequences.**
+
+- A new page gets an entry in `lib/help.ts` and, if it needs one, a guide section with a
+  fixed anchor.
+- The generated `apps/client/public/guide/` is ignored by git; the build needs `marked`
+  (a root dev dependency) and `docs/user-guide/`, both present in the Docker build stage.
+- Per-card help (small ? next to individual cards) can be added later on the same map.

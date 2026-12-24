@@ -1,4 +1,4 @@
-# 2. Getting started
+# 2. Getting started {#getting-started}
 
 ## Joining SIMS for the first time
 
@@ -21,7 +21,7 @@ Office or an administrator) invites you, and you receive an email.
 > **Tip:** Invitation links expire. If yours has, ask the person who invited you to send
 > it again from Administration → Users & roles.
 
-## Signing in
+## Signing in {#signing-in}
 
 ![The sign-in page](images/sign-in.jpg)
 
@@ -52,15 +52,17 @@ Once you are signed in, every page has the same frame:
 2. **Tabs.** Some menu entries hold several related pages, shown as tabs across the top.
    For example, Command Centre has **Overview**, **Oversight** and **Quarterly review**.
    You only see the tabs you are allowed to open.
-3. **The bell (Alerts).** Opens your alerts. A gold number on it shows how many you have
+3. **Help (?).** Opens this guide in a new tab, at the part about the page you are on.
+   The account menu also has **User guide**.
+4. **The bell (Alerts).** Opens your alerts. A gold number on it shows how many you have
    not read yet (see chapter 11).
-4. **The reporting cycle.** Shows where this month's cycle is, for example
+5. **The reporting cycle.** Shows where this month's cycle is, for example
    "Day 8 of 8 · Sponsor review", with a progress bar. It tells you at a glance what
    should be happening now.
-5. **Your account.** Your name and role. Click it to open the account menu (below).
-6. **Light or dark mode.** One click switches between a light and a dark screen.
+6. **Your account.** Your name and role. Click it to open the account menu (below).
+7. **Light or dark mode.** One click switches between a light and a dark screen.
 
-## The account menu
+## The account menu {#account-menu}
 
 Click your name at the bottom of the menu:
 
@@ -68,10 +70,11 @@ Click your name at the bottom of the menu:
 
 1. **Appearance:** choose **Light**, **Dark** or **Match device**. Match device follows
    your computer's or phone's own setting, for example going dark in the evening.
-2. **Your designation:** your job title as others see it, for example "Head, Strategy
+2. **User guide:** opens this guide in a new tab, at the part about the page you are on.
+3. **Your designation:** your job title as others see it, for example "Head, Strategy
    Office". It is shown beside your name on tasks, action items and attendee lists.
-3. **Change password:** type your current password and the new one twice.
-4. **Sign out:** ends your session on this device.
+4. **Change password:** type your current password and the new one twice.
+5. **Sign out:** ends your session on this device.
 
 If you belong to more than one organisation, the menu also lists them under **Switch
 workspace**.
@@ -90,9 +93,10 @@ the menu folds away:
 
 ![SIMS on a phone](images/phone.jpg)
 
-1. **Light or dark mode.**
-2. **Alerts.**
-3. **The menu.** Opens the full menu. Choose a page and the menu closes again.
+1. **Help (?):** this guide, at the part about the page you are on.
+2. **Light or dark mode.**
+3. **Alerts.**
+4. **The menu.** Opens the full menu. Choose a page and the menu closes again.
 
 ## Emails from SIMS
 

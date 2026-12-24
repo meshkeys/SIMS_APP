@@ -10,6 +10,9 @@ leads with pictures. It stays **generic**: the pictures show the sample organisa
 - **Pictures:** `images/*.jpg`, made by `scripts/guide/capture-screens.mjs`. Never edit them
   by hand; retake them.
 - **Output:** `docs/dist/SIMS-User-Guide.pdf` and `.html` (`npm run guide:build`).
+- **In the app:** the web app's build also writes a web edition to
+  `apps/client/public/guide/` (not committed), served at `/guide/index.html`. The **?**
+  beside the bell opens it at the part about the current page.
 
 ## Writing conventions
 
@@ -27,6 +30,9 @@ leads with pictures. It stays **generic**: the pictures show the sample organisa
   red or grey), `rag`, `chips` and `roles`.
 - Use button and heading names **exactly** as the app shows them, in bold.
 - Give the rules as **samples** ("sample limits; your organisation sets its own").
+- Headings the app links to end in a **fixed anchor**, `## Heading {#id}`. Never rename
+  or remove one without changing `apps/client/src/lib/help.ts`; the client tests check
+  them. A new page in the app needs an entry there.
 
 ## Retaking the pictures
 

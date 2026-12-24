@@ -28,7 +28,7 @@ locked into the report. **Monthly updates** in the menu has two tabs:
 </div>
 </div>
 
-## Filling in your update (initiative owners)
+## Filling in your update (initiative owners) {#my-update}
 
 Open **Monthly updates → My updates**. SIMS opens the first update that needs you.
 
@@ -96,7 +96,7 @@ milestone has not been uploaded yet.
 > **Tip:** Upload evidence as you go during the month, not on the deadline day. The
 > monthly deadline is shown at the top of the page, in your organisation's time zone.
 
-## Reviewing updates (Strategy Office, sponsors, MD/CEO)
+## Reviewing updates (Strategy Office, sponsors, MD/CEO) {#review-updates}
 
 Open **Monthly updates → To review**.
 

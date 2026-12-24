@@ -2,6 +2,19 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-24 — Help in the app (slice 54b)
+
+- **A ? beside the bell** (in the phone's top bar, and on the sign-in pages) opens the User
+  Guide in a new tab, at the part about the page you are on: the register, an initiative,
+  monthly updates, a project, Administration's decision rights, and so on. The account
+  menu has **User guide** too.
+- **The guide ships with the app** at `/guide/index.html`, built from the same chapters as
+  the PDF each time the web app is built, so it is always current after a deploy. It has
+  **Print or save as PDF** and **Back to SIMS**, and loads its pictures as you scroll.
+- **Links cannot quietly break:** guide headings the app links to carry fixed anchors, a
+  test fails if the app names one the guide lacks, and the build fails if one is used
+  twice.
+
 ## 2026-12-24 — User Guide for all staff (slice 54)
 
 - **A plain-language User Guide** (`npm run guide:build` → `docs/dist/SIMS-User-Guide.pdf`

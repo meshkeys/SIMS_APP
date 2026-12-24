@@ -2,6 +2,7 @@ import { ROLE_LABELS } from '@sims/contracts';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import {
   BadgeCheck,
+  BookOpen,
   Check,
   ChevronsUpDown,
   KeyRound,
@@ -26,6 +27,8 @@ import { CycleWidget } from './cycle-widget';
 import { NAV, onPage, UPDATE_REVIEWER_ROLES } from './nav';
 import { SectionTabs } from './section-tabs';
 import { SiteFooter } from './site-footer';
+import { useHelpHref } from '@/lib/help';
+import { HelpButton } from './help-button';
 import { ThemeToggle } from './theme-toggle';
 import { THEME_CHOICES, useTheme, type ThemeChoice } from '@/lib/theme';
 
@@ -49,6 +52,7 @@ export function AppShell() {
       <div className="flex items-center justify-between bg-sidebar px-4 py-3 lg:hidden">
         <Brand />
         <span className="ml-auto" />
+        <HelpButton />
         <ThemeToggle />
         <AlertsBell />
         <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
@@ -119,7 +123,10 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <>
       <div className="flex items-center justify-between gap-2 py-5 pr-12 pl-5 pb-3 lg:pr-3">
         <Brand />
-        <AlertsBell onNavigate={onNavigate} />
+        <span className="flex items-center">
+          <HelpButton className="hidden lg:flex" />
+          <AlertsBell onNavigate={onNavigate} />
+        </span>
       </div>
       <nav
         aria-label="Main"
@@ -186,6 +193,7 @@ function UserMenu() {
   const [designating, setDesignating] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const { choice, setChoice } = useTheme();
+  const helpHref = useHelpHref();
 
   return (
     <>
@@ -281,6 +289,12 @@ function UserMenu() {
               ))}
             </DropdownMenu.RadioGroup>
             <DropdownMenu.Separator className="my-1 h-px bg-border" />
+            <DropdownMenu.Item asChild className={menuItem}>
+              <a href={helpHref} target="_blank" rel="noopener">
+                <BookOpen aria-hidden="true" className="size-4" />
+                User guide
+              </a>
+            </DropdownMenu.Item>
             <DropdownMenu.Item
               onSelect={() => setDesignating(true)}
               className={menuItem}

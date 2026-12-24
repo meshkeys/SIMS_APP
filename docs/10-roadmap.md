@@ -96,7 +96,7 @@ with its tests and documentation.
 | 51g | Decision rights: change requests go to the sponsor, the MD/CEO or the Board by the size of the change (budget rise as a share and an amount, days the end date moves, scope), set in the versioned rules and shown before sending | Done |
 | 53 | Light and dark mode: each person chooses light, dark or match device, kept in their browser; one click to switch | Done |
 | 54 | User Guide for all staff: every page and card explained in plain words, led by annotated screenshots with numbered markers, diagrams, how-do-I recipes and a glossary; PDF and HTML built from Markdown, pictures retaken by script | Done |
-| 54b | In-app help: a ? on each page opening the matching User Guide section | Planned |
+| 54b | In-app help: a ? beside the bell opens the User Guide at the part about the current page; the guide ships with every deploy at /guide/ | Done |
 | 51h | Quarterly review decisions in the Board pack | Next |
 | 51i | Decision rights for project budgets and resource requests (today the Strategy Office approves them) | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |

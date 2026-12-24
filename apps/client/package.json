@@ -4,8 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "npm run guide && vite",
+    "build": "npm run guide && tsc -b && vite build",
+    "guide": "node ../../scripts/build-user-guide.mjs --web",
     "typecheck": "tsc -b",
     "lint": "oxlint src/",
     "test": "vitest run",

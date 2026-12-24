@@ -52,10 +52,11 @@ screen(["layout", "account-menu", "dark-mode"], async (b) => {
     marks: [
       { n: 1, selector: "aside nav", pad: 2 },
       { n: 2, selector: 'nav[aria-label="Command Centre"]' },
-      { n: 3, label: "Alerts" },
-      { n: 4, text: "October reporting cycle", up: "div" },
-      { n: 5, label: "Account:" },
-      { n: 6, label: "Switch to dark mode" },
+      { n: 3, selector: 'aside a[aria-label^="Help with this page"]' },
+      { n: 4, label: "Alerts", at: "right" },
+      { n: 5, text: "October reporting cycle", up: "div" },
+      { n: 6, label: "Account:" },
+      { n: 7, label: "Switch to dark mode" },
     ],
   });
   await p.click('aside button[aria-label^="Account"]');
@@ -65,9 +66,10 @@ screen(["layout", "account-menu", "dark-mode"], async (b) => {
     pad: 12,
     marks: [
       { n: 1, text: "Appearance", exact: true },
-      { n: 2, text: "Your designation", exact: true },
-      { n: 3, text: "Change password", exact: true },
-      { n: 4, text: "Sign out", exact: true },
+      { n: 2, text: "User guide", exact: true },
+      { n: 3, text: "Your designation", exact: true },
+      { n: 4, text: "Change password", exact: true },
+      { n: 5, text: "Sign out", exact: true },
     ],
   });
   await p.keyboard.press("Escape");
@@ -675,7 +677,7 @@ screen(["risks-top", "risks-escalations"], async (b) => {
     marks: [
       { n: 1, text: "Escalation ladder", up: "card" },
       { n: 2, text: "Portfolio risk heatmap", up: "card" },
-      { n: 3, text: "Raise escalation" },
+      { n: 3, text: "Raise escalation", at: "right" },
       { n: 4, text: "Log risk or issue" },
     ],
   });
@@ -797,9 +799,10 @@ screen("phone", async (b) => {
   await shot(p, OUT, "phone", {
     area: "viewport",
     marks: [
-      { n: 1, label: "Switch to dark mode" },
-      { n: 2, label: "Alerts" },
-      { n: 3, label: "Open menu" },
+      { n: 1, label: "Help with this page" },
+      { n: 2, label: "Switch to dark mode" },
+      { n: 3, label: "Alerts" },
+      { n: 4, label: "Open menu" },
     ],
   });
 });

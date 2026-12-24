@@ -32,6 +32,8 @@ Thumbs.db
 
 # Built documentation (regenerate with npm run docs:build)
 docs/dist/
+# The User Guide served by the app (made by the client's dev and build scripts)
+apps/client/public/guide/
 
 # Local file storage (uploaded evidence, generated packs)
 apps/server/var/

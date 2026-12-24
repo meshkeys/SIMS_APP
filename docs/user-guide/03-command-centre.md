@@ -1,4 +1,4 @@
-# 3. Command Centre
+# 3. Command Centre {#command-centre}
 
 The Command Centre is the first page you see after signing in. It shows the whole
 strategy on one screen: what is on track, what is slipping, and what needs a decision.
@@ -96,7 +96,7 @@ initiatives are "not yet measurable": their KPIs have no reading yet, so they ar
 > **Tip:** The Overview is a good page to start every Monday. In two minutes you can see
 > whether anything turned red, what you must decide, and what is due soon.
 
-## Oversight: who needs to act on what
+## Oversight: who needs to act on what {#oversight}
 
 Oversight is the Strategy Office's follow-up list. It looks across the whole plan and
 lists everything that is **missing**, **overdue** or **off track**, with the person who
@@ -139,7 +139,7 @@ Four totals (running projects, those off track, overdue project work, overdue ac
 are followed by the projects worst first, a view **by department**, every overdue item with
 who holds it and how late it is, and who to follow up with.
 
-## Quarterly review: deciding what to keep doing
+## Quarterly review: deciding what to keep doing {#quarterly-review}
 
 Once a quarter, the leadership looks at every initiative in delivery and decides whether it
 **continues**, **speeds up**, **pauses** or **stops**, and how high its priority is. SIMS
