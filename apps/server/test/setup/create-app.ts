@@ -5,7 +5,9 @@ import type { Response } from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
 import { FEED_DOWNLOAD } from '../../src/modules/indicators/indicator-feeds.service.js';
+import { LICENCE_KEYS } from '../../src/modules/licensing/licence.service.js';
 import { ContractCheckInterceptor } from './contract-check.js';
+import { TEST_LICENCE_KEYS } from './test-licence.js';
 
 /** The real application, configured exactly as in production (plus contract checks). */
 export async function createTestApp(
@@ -26,6 +28,10 @@ export async function createTestApp(
       provide: FEED_DOWNLOAD,
       useValue: () => Promise.reject(new Error('No internet in tests')),
     });
+  }
+  // Licences signed by this run's test key are the ones accepted.
+  if (!overrides.some((o) => o.provide === LICENCE_KEYS)) {
+    overrides.push({ provide: LICENCE_KEYS, useValue: TEST_LICENCE_KEYS });
   }
   for (const { provide, useValue } of overrides) {
     builder = builder.overrideProvider(provide).useValue(useValue);

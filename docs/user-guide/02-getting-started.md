@@ -69,6 +69,10 @@ button with an arrow above its title, for example **Back to initiatives**. Where
 has two views, such as **Watching / Archived** or **Your meetings / All meetings**, a
 two-part switch under the title chooses between them.
 
+If a coloured **notice** sits above the title saying the licence has ended or that SIMS is
+**read-only**, you can still see everything; ask your system administrator to install a new
+licence (chapter 12).
+
 ## The account menu {#account-menu}
 
 Click your name at the bottom of the menu:

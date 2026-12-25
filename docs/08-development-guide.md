@@ -76,6 +76,7 @@ Postgres is published on **5433** so it never collides with a locally installed 
 | `CHROME_PATH` | found automatically | Chrome, Chromium or Edge used to print PDF packs |
 | `CHROME_NO_SANDBOX` | false | Start Chrome without its sandbox (containers; the image sets it) |
 | `WEB_DIST_DIR` | — | Built web app to serve from the API's own address (production image) |
+| `SIMS_LICENCE` / `SIMS_LICENCE_FILE` | — | The licence's text, or the path of its file, when the server provides it (chapter 31). Unset: a system administrator installs it in Administration, or the install runs its 30-day trial |
 | `TEST_DATABASE_URL` / `TEST_DATABASE_ADMIN_URL` | — | e2e database (name must end in `_test`) |
 
 Configuration is validated at start-up; the server refuses to boot and lists every problem

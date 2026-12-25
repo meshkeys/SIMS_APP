@@ -123,3 +123,15 @@ describe('loadEnv', () => {
     }
   });
 });
+
+describe('the licence settings', () => {
+  it('count an empty value as not set', () => {
+    const env = loadEnv({ ...valid, SIMS_LICENCE: '', SIMS_LICENCE_FILE: ' ' });
+    expect(env.SIMS_LICENCE).toBeUndefined();
+    expect(env.SIMS_LICENCE_FILE).toBeUndefined();
+    expect(
+      loadEnv({ ...valid, SIMS_LICENCE_FILE: '/run/secrets/sims' })
+        .SIMS_LICENCE_FILE,
+    ).toBe('/run/secrets/sims');
+  });
+});

@@ -1,6 +1,7 @@
 import {
   AUDIT_READER_ROLES,
   INVITER_ROLES,
+  LICENCE_ADMIN_ROLES,
   ONBOARDING_ROLES,
   type Role,
   STRATEGY_EDITOR_ROLES,
@@ -14,6 +15,7 @@ import { hasAnyRole } from '@/lib/access';
 import { cn } from '@/lib/cn';
 import { AuditLog } from './audit-log';
 import { DepartmentsAdmin } from './departments-admin';
+import { LicenceSection } from './licence-settings';
 import { OrganisationSettingsSection } from './organisation-settings';
 import { PeopleAdmin } from './people-admin';
 import { ProjectSettingsSection } from './project-settings';
@@ -95,6 +97,12 @@ const SECTIONS = [
     label: 'Audit log',
     note: 'Every change, read-only',
     roles: AUDIT_READER_ROLES,
+  },
+  {
+    key: 'licence',
+    label: 'Licence',
+    note: 'What SIMS is licensed for',
+    roles: LICENCE_ADMIN_ROLES,
   },
 ] as const;
 type SectionKey = (typeof SECTIONS)[number]['key'];
@@ -189,6 +197,7 @@ export function AdminPage() {
           {current?.key === 'people' && <PeopleAdmin />}
           {current?.key === 'departments' && <DepartmentsAdmin />}
           {current?.key === 'audit' && <AuditLog />}
+          {current?.key === 'licence' && <LicenceSection />}
         </div>
       </div>
     </div>

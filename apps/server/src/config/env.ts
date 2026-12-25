@@ -8,6 +8,12 @@ config({ path: ['.env', '../../.env'], quiet: true });
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 
+/** Optional text where an empty value means "not set". */
+const optionalText = z
+  .string()
+  .optional()
+  .transform((value) => (value?.trim() ? value : undefined));
+
 const commaList = z.string().transform((value) =>
   value
     .split(',')
@@ -83,7 +89,9 @@ export const envSchema = z
     UPLOAD_MAX_MB: z.coerce.number().int().min(1).max(200).default(20),
 
     /** Redis, for the background job queue. */
-    REDIS_URL: z.url({ protocol: /^rediss?$/ }).default('redis://localhost:6379'),
+    REDIS_URL: z
+      .url({ protocol: /^rediss?$/ })
+      .default('redis://localhost:6379'),
     /**
      * `bullmq`: jobs go through Redis and survive restarts (default).
      * `inline`: jobs run at once in the request (tests, quick local runs).
@@ -102,6 +110,15 @@ export const envSchema = z
      * same-origin. Unset in development, where Vite serves the web app.
      */
     WEB_DIST_DIR: z.string().min(1).optional(),
+
+    /**
+     * The licence (ADR-068), when the server provides it rather than a system
+     * administrator in the app: the licence file's text, or the path of the
+     * file. Either one takes the place of a licence installed in the app.
+     * Left empty (`SIMS_LICENCE=`) counts as not set.
+     */
+    SIMS_LICENCE: optionalText,
+    SIMS_LICENCE_FILE: optionalText,
   })
   .transform((env) => ({
     ...env,

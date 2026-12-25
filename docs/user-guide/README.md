@@ -45,6 +45,11 @@ Use a **test** database and test ports, never the live system or your own dev se
 2. Build the server, then start it on port 3100 against the test database, with the email
    sent to a dummy host and high rate limits (the pictures sign in many times):
    `RATE_LIMIT_AUTH_PER_MINUTE=2000 RATE_LIMIT_PER_MINUTE=20000 PORT=3100 DATABASE_URL=<TEST_DATABASE_URL> APP_URL=http://localhost:4174 CORS_ORIGINS=http://localhost:4174 SMTP_HOST=localhost SMTP_PORT=1025 JOBS_DRIVER=inline node dist/main.js`
+   Add `SIMS_LICENCE_FILE=<a licence file>` (issued with `npm run licence:issue`, chapter 31
+   of the technical docs) so the pictures show a licensed SIMS. Without it the test copy
+   runs its trial and system administrators see the trial notice at the top of every
+   picture. Take the **admin-licence** picture without it: it shows the trial and the
+   install card.
 3. Build the client and serve it on port 4174:
    `npx vite build && SIMS_API_URL=http://localhost:3100 npx vite preview --port 4174 --strictPort`
    (from `apps/client`).

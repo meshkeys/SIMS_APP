@@ -115,6 +115,15 @@ export function fakeApi(
         return json(200, MY_UPDATES);
       case 'GET /api/v1/alerts/count':
         return json(200, { unread: 0 });
+      case 'GET /api/v1/licence/status':
+        return json(200, {
+          state: 'ACTIVE',
+          trial: false,
+          readOnly: false,
+          endsOn: null,
+          daysLeft: null,
+          readOnlyFrom: null,
+        });
       default:
         return problem(404, 'NOT_FOUND', `No fake for ${method} ${path}`);
     }

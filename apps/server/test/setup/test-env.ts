@@ -1,6 +1,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TEST_DATABASE_URL } from './test-database.js';
+import { testLicence } from './test-licence.js';
 
 // Runs before each test file imports app code, so loadEnv() sees the test DB.
 process.env.NODE_ENV = 'test';
@@ -14,3 +15,5 @@ process.env.STORAGE_LOCAL_DIR = join(tmpdir(), 'sims-e2e-storage');
 process.env.UPLOAD_MAX_MB = '1';
 // Background jobs run inline, so tests see their results at once.
 process.env.JOBS_DRIVER = 'inline';
+// Licensed, unlimited, never ends (see test-licence.ts).
+process.env.SIMS_LICENCE = testLicence();

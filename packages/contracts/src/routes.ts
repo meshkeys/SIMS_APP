@@ -243,6 +243,12 @@ import {
   updateReminderSettingsSchema,
 } from './reminders.js';
 import {
+  installLicenceSchema,
+  LICENCE_ADMIN_ROLES,
+  licenceDetailSchema,
+  licenceStatusSchema,
+} from './licence.js';
+import {
   planImportPreviewSchema,
   planImportResultSchema,
 } from './plan-import.js';
@@ -317,6 +323,7 @@ const TAGS = {
   alerts: 'Alerts',
   indicators: 'Market indicators',
   realignment: 'Quarterly review',
+  licence: 'Licence',
 } as const;
 
 /**
@@ -1468,6 +1475,42 @@ export const API_ROUTES = {
     query: auditQuerySchema,
     status: 200,
     response: auditPageSchema,
+  }),
+
+  // ----------------------------------------------------------- licence
+  getLicenceStatus: route({
+    method: 'get',
+    path: '/licence/status',
+    tag: TAGS.licence,
+    summary:
+      'Where the install’s licence stands: trial, active, ending soon, grace or read-only',
+    description:
+      'For the notice at the top of the app. One licence covers every organisation on the install (ADR-068).',
+    access: 'member',
+    status: 200,
+    response: licenceStatusSchema,
+  }),
+  getLicence: route({
+    method: 'get',
+    path: '/licence',
+    tag: TAGS.licence,
+    summary:
+      'The licence in use, its limits and what is used across the install',
+    access: LICENCE_ADMIN_ROLES,
+    status: 200,
+    response: licenceDetailSchema,
+  }),
+  installLicence: route({
+    method: 'put',
+    path: '/licence',
+    tag: TAGS.licence,
+    summary: 'Install a licence file’s text, replacing the one in use',
+    description:
+      'Works while read-only. `422 LICENCE_INVALID` when the text is not a SIMS licence or its signature does not check out; `409 LICENCE_FROM_SETTINGS` when the server’s settings provide the licence; `409 LICENCE_TOO_SMALL` when more people or organisations already have access than it allows.',
+    access: LICENCE_ADMIN_ROLES,
+    body: installLicenceSchema,
+    status: 200,
+    response: licenceDetailSchema,
   }),
 
   // ---------------------------------------------------------- onboarding

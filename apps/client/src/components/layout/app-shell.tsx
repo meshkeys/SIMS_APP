@@ -29,6 +29,7 @@ import { SectionTabs } from './section-tabs';
 import { SiteFooter } from './site-footer';
 import { useHelpHref } from '@/lib/help';
 import { HelpButton } from './help-button';
+import { LicenceNotice } from './licence-notice';
 import { ThemeToggle } from './theme-toggle';
 import { THEME_CHOICES, useTheme, type ThemeChoice } from '@/lib/theme';
 
@@ -96,6 +97,7 @@ export function AppShell() {
           className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8"
         >
           <div className="mx-auto max-w-[90rem]">
+            <LicenceNotice />
             <EmailReminder />
             <SectionTabs />
             <Outlet />

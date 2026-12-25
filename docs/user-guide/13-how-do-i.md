@@ -86,6 +86,12 @@ items** for each follow-up. (Chapter 10)
 **Alerts → Alert emails**: choose **once a day** or **never**. Reminder emails can be
 turned off on **My work**. (Chapter 11)
 
+## …put in a new licence?
+
+A system administrator opens **Administration → Licence**, chooses the `.sims-licence` file
+from the SIMS supplier (or pastes its text) and presses **Install licence**. See chapter
+12.
+
 ## …invite a colleague?
 
 **Administration → Users & roles → Invite someone** (administrators only). (Chapter 12)

@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { StrictRateLimit } from '../../common/http/rate-limit.js';
+import { AllowWhenReadOnly } from '../licensing/read-only.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
@@ -95,6 +96,7 @@ export class InvitationsController {
   /** Public: what the accept page shows (organisation, roles, whether to ask for a new password). */
   @Public()
   @StrictRateLimit()
+  @AllowWhenReadOnly()
   @Post('lookup')
   @HttpCode(HttpStatus.OK)
   preview(

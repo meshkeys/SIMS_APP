@@ -1,3 +1,4 @@
+import { LicenceService } from '../licensing/licence.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -125,6 +126,7 @@ export class InvitationsService {
     private readonly auth: AuthService,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(ENV) env: Env,
+    private readonly licence: LicenceService,
   ) {
     this.appUrl = env.APP_URL.replace(/\/+$/, '');
   }
@@ -142,6 +144,8 @@ export class InvitationsService {
     input: CreateInvitationInput,
   ): Promise<SentInvitation> {
     this.assertCanGrant(caller, input.roles);
+    // A place under the install's licence (ADR-068), before this organisation's plan seats.
+    await this.licence.assertRoomToInvite(input.email);
     const token = generateSecureToken();
 
     const row = await this.db.transaction(async (tx) => {
@@ -378,6 +382,8 @@ export class InvitationsService {
       };
     }
 
+    // Someone new to the install takes a place under its licence (ADR-068).
+    await this.licence.assertRoomToJoin(existing?.id ?? null);
     const userId = existing?.id ?? uuidv7();
     await TenantContext.run({ organisationId: invitation.organisationId }, () =>
       this.db.transaction(async (tx) => {

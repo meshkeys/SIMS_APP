@@ -83,6 +83,7 @@ import {
   realignmentReviewListSchema,
   realignmentReviewSchema,
 } from './realignment.js';
+import { licenceDetailSchema, licenceStatusSchema } from './licence.js';
 import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
@@ -231,6 +232,8 @@ const named: [string, z.ZodType][] = [
   ['IndicatorFetchAllResult', indicatorFetchAllResultSchema],
   ['RealignmentReviewList', realignmentReviewListSchema],
   ['RealignmentReview', realignmentReviewSchema],
+  ['LicenceStatus', licenceStatusSchema],
+  ['LicenceDetail', licenceDetailSchema],
   ['IndicatorImportPreview', indicatorImportPreviewSchema],
   ['IndicatorImportResult', indicatorImportResultSchema],
   ['AlertCount', alertCountSchema],

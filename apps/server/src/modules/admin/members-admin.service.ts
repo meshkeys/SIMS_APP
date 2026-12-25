@@ -1,3 +1,4 @@
+import { LicenceService } from '../licensing/licence.service.js';
 import {
   ConflictException,
   ForbiddenException,
@@ -76,6 +77,7 @@ export class MembersAdminService {
   constructor(
     private readonly db: TenantPrismaService,
     private readonly resets: PasswordResetService,
+    private readonly licence: LicenceService,
   ) {}
 
   async list(
@@ -218,6 +220,8 @@ export class MembersAdminService {
           message: 'Only a system administrator can restore an administrator.',
         });
       }
+      // Back in, they take a place under the licence again (ADR-068).
+      await this.licence.assertRoomToJoin(target.userId);
       await tx.membership.update({
         where: { id: membershipId },
         data: { status: 'ACTIVE' },
@@ -269,7 +273,11 @@ export class MembersAdminService {
       if (
         !canEditMember(
           { membershipId: caller.membershipId, roles: caller.roles },
-          { membershipId: target.id, roles: target.roles, status: target.status },
+          {
+            membershipId: target.id,
+            roles: target.roles,
+            status: target.status,
+          },
         )
       ) {
         refuse({

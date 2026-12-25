@@ -75,6 +75,10 @@ only new ones are applied.
 All other settings keep the defaults in chapter 8.4. Change any of them under the service's
 **Environment** tab; saving redeploys.
 
+**Licence.** A new install runs a 30-day trial, then becomes read-only (chapter 31). Put the
+licence's text in `SIMS_LICENCE` (or install it in Administration → Licence). For the
+vendor's own hosted service, issue one licence for the whole service and set it here.
+
 ## 24.5 Free plans and when to upgrade
 
 The blueprint starts on free plans so you can try SIMS at no cost. They have limits:
@@ -110,6 +114,8 @@ other than AWS), `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
   must be allowed to create a role, which managed Postgres services allow.
 - `APP_DB_PASSWORD`: 16 or more random characters.
 - `JWT_ACCESS_SECRET`, `REDIS_URL`, `APP_URL` and the SMTP settings.
+- The licence: `SIMS_LICENCE` (its text) or `SIMS_LICENCE_FILE` (a path, e.g. a mounted
+  secret), or a system administrator installs it in Administration → Licence (chapter 31).
 - Port `3000`, behind HTTPS (the cookie is `Secure` in production). Set `TRUST_PROXY` to the
   number of proxies in front of it.
 

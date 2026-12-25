@@ -1,3 +1,4 @@
+import { LicenceService } from '../licensing/licence.service.js';
 import {
   ConflictException,
   ForbiddenException,
@@ -57,11 +58,14 @@ export class AuthService {
     private readonly accessTokens: AccessTokenService,
     private readonly refreshTokens: RefreshTokenService,
     private readonly verification: EmailVerificationService,
+    private readonly licence: LicenceService,
   ) {}
 
   /** Creates a person, their organisation (on a trial) and a session in one go. */
   async signup(input: SignupInput, meta: ClientMeta): Promise<IssuedSession> {
     if (await this.directory.findUserByEmail(input.email)) throw emailTaken();
+    // A new company and its first person, within the install's licence (ADR-068).
+    await this.licence.assertRoomForOrganisation();
     const passwordHash = await hashPassword(input.password);
 
     const derived = !input.organisationSlug;

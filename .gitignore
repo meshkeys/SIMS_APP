@@ -37,3 +37,7 @@ apps/client/public/guide/
 
 # Local file storage (uploaded evidence, generated packs)
 apps/server/var/
+
+# Licence files and signing keys (ADR-068): never committed
+*.sims-licence
+*.pem

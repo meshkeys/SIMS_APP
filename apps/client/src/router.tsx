@@ -483,6 +483,7 @@ const adminRoute = createRoute({
         'people',
         'departments',
         'audit',
+        'licence',
       ])
       .optional()
       .catch(undefined),

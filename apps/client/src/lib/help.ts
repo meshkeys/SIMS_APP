@@ -52,6 +52,7 @@ export const ADMIN_SECTIONS: Record<string, string> = {
   rights: 'decision-rights',
   people: 'users-and-roles',
   reminders: 'reminder-emails',
+  licence: 'licence',
 };
 
 function matches(pattern: string, pathname: string): boolean {

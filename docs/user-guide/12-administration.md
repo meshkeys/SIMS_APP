@@ -17,6 +17,7 @@ helps to know what is set here.
      Escalation rules, Reporting cycles** and **Decision rights**.
    - **Rule versions** and the **Audit log:** every change, read-only.
    - **Users & roles** and **Departments.**
+   - **Licence** (system administrators): what SIMS is licensed for.
 2. **The rules in force:** the version number and when it was approved.
 3. **RAG thresholds:** how far behind plan an initiative may be and still be green or
    amber. Drag the sliders, then propose the change for approval. Below them, the **health
@@ -49,6 +50,41 @@ Who approves a **change request** (chapter 5), by size:
 - **Edit** changes roles or details, **Reset password** sends a reset link, and
   **Deactivate** ends their access (their history is kept). Role changes apply within 15
   minutes.
+
+## Licence {#licence}
+
+![The licence](images/admin-licence.jpg)
+
+One **licence** covers every company on your SIMS and everyone with access to any of them.
+Your SIMS supplier sends it as a file ending in **.sims-licence**. Only system
+administrators see this section.
+
+1. **Where SIMS stands:** Trial, Active, Ending soon, Ended (grace period) or Read-only,
+   with the dates in plain words below it.
+2. **What the licence allows against what is used:** people with access (an invitation not
+   yet accepted holds a place), companies, the end date and the licence number.
+3. **Install a licence:** choose the licence file, or paste its text, then press
+   **Install licence**. It takes effect at once and replaces the licence in use.
+
+The same sentence appears as a **notice at the top of every page**: for system
+administrators during the trial and in the 30 days before the licence ends, and for
+**everyone** once it has ended.
+
+What happens when:
+
+| When | What you see | Can people make changes? |
+|---|---|---|
+| No licence yet | A 30-day **trial** | Yes |
+| The licence ends within 30 days | **Ending soon**, for system administrators | Yes |
+| Up to 14 days after it ended | **Ended**, for everyone, with the day it becomes read-only | Yes |
+| After that, or after the trial | **Read-only**: everything can be seen, nothing changed | No, until a new licence is installed |
+
+Signing in, changing your password and installing a licence always work. If you are asked
+for a **larger licence** when you invite someone, every place is taken: deactivate someone
+who no longer needs access, withdraw an invitation, or ask your SIMS supplier.
+
+> **Tip:** if your IT team set the licence up on the server, this section shows it but
+> cannot replace it. They change it there.
 
 ## Reminder emails {#reminder-emails}
 

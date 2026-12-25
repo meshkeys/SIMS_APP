@@ -98,7 +98,11 @@ with its tests and documentation.
 | 54 | User Guide for all staff: every page and card explained in plain words, led by annotated screenshots with numbered markers, diagrams, how-do-I recipes and a glossary; PDF and HTML built from Markdown, pictures retaken by script | Done |
 | 54b | In-app help: a ? beside the bell opens the User Guide at the part about the current page; the guide ships with every deploy at /guide/ | Done |
 | 54c | Tidy page layout: buttons on the title's row on every page, a clear "Back to …" button on every page reached from another, one look for view switches, card actions grouped | Done |
-| 51h | Quarterly review decisions in the Board pack | Next |
+| 55 | Licensing: one signed licence per install (people, companies, end date), checked offline; 30-day trial, notice before the end, 14 days' grace, then read-only; Administration → Licence; the vendor's keygen and issue tools | Done |
+| 56a | Group of companies: a parent organisation with its subsidiaries; group roles see every subsidiary (view only) and approve its big decisions; sister companies never see each other; one login with the company switcher | Next |
+| 56b | Group objectives: a subsidiary may link its objectives to the group's (optional), and the group sees how each is doing across companies | Planned |
+| 56c | Group oversight: one view comparing every company's health, progress, risks and budget, opening any of them; group Board packs | Planned |
+| 51h | Quarterly review decisions in the Board pack | Planned |
 | 51i | Decision rights for project budgets and resource requests (today the Strategy Office approves them) | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |
 
@@ -115,6 +119,8 @@ with its tests and documentation.
 - A clean-up job purges the stored bytes of removed documents (slice 11).
 - Public holidays in the reporting calendar (today: Mon–Fri working days).
 - Per-account (not only per-IP) sign-in throttling.
+- Billing for the hosted service: taking payment and plans per organisation (the licence,
+  slice 55, covers self-hosted installs and the service as a whole).
 - Single sign-on with Microsoft work accounts (slice 50b). Password reset (slice 27),
   email verification and changing a password while signed in (slice 50a) are done.
 - Production object storage provider and bucket (any S3-compatible service; chapter 21.5).

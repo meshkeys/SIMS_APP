@@ -1,3 +1,4 @@
+import { LicenceService } from '../licensing/licence.service.js';
 import {
   Inject,
   Injectable,
@@ -141,6 +142,7 @@ export class RemindersService implements OnModuleInit {
     @Inject(JOB_QUEUE) private readonly jobs: JobQueue,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ENV) env: Env,
+    private readonly licence: LicenceService,
   ) {
     this.appUrl = env.APP_URL.replace(/\/+$/, '');
   }
@@ -160,6 +162,8 @@ export class RemindersService implements OnModuleInit {
 
   /** Queues every run that is due; returns how many were queued. */
   async tick(): Promise<number> {
+    // Nobody can update anything while read-only (ADR-068): no reminders to.
+    if ((await this.licence.status()).readOnly) return 0;
     const now = this.clock.now();
     const rows = await this.prisma.$queryRaw<OrganisationRow[]>`
       SELECT organisation_id, timezone, reminder_day, reminder_hour,

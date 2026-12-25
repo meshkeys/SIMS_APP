@@ -1,5 +1,6 @@
 import type { OperationId } from '@sims/contracts';
 import {
+  MutationCache,
   QueryClient,
   type UseMutationOptions,
   type UseQueryOptions,
@@ -18,7 +19,17 @@ type AnyRequest = (
 ) => Promise<unknown>;
 
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    // A change refused because SIMS became read-only (ADR-068): show the notice now.
+    mutationCache: new MutationCache({
+      onError: (error) => {
+        if (error instanceof ApiError && error.code === 'LICENCE_READ_ONLY') {
+          void client.invalidateQueries({
+            queryKey: apiKey('getLicenceStatus', {}),
+          });
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         // Strategy data changes on the scale of minutes, not seconds.
@@ -37,6 +48,7 @@ export function createQueryClient(): QueryClient {
       mutations: { retry: false },
     },
   });
+  return client;
 }
 
 /** Cache key for one operation and input: ['getInitiative', { params: { id } }]. */

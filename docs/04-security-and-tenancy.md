@@ -45,6 +45,7 @@ change them.
 |---|---|---|
 | `sims_auth_memberships(user_id)` | Sign-in, refresh, switching workspace | Only that user's memberships, with minimum organisation fields |
 | `sims_invitation_by_token_hash(hash)` | Public accept-invitation page | One invitation matching the hash of a secret token |
+| `sims_licence_usage(user_id, email)` | Checking the licence's limits (chapter 31) | Four numbers across the install: people, organisations, pending invitations, and whether that person is already counted |
 
 The functions run as the table owner (the role that ran the migrations). Managed Postgres
 services (Render, Neon, RDS, Cloud SQL) give no superuser and no `BYPASSRLS`, so the

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { StrictRateLimit } from '../../common/http/rate-limit.js';
+import { AllowWhenReadOnly } from '../licensing/read-only.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import type { AuthContext } from './auth-context.js';
 import { clientMeta } from './client-meta.js';
@@ -29,6 +30,8 @@ import {
  * "Forgot password": request a link, check it, set a new password.
  * Also changing the password while signed in.
  */
+/** Works while the install is read-only: the way back in stays open (ADR-068). */
+@AllowWhenReadOnly()
 @Controller('auth')
 export class PasswordResetController {
   constructor(private readonly resets: PasswordResetService) {}

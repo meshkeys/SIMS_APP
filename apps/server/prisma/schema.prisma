@@ -430,6 +430,19 @@ model Organisation {
   meetingActions       MeetingAction[]
 }
 
+/// The install itself (ADR-068): one row, not tenant data. The 30-day trial
+/// runs from startedAt; the licence is the text a system administrator
+/// installed in Administration (a licence in SIMS_LICENCE or
+/// SIMS_LICENCE_FILE takes its place).
+model Installation {
+  id                 Int       @id @default(1) @db.SmallInt
+  startedAt          DateTime  @default(now())
+  licence            String?
+  licenceInstalledAt DateTime?
+  /// Name and email of who installed it, kept as text: they may belong to any organisation.
+  licenceInstalledBy String?
+}
+
 /// Billing for the SaaS tier. One active subscription per organisation.
 model Subscription {
   id             String             @id @default(uuid(7)) @db.Uuid

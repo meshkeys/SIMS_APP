@@ -17,6 +17,7 @@ import {
   RolesGuard,
   TenantContextInterceptor,
 } from './modules/auth/index.js';
+import { LicensingModule, ReadOnlyGuard } from './modules/licensing/index.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
@@ -52,6 +53,7 @@ import { StrategyModule } from './modules/strategy/strategy.module.js';
     HealthModule,
     ApiDocsModule,
     AuthModule,
+    LicensingModule,
     InvitationsModule,
     StrategyModule,
     KpisModule,
@@ -73,10 +75,12 @@ import { StrategyModule } from './modules/strategy/strategy.module.js';
     PeopleModule,
   ],
   providers: [
-    // Global guards run in this order: rate limit → authentication → roles.
+    // Global guards run in this order: rate limit → authentication → roles →
+    // licence (no changes once the install is read-only, ADR-068).
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useExisting: AccessTokenGuard },
     { provide: APP_GUARD, useExisting: RolesGuard },
+    { provide: APP_GUARD, useExisting: ReadOnlyGuard },
     // Authenticated requests run inside their organisation's tenant context.
     { provide: APP_INTERCEPTOR, useExisting: TenantContextInterceptor },
   ],

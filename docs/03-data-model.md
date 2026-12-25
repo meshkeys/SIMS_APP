@@ -7,7 +7,7 @@ explains its structure and conventions.
 
 | Group | Tables | Notes |
 |---|---|---|
-| Tenancy & identity | Organisation, Subscription, User, Membership, Invitation, Department, DeviceToken, RefreshToken, PasswordResetToken, EmailVerificationToken | A **User** is global (one login); a **Membership** is that user inside one organisation, with roles. Owners/sponsors always point at Membership, never User |
+| Tenancy & identity | Installation, Organisation, Subscription, User, Membership, Invitation, Department, DeviceToken, RefreshToken, PasswordResetToken, EmailVerificationToken | **Installation** is the install itself (one row: the trial's start and the licence, chapter 31). A **User** is global (one login); a **Membership** is that user inside one organisation, with roles. Owners/sponsors always point at Membership, never User |
 | Strategy framework | StrategicPlan, FrameworkLevel, StrategyElement, CustomFieldDefinition | No "Pillar" table: levels and elements are data |
 | Measurement (impact) | Kpi, KpiTarget, KpiActual | Interim targets are typed rows, not JSON |
 | Delivery (execution) | Initiative, InitiativeObjectiveLink, InitiativeKpiLink, Milestone, Task, Dependency, ProgressSnapshot | An initiative can contribute to several objectives with weights |

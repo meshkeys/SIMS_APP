@@ -1532,3 +1532,41 @@ on one. View switches came in two looks.
 - New pages get the alignment and the way back by using `PageHeader` and `BackLink`;
   review for hand-made headers or text links that say "Back".
 - Breadcrumbs are not used; the page's own context line and title say where you are.
+
+## ADR-068 — One signed licence per install, checked offline
+
+**Context.** SIMS is used by the vendor's own employer, offered to other companies as a
+hosted service, and installed on customers' own servers. Customers that host it want no
+calls out to the vendor, and some run without internet access. The vendor needs installs
+to stay within what was paid for and to be renewed, and to give some licences free.
+
+**Decision.**
+
+- A licence is the terms (licensee, kind, people, companies, issued, valid until) as JSON,
+  signed with Ed25519 by a private key only the vendor holds, in a text file with BEGIN and
+  END markers. Builds carry the public keys (`public-keys.ts`) and check it offline.
+- It covers the whole install: people are counted once across every organisation; closed
+  organisations do not count; an unexpired invitation holds a place.
+- Without a licence an install runs a 30-day trial from its first start. Administrators are
+  told 30 days before the end; after it, everyone is told and 14 days of grace follow; then
+  every change is refused by a global guard (`403 LICENCE_READ_ONLY`) except signing in,
+  passwords and installing a licence. Reading never stops: a lapsed licence never holds a
+  customer's data hostage.
+- The licence comes from the server's settings (`SIMS_LICENCE`, `SIMS_LICENCE_FILE`) when
+  set, otherwise from Administration (system administrators), stored in a one-row
+  `Installation` table outside tenant data. Counting across organisations goes through one
+  `SECURITY DEFINER` function that returns only numbers.
+- The format lives in one file without relative imports, loaded both by the server and by
+  the vendor's scripts (Node's type stripping), so signing and checking cannot drift.
+- Tests sign with a key made per run and run every suite under an unlimited licence.
+
+**Consequences.**
+
+- The vendor must keep the private key safe and backed up; losing it means a new key and
+  reissued licences, leaking it means anyone can make licences until a new build drops it.
+- A public key added to `public-keys.ts` takes effect with the next build; keep old keys
+  listed while their licences are in use.
+- It does not stop someone who patches the code; the licence agreement binds customers.
+- Existing installs start a 30-day trial when upgraded: install a licence (the vendor's own
+  service through `SIMS_LICENCE`) within that time.
+- Billing for the hosted service (payment, plans per organisation) remains separate.

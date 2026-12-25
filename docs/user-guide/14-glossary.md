@@ -27,6 +27,7 @@
 | **Initiative** | A funded piece of work that delivers part of the strategy. |
 | **Issue** | A problem that has already happened. |
 | **KPI** | Key performance indicator: a number that shows whether an objective is being met. |
+| **Licence** | What your organisation's SIMS is allowed: how many people and companies, and until when. |
 | **Locked** | Final and unchangeable, such as an approved month or the baseline. |
 | **Maker-checker** | One person proposes a change and another approves it. |
 | **Market indicator** | A figure from outside, such as inflation or the exchange rate. |

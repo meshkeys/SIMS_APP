@@ -2,6 +2,29 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-25 — Licensing (slice 55)
+
+- **One licence per install.** A signed licence file says who SIMS is licensed to, how many
+  people and companies it covers, and until when (or with no end date). It is checked
+  offline, so an install on a customer's own servers needs no internet to be licensed, and
+  changing a word of it breaks it. A complimentary kind is for licences given free.
+- **Administration → Licence** (system administrators): what the licence allows against
+  what is used across every company on the install, and installing a new one by choosing
+  the `.sims-licence` file or pasting its text. A licence can also come from the server's
+  settings (`SIMS_LICENCE` or `SIMS_LICENCE_FILE`).
+- **Trial, notice, grace, read-only.** Without a licence an install runs a 30-day trial.
+  Administrators are told 30 days before a licence ends; after the last day everyone is
+  told and everything keeps working for 14 days; then SIMS is read-only (everything can be
+  seen, nothing changed, reminder emails pause) until a new licence is installed. Signing
+  in, passwords and installing a licence always work.
+- **Limits.** Inviting, accepting, restoring someone's access and signing up a new company
+  stop at the licence's limits, with a message saying what to do. Someone in several
+  companies counts once; an invitation holds a place until it is accepted or withdrawn.
+- **For the vendor:** `npm run licence:keygen` makes the signing key once (kept outside the
+  repository, never printed) and `npm run licence:issue` issues a licence. Neither ships in
+  the Docker image.
+- **User Guide:** a Licence section with a picture, and what the notice at the top means.
+
 ## 2026-12-24 — Tidy page layout (slice 54c)
 
 - **Buttons on the title's row.** Every page's buttons now sit level with its title at the

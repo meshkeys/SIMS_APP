@@ -793,6 +793,19 @@ screen(
   },
 );
 
+screen("admin-licence", async (b) => {
+  const p = await signIn(b, STRATEGY_OFFICE);
+  await open(p, "/admin?section=licence");
+  await shot(p, OUT, "admin-licence", {
+    height: 1040,
+    marks: [
+      { n: 1, text: "Trial", exact: true, at: "left" },
+      { n: 2, text: "People with access", up: "div" },
+      { n: 3, text: "Choose licence file", at: "right" },
+    ],
+  });
+});
+
 screen("phone", async (b) => {
   const p = await signIn(b, STRATEGY_OFFICE);
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });

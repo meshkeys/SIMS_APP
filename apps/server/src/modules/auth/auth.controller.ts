@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { StrictRateLimit } from '../../common/http/rate-limit.js';
+import { AllowWhenReadOnly } from '../licensing/read-only.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
@@ -68,6 +69,7 @@ export class AuthController {
 
   @Public()
   @StrictRateLimit()
+  @AllowWhenReadOnly()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -85,6 +87,7 @@ export class AuthController {
   /** Exchanges the refresh cookie for a new access token (and a new cookie). */
   @Public()
   @StrictRateLimit()
+  @AllowWhenReadOnly()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -106,6 +109,7 @@ export class AuthController {
   }
 
   /** Opens another workspace the user belongs to. */
+  @AllowWhenReadOnly()
   @Post('switch-organisation')
   @HttpCode(HttpStatus.OK)
   async switchOrganisation(
@@ -131,6 +135,7 @@ export class AuthController {
 
   /** Ends the session on this device and every device sharing the same sign-in. */
   @Public()
+  @AllowWhenReadOnly()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
