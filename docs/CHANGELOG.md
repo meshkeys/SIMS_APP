@@ -12,8 +12,12 @@ All notable changes, newest first. Dates are when the slice was completed.
   executive* (sees every subsidiary as its MD/CEO does, sensitive initiatives included) or
   *group board* (as its Board does, sensitive initiatives only in totals). They open any
   subsidiary that has finished set-up from the company switcher, marked *Group view*.
-- **View only.** In a group view everything can be seen but nothing changed (`403
-  GROUP_VIEW_ONLY`), with a notice on every page and a button back to their own company.
+- **Look and comment.** In a group view everything can be seen and monthly updates can be
+  commented on, but nothing else changed (`403 GROUP_VIEW_ONLY`), with a notice on every
+  page and a button back to their own company.
+- **The MD/CEO and the Board comment on updates.** In every company they can now open any
+  monthly update of an initiative they can see (the Board has **To review** too) and join
+  its conversation, without verifying, challenging or approving it.
   Group viewers are not offered as owners, get no reminders there, are not counted twice
   by the licence, and are listed in the subsidiary's own Group of companies section.
 - **User Guide:** a Group of companies section with a picture, and how-do-I steps.

@@ -22,7 +22,7 @@
 | **Evidence** | A file that proves progress: a sign-off, report, test result or photo. |
 | **Executive sponsor** | The senior person who backs an initiative and approves its updates. |
 | **Group role** | Lets someone in a holding company look into every subsidiary, as its MD/CEO (group executive) or Board (group board) would, without changing anything. |
-| **Group view** | Looking into a subsidiary from the group: everything can be seen, nothing changed. |
+| **Group view** | Looking into a subsidiary from the group: everything can be seen and monthly updates commented on, nothing else changed. |
 | **Green** | Health colour: on plan or close to it. |
 | **Health (RAG)** | Red, amber or green, worked out by the organisation's rules from how far behind plan the work is. |
 | **Heatmap** | The grid placing risks by how likely and how serious they are. |

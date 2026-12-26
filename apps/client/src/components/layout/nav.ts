@@ -15,12 +15,13 @@ export interface NavItem {
   also?: readonly string[];
 }
 
-/** Who reviews monthly updates. */
+/** Who reviews monthly updates, or reads and comments on them (the Board). */
 export const UPDATE_REVIEWER_ROLES: readonly Role[] = [
   'STRATEGY_OFFICE',
   'SYSTEM_ADMIN',
   'EXECUTIVE_SPONSOR',
   'CEO',
+  'BOARD',
 ];
 
 /** One tab of a section. */

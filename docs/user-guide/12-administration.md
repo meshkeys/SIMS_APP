@@ -80,8 +80,9 @@ The two group roles:
 
 Someone with a group role opens a subsidiary from the **account menu** under **Switch
 workspace**, where it is marked **Group view**. A blue notice at the top of every page
-says they are viewing it from the group, with a button **Back to** their own company. If
-they try to change something, SIMS says they can look but not change anything there.
+says they are viewing it from the group, with a button **Back to** their own company. They can
+**comment on monthly updates** there, to ask questions or give guidance; if they try to
+change anything else, SIMS says they can look and comment but not change anything there.
 
 A subsidiary appears in the switcher only once its set-up is finished. When someone leaves
 the holding company, their group role ends and so does their view of every subsidiary.

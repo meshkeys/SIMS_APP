@@ -14,6 +14,7 @@ import {
   Severity,
   UpdateStatus,
 } from './enums.js';
+import type { Role } from './enums.js';
 
 const percent = z.number().min(0).max(100);
 
@@ -89,6 +90,16 @@ export const approveSchema = z.object({
   comment: z.string().trim().min(1).max(4000).optional(),
 });
 export type ApproveInput = z.output<typeof approveSchema>;
+
+/**
+ * Senior readers who may read and comment on any monthly update of an
+ * initiative they can see, without owning, sponsoring or checking it:
+ * the MD/CEO and the Board, including from a group (ADR-069).
+ */
+export const UPDATE_DISCUSSANT_ROLES = [
+  'CEO',
+  'BOARD',
+] as const satisfies readonly Role[];
 
 export const commentSchema = z.object({
   body: z.string().trim().min(1).max(4000),

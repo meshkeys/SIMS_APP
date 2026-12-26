@@ -9,7 +9,7 @@ It comes in four slices:
 
 | Slice | What it adds |
 |---|---|
-| 56a (this) | The structure: a parent creates subsidiaries, gives group roles, and those people look into every subsidiary, view only |
+| 56a (this) | The structure: a parent creates subsidiaries, gives group roles, and those people look into every subsidiary and comment on its monthly updates, changing nothing else |
 | 56b | The parent approves a subsidiary's big decisions (changes above a size the group sets) |
 | 56c | Group objectives: a subsidiary may link its objectives to the group's (optional) |
 | 56d | Group oversight: one view comparing every company's health, progress, risks and budget |
@@ -55,18 +55,24 @@ owners or approvers, never get reminders or alerts there, do not count against t
 second time, and are left out of the subsidiary's Users & roles. Administration → Group of
 companies in a subsidiary lists them instead, so it knows who from the group can see it.
 
-## 32.3 View only
+## 32.3 Look and comment
 
 When someone opens a subsidiary through a group membership, their access token carries the
 claim `gv: true` (chapter 5) and the session says `membership.groupView: true`. A global
-guard refuses every change in that session:
+guard refuses every change in that session except taking part in the discussion: routes
+marked `@AllowInGroupView()`, so far only commenting on a monthly update
+(`POST /periods/{periodId}/updates/{initiativeId}/comments`). Every other change gets:
 
 ```json
 { "status": 403, "code": "GROUP_VIEW_ONLY",
-  "detail": "You are seeing this company from its group, so you can look but not change anything here. Switch back to your own company to work." }
+  "detail": "You are seeing this company from its group, so you can look and comment but not change anything here. Switch back to your own company to work." }
 ```
 
-Reading works as it would for the role. The web app shows a notice on every page while in a
+Reading works as it would for the role. The MD/CEO and the Board, in any company and so
+also from a group, read every monthly update of an initiative they can see and may comment
+on it (`UPDATE_DISCUSSANT_ROLES`); they cannot verify, challenge or approve unless they are
+its sponsor or in the Strategy Office. The Board still sees no sensitive initiative's
+update. A licence that has run out stops comments too. The web app shows a notice on every page while in a
 group view, with a button back to their own company, and the switcher marks group companies
 **Group view**.
 

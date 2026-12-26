@@ -306,6 +306,14 @@ describe('Groups of companies (e2e)', () => {
       });
       expect(change.status).toBe(403);
       expect(change.body.code).toBe('GROUP_VIEW_ONLY');
+
+      // Taking part in the discussion is let through: here it reaches the
+      // update itself, which this new company does not have yet.
+      const comment = await as(session!).post(
+        `/periods/${north}/updates/${north}/comments`,
+        { body: 'How is the branch roll-out going?' },
+      );
+      expect(comment.status).toBe(404);
     });
 
     it('are shown to the subsidiary, so it knows who can see it', async () => {

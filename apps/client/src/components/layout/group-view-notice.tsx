@@ -3,7 +3,7 @@ import { useAuth, useSession } from '@/auth/use-auth';
 
 /**
  * Shown on every page while someone looks into a subsidiary from its group
- * (ADR-069): they can see but not change anything, and can go back.
+ * (ADR-069): they can see and comment but not change anything, and can go back.
  */
 export function GroupViewNotice() {
   const session = useSession();
@@ -15,7 +15,8 @@ export function GroupViewNotice() {
       <Eye aria-hidden="true" className="size-4 shrink-0" />
       <p className="min-w-0 flex-1">
         You are viewing {session.organisation.name} from the group. You can look
-        at everything your group role allows, but not change anything here.
+        at everything your group role allows and comment on monthly updates, but
+        not change anything else here.
       </p>
       {home && (
         <button

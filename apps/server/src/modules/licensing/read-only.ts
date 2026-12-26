@@ -18,6 +18,16 @@ export const ALLOW_WHEN_READ_ONLY_KEY = 'licence:allowWhenReadOnly';
 export const AllowWhenReadOnly = () =>
   SetMetadata(ALLOW_WHEN_READ_ONLY_KEY, true);
 
+export const ALLOW_IN_GROUP_VIEW_KEY = 'group:allowInGroupView';
+
+/**
+ * Lets a change through in a group view (ADR-069): taking part in the
+ * discussion, such as commenting on a monthly update. It still stops once
+ * the install is read-only.
+ */
+export const AllowInGroupView = () =>
+  SetMetadata(ALLOW_IN_GROUP_VIEW_KEY, true);
+
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
@@ -41,11 +51,15 @@ export class ReadOnlyGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (allowed) return true;
-    if (request.auth?.groupView) {
+    const discussion = this.reflector.getAllAndOverride<boolean | undefined>(
+      ALLOW_IN_GROUP_VIEW_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (request.auth?.groupView && !discussion) {
       throw new ForbiddenException({
         code: 'GROUP_VIEW_ONLY',
         message:
-          'You are seeing this company from its group, so you can look but not change anything here. Switch back to your own company to work.',
+          'You are seeing this company from its group, so you can look and comment but not change anything here. Switch back to your own company to work.',
       });
     }
     await this.licence.assertWritable();

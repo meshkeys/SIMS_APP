@@ -1590,7 +1590,10 @@ decisions. Linking strategies should be optional, and people should keep one log
   count) leaves group viewers out without change.
 - Group memberships are usable only while the subsidiary is `ACTIVE`, and open with the
   existing switcher; the access token's `gv` claim makes a global guard refuse every change
-  (`403 GROUP_VIEW_ONLY`). Sensitive initiatives follow the mirrored role, so only group
+  (`403 GROUP_VIEW_ONLY`) except taking part in the discussion (`@AllowInGroupView()`:
+  commenting on monthly updates). To make that useful, the MD/CEO and the Board in any
+  company may read and comment on every monthly update they can see, without verifying,
+  challenging or approving it. Sensitive initiatives follow the mirrored role, so only group
   executives see them in full.
 - The person who creates a subsidiary is recorded in it as a membership without access, so
   the invitation and the first ruleset have an author there.

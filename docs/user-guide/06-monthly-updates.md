@@ -104,7 +104,10 @@ Open **Monthly updates → To review**.
 
 1. **Stages:** **To verify** (Strategy Office), **Waiting for sponsor** (sponsors see
    it as "Waiting for you"), **Challenged**, **Approved** and **All**, each with its
-   count. Sponsors only see the initiatives they sponsor.
+   count. Sponsors only see the initiatives they sponsor. The **MD/CEO** and the **Board**
+   see every update they are allowed to see (the Board, no sensitive initiatives) and can
+   join the conversation, but only the Strategy Office and sponsors verify, challenge or
+   approve.
 2. **One row per update:** what the owner **claimed**, what was **planned**, what is
    **verified**, any missing evidence and when it was submitted. A claim below plan is in
    red. **Review** opens it underneath.

@@ -33,7 +33,10 @@ import {
 import type { AuthContext } from '../auth/index.js';
 import { HealthRecalculationService } from '../delivery/health-recalculation.service.js';
 import { DecisionsService } from '../governance/decisions.service.js';
-import { seesAllInitiatives } from '../delivery/visibility.js';
+import {
+  seesAllInitiatives,
+  visibleInitiativeWhere,
+} from '../delivery/visibility.js';
 import { documentSelect, toDocumentViews } from '../documents/document-view.js';
 import { personSelect, toPersonRef } from '../people/person.js';
 import { PlansService } from '../strategy/plans.service.js';
@@ -50,6 +53,7 @@ import type {
   UpdatesQuery,
   VerifyInput,
 } from '@sims/contracts';
+import { UPDATE_DISCUSSANT_ROLES } from '@sims/contracts';
 
 const STATUS_PRIORITY: Record<MyUpdateStatus, number> = {
   CHALLENGED: 0,
@@ -171,12 +175,14 @@ export class UpdatesService {
     if (!period) throw periodNotFound();
     const scope = seesAllInitiatives(caller)
       ? {}
-      : {
-          OR: [
-            { ownerId: caller.membershipId },
-            { sponsorId: caller.membershipId },
-          ],
-        };
+      : discusses(caller)
+        ? visibleInitiativeWhere(caller)
+        : {
+            OR: [
+              { ownerId: caller.membershipId },
+              { sponsorId: caller.membershipId },
+            ],
+          };
     const updates = await this.db.client.statusUpdate.findMany({
       where: {
         periodId,
@@ -571,7 +577,13 @@ export class UpdatesService {
         periodId,
         initiativeId,
       );
-      if (relation === 'NONE') throw officeOnly('comment on this update');
+      if (relation === 'NONE' && !discusses(caller)) {
+        throw new ForbiddenException({
+          code: 'NOT_ACCOUNTABLE',
+          message:
+            'Only the owner, the sponsor, the Strategy Office, the MD/CEO and the Board can comment on this update.',
+        });
+      }
       if (input.parentId) {
         const parent = await tx.comment.findUnique({
           where: { id: input.parentId },
@@ -742,7 +754,11 @@ export class UpdatesService {
     if (!period) throw periodNotFound();
     const initiative = await this.visibleInitiative(tx, caller, initiativeId);
     const relation = relationTo(caller, initiative);
-    if (relation === 'NONE' && !seesAllInitiatives(caller)) {
+    if (
+      relation === 'NONE' &&
+      !seesAllInitiatives(caller) &&
+      !discusses(caller)
+    ) {
       throw new ForbiddenException({
         code: 'NOT_ACCOUNTABLE',
         message: 'You cannot see this update.',
@@ -934,7 +950,8 @@ export class UpdatesService {
           (relation === 'SPONSOR' || relation === 'OFFICE') &&
           status !== undefined &&
           canPerform('APPROVE', status as UpdateStatus),
-        comment: relation !== 'NONE' && status !== undefined,
+        comment:
+          (relation !== 'NONE' || discusses(caller)) && status !== undefined,
       },
     };
   }
@@ -1012,6 +1029,13 @@ export class UpdatesService {
       },
     });
   }
+}
+
+/** The MD/CEO and the Board read and comment on any update they can see. */
+function discusses(caller: AuthContext): boolean {
+  return caller.roles.some((role) =>
+    (UPDATE_DISCUSSANT_ROLES as readonly string[]).includes(role),
+  );
 }
 
 function officeOnly(action: string) {

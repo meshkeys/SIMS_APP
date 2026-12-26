@@ -12,6 +12,8 @@ const HASSAN = emailFor('headDigital'); // owner of DIG-004
 const AISHA = emailFor('headService'); // owner of CX-004 (October update not started)
 const ED_BUSINESS = emailFor('edBusiness'); // sponsor of DIG-004
 const COO = emailFor('coo');
+const CEO = emailFor('ceo');
+const CHAIR = emailFor('boardChair'); // the Board
 
 const DEMO_NOW = new Date('2026-10-16T09:00:00Z');
 
@@ -410,6 +412,54 @@ describe('Reporting cycle (e2e)', () => {
           ].includes(u.code),
         ),
       ).toBe(true);
+    });
+  });
+
+  describe('the MD/CEO and the Board', () => {
+    it('read and comment on updates they can see', async () => {
+      const board = await call(CHAIR, 'get', `/periods/${october}/updates`);
+      expect(board.status).toBe(200);
+      const codes = board.body.map((u: { code: string }) => u.code);
+      expect(codes).toContain('CX-004');
+      const sensitive = (
+        await admin.query(`SELECT code FROM "Initiative" WHERE "isSensitive"`)
+      ).rows.map((r: { code: string }) => r.code);
+      expect(sensitive.length).toBeGreaterThan(0);
+      for (const code of sensitive) expect(codes).not.toContain(code);
+
+      const seen = await form(CHAIR, 'CX-004');
+      expect(seen.status).toBe(200);
+      expect(seen.body.can).toMatchObject({
+        comment: true,
+        verify: false,
+        approve: false,
+        challenge: false,
+      });
+      const comment = await call(
+        CHAIR,
+        'post',
+        updatePath('CX-004', '/comments'),
+        {
+          body: 'The Board would like the customer survey results next month.',
+        },
+      );
+      expect(comment.status).toBe(201);
+      expect(comment.body.comments.at(-1)).toMatchObject({ kind: 'COMMENT' });
+
+      const ceo = await call(CEO, 'post', updatePath('CX-004', '/comments'), {
+        body: 'Agreed. Please bring them to the strategy committee.',
+      });
+      expect(ceo.status).toBe(201);
+    });
+
+    it('still cannot change the update', async () => {
+      const challenge = await call(
+        CHAIR,
+        'post',
+        updatePath('CX-004', '/challenge'),
+        { comment: 'Please redo this.' },
+      );
+      expect(challenge.status).toBe(403);
     });
   });
 

@@ -12,6 +12,7 @@ import {
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { STRATEGY_EDITOR_ROLES } from '../../domain/roles/roles.js';
 import { type AuthContext, CurrentAuth, Roles } from '../auth/index.js';
+import { AllowInGroupView } from '../licensing/read-only.js';
 import { PeriodsService } from './periods.service.js';
 import { UpdatesService } from './updates.service.js';
 import {
@@ -175,6 +176,7 @@ export class ReportingController {
   }
 
   @Post('periods/:periodId/updates/:initiativeId/comments')
+  @AllowInGroupView()
   @HttpCode(HttpStatus.CREATED)
   comment(
     @CurrentAuth() caller: AuthContext,
