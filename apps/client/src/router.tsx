@@ -482,6 +482,7 @@ const adminRoute = createRoute({
         'versions',
         'people',
         'departments',
+        'group',
         'audit',
         'licence',
       ])

@@ -1,5 +1,6 @@
 import {
   AUDIT_READER_ROLES,
+  GROUP_ADMIN_ROLES,
   INVITER_ROLES,
   LICENCE_ADMIN_ROLES,
   ONBOARDING_ROLES,
@@ -15,6 +16,7 @@ import { hasAnyRole } from '@/lib/access';
 import { cn } from '@/lib/cn';
 import { AuditLog } from './audit-log';
 import { DepartmentsAdmin } from './departments-admin';
+import { GroupSection } from './group-settings';
 import { LicenceSection } from './licence-settings';
 import { OrganisationSettingsSection } from './organisation-settings';
 import { PeopleAdmin } from './people-admin';
@@ -91,6 +93,12 @@ const SECTIONS = [
     label: 'Departments',
     note: 'How the organisation is structured',
     roles: INVITER_ROLES,
+  },
+  {
+    key: 'group',
+    label: 'Group of companies',
+    note: 'Subsidiaries and group oversight',
+    roles: GROUP_ADMIN_ROLES,
   },
   {
     key: 'audit',
@@ -196,6 +204,7 @@ export function AdminPage() {
           {current?.key === 'projects' && <ProjectSettingsSection />}
           {current?.key === 'people' && <PeopleAdmin />}
           {current?.key === 'departments' && <DepartmentsAdmin />}
+          {current?.key === 'group' && <GroupSection />}
           {current?.key === 'audit' && <AuditLog />}
           {current?.key === 'licence' && <LicenceSection />}
         </div>

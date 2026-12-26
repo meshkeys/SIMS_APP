@@ -806,6 +806,22 @@ screen("admin-licence", async (b) => {
   });
 });
 
+screen("admin-group", async (b) => {
+  const p = await signIn(b, STRATEGY_OFFICE);
+  await open(p, "/admin?section=group");
+  await shot(p, OUT, "admin-group", {
+    // From the title, so a test copy's trial notice stays out of it.
+    from: { selector: "main header" },
+    height: 1180,
+    marks: [
+      { n: 1, text: "Add a company", exact: true, at: "right" },
+      { n: 2, text: "Being set up", exact: true, at: "left" },
+      { n: 3, label: "Group role for Ngozi Eze", at: "left" },
+      { n: 4, text: "Give group role", exact: true, at: "right" },
+    ],
+  });
+});
+
 screen("phone", async (b) => {
   const p = await signIn(b, STRATEGY_OFFICE);
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });

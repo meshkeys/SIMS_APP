@@ -2,6 +2,22 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-25 — Group of companies (slice 56a)
+
+- **Subsidiaries.** A company's system administrator can add companies to its group
+  (Administration → Group of companies → Add a company). Each starts in set-up with its own
+  rules, and its first administrator is invited by email to finish it, as a new company
+  would. The group is one level deep, and sister companies never see each other.
+- **Group roles.** The parent's administrator gives chosen people a group role: *group
+  executive* (sees every subsidiary as its MD/CEO does, sensitive initiatives included) or
+  *group board* (as its Board does, sensitive initiatives only in totals). They open any
+  subsidiary that has finished set-up from the company switcher, marked *Group view*.
+- **View only.** In a group view everything can be seen but nothing changed (`403
+  GROUP_VIEW_ONLY`), with a notice on every page and a button back to their own company.
+  Group viewers are not offered as owners, get no reminders there, are not counted twice
+  by the licence, and are listed in the subsidiary's own Group of companies section.
+- **User Guide:** a Group of companies section with a picture, and how-do-I steps.
+
 ## 2026-12-25 — Licensing (slice 55)
 
 - **One licence per install.** A signed licence file says who SIMS is licensed to, how many

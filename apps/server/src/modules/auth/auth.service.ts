@@ -39,9 +39,9 @@ export interface IssuedSession {
   refreshToken: IssuedRefreshToken;
 }
 
-const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 14;
 /** The first user of a new organisation administers it and runs the Strategy Office. */
-const FOUNDER_ROLES: Role[] = ['SYSTEM_ADMIN', 'STRATEGY_OFFICE'];
+export const FOUNDER_ROLES: Role[] = ['SYSTEM_ADMIN', 'STRATEGY_OFFICE'];
 
 const invalidCredentials = () =>
   new UnauthorizedException({
@@ -365,6 +365,7 @@ export class AuthService {
       membershipId: workspace.membershipId,
       roles: workspace.roles,
       sessionId: refreshToken.familyId,
+      groupView: workspace.membershipStatus === 'GROUP',
     });
     return {
       view: await this.view(userId, workspace),
@@ -417,6 +418,7 @@ export class AuthService {
         id: workspace.membershipId,
         roles: workspace.roles,
         jobTitle: membership.jobTitle,
+        groupView: workspace.membershipStatus === 'GROUP',
       },
       organisations: all
         .filter((m) => m.usable)
@@ -425,6 +427,7 @@ export class AuthService {
           name: m.organisationName,
           slug: m.organisationSlug,
           roles: m.roles,
+          groupView: m.membershipStatus === 'GROUP',
         })),
     };
   }
@@ -473,6 +476,6 @@ export function slugify(name: string): string {
   return slug.length >= 3 ? slug : `${slug || 'org'}-${randomSuffix()}`;
 }
 
-function randomSuffix(): string {
+export function randomSuffix(): string {
   return Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 }

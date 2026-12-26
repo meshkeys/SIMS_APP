@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Adds a sample project and two meetings to the demo organisation, so the
- * user guide's screenshots of the PMO and MMO pages have something to show.
+ * Adds a sample project and two meetings to the demo organisation, and two
+ * subsidiaries with group roles, so the user guide's screenshots of the PMO,
+ * MMO and Group of companies pages have something to show.
  * Run once against a test copy after `npm run db:seed`, through the API.
  *
  * Usage: node scripts/guide/sample-work.mjs
@@ -216,4 +217,32 @@ await call("POST", "/meetings", {
   ],
 });
 
-console.log("Added a sample project and two meetings.");
+// The group of companies: two subsidiaries (added once) and two group roles.
+const group = await call("GET", "/group");
+const SUBSIDIARIES = [
+  ["Meridian Microfinance Bank", "Chika Obi", "chika.obi@meridian-mfb.example"],
+  ["Meridian Asset Management", "Kunle Ade", "kunle.ade@meridian-am.example"],
+];
+for (const [organisationName, adminName, adminEmail] of SUBSIDIARIES) {
+  if (group.subsidiaries.some((s) => s.name === organisationName)) continue;
+  await call("POST", "/group/subsidiaries", {
+    organisationName,
+    sector: "PRIVATE",
+    country: "NG",
+    currency: "NGN",
+    timezone: "Africa/Lagos",
+    adminName,
+    adminEmail,
+    adminJobTitle: "Managing Director",
+  });
+}
+await call("PUT", `/group/oversight/${await person("Ngozi Eze")}`, {
+  groupRole: "GROUP_EXECUTIVE",
+});
+await call("PUT", `/group/oversight/${await person("Olumide Adeyemi")}`, {
+  groupRole: "GROUP_BOARD",
+});
+
+console.log(
+  "Added a sample project, two meetings and two subsidiaries with group roles.",
+);

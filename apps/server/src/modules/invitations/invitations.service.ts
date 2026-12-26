@@ -500,6 +500,9 @@ export class InvitationsService {
       departmentId: invitation.departmentId,
       status: 'ACTIVE' as const,
       joinedAt: now,
+      // Joining for real replaces a view given by the group (ADR-069).
+      viaGroup: false,
+      groupRole: null,
     };
     if (!current) {
       const id = uuidv7();

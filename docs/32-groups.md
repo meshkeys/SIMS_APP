@@ -1,0 +1,101 @@
+# 32. Groups of companies
+
+A holding company can run SIMS for itself and its subsidiaries on one install (slice 56a,
+ADR-069). The parent creates each subsidiary. People it chooses get a **group role** and,
+through it, a view-only place in every subsidiary, opened with the company switcher.
+Subsidiaries run their own strategy and work, and never see each other.
+
+It comes in four slices:
+
+| Slice | What it adds |
+|---|---|
+| 56a (this) | The structure: a parent creates subsidiaries, gives group roles, and those people look into every subsidiary, view only |
+| 56b | The parent approves a subsidiary's big decisions (changes above a size the group sets) |
+| 56c | Group objectives: a subsidiary may link its objectives to the group's (optional) |
+| 56d | Group oversight: one view comparing every company's health, progress, risks and budget |
+
+## 32.1 The structure
+
+- `Organisation.parentId` points a subsidiary at its parent. The group is **one level
+  deep**: a subsidiary cannot add companies (`409 NOT_A_PARENT`), and a company with a parent
+  cannot be a parent. The foreign key is `RESTRICT`, so a parent cannot be deleted while it
+  has subsidiaries, and a check stops a company being its own parent.
+- Any organisation that is not a subsidiary can become a parent by adding one.
+- A subsidiary is created by a **system administrator of the parent** (Administration →
+  Group of companies → Add a company): its name, sector, country, currency and time zone,
+  and its first administrator's name, email and job title. It copies the parent's
+  subscription, starts in set-up (`ONBOARDING`) with the default rules, and its first
+  administrator is invited by email with the roles a sign-up founder gets (system
+  administrator and Strategy Office). They finish set-up as a new company would.
+- Linking existing companies into a group is not offered.
+- The licence counts a subsidiary as one more company, and its invited administrator as a
+  place (chapter 31): adding one is refused at the licence's limits.
+
+## 32.2 Group roles
+
+A system administrator of the parent gives a group role to chosen people **in the parent**:
+
+| Group role | In every subsidiary they see it as | Sensitive initiatives |
+|---|---|---|
+| Group executive | Its MD/CEO (role `CEO`) | Seen in full |
+| Group board | Its Board (role `BOARD`) | Only in totals |
+
+The role is kept on the person's parent membership (`Membership.groupRole`). For each
+subsidiary SIMS keeps a membership for them with the new status `GROUP`, the matching role,
+and `viaGroup` set. Giving, changing or removing a group role updates those memberships in
+every subsidiary, and a subsidiary added later gets them at once. A group membership is
+usable only while the subsidiary is `ACTIVE`: during set-up it is not in the switcher.
+
+When someone leaves the parent (their access ends), their group role goes and with it every
+group membership. Someone who is already a real member of a subsidiary keeps their own
+membership there; the group does not replace it.
+
+Because they have the status `GROUP`, not `ACTIVE`, group viewers are never offered as
+owners or approvers, never get reminders or alerts there, do not count against the licence a
+second time, and are left out of the subsidiary's Users & roles. Administration → Group of
+companies in a subsidiary lists them instead, so it knows who from the group can see it.
+
+## 32.3 View only
+
+When someone opens a subsidiary through a group membership, their access token carries the
+claim `gv: true` (chapter 5) and the session says `membership.groupView: true`. A global
+guard refuses every change in that session:
+
+```json
+{ "status": 403, "code": "GROUP_VIEW_ONLY",
+  "detail": "You are seeing this company from its group, so you can look but not change anything here. Switch back to your own company to work." }
+```
+
+Reading works as it would for the role. The web app shows a notice on every page while in a
+group view, with a button back to their own company, and the switcher marks group companies
+**Group view**.
+
+## 32.4 API
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /api/v1/group` | System administrators | The group as this company sees it: a parent's subsidiaries, people with a group role and who could be given one; or a subsidiary's parent and its viewers |
+| `POST /api/v1/group/subsidiaries` | System administrators of a company with no parent | Create a subsidiary and invite its first administrator. `201` with the subsidiary, whether the email was sent, and the group |
+| `PUT /api/v1/group/oversight/{membershipId}` | System administrators of a company with no parent | `{ "groupRole": "GROUP_EXECUTIVE" \| "GROUP_BOARD" \| null }` for an active member of this company |
+
+Everything is audited: `SUBSIDIARY_CREATED` and `GROUP_ROLE_CHANGED` in the parent;
+`ORGANISATION_CREATED`, `GROUP_VIEW_GIVEN` and `GROUP_VIEW_ENDED` in the subsidiary. The
+subsidiary records who set it up as a membership without access (status `DEACTIVATED`,
+`viaGroup`), which is the invitation's sender and the first rules' author.
+
+## 32.5 Tenancy
+
+Each subsidiary is its own tenant, with row-level security as before; the group adds no
+cross-tenant reads of business data. Listing a group's companies uses one narrow
+`SECURITY DEFINER` function, `sims_organisation_group(org)`, which returns the parent and the
+subsidiaries of an organisation (id, name, slug, status, relation, created) and nothing else
+(chapter 4). Writing into a subsidiary (creating it, giving group views) happens inside that
+subsidiary's own tenant context.
+
+## 32.6 Not yet
+
+- A parent cannot yet resend a subsidiary's first invitation. If the email fails, the
+  company and its invitation are kept, but nobody can resend it from the app yet; fix the
+  email settings before adding companies.
+- Approving a subsidiary's big decisions (56b), group objectives (56c) and the comparison view
+  (56d) follow.

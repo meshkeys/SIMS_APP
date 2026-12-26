@@ -53,7 +53,8 @@ Use a **test** database and test ports, never the live system or your own dev se
 3. Build the client and serve it on port 4174:
    `npx vite build && SIMS_API_URL=http://localhost:3100 npx vite preview --port 4174 --strictPort`
    (from `apps/client`).
-4. Add the sample project and meetings once: `npm run guide:sample`.
+4. Add the sample project, meetings and two subsidiaries with group roles once:
+   `npm run guide:sample`.
 5. Take all the pictures (about four minutes): `npm run guide:screens`, or only some by
    name, for example `npm run guide:screens -- register request-change`. It warns when a
    marker is not found.

@@ -59,9 +59,12 @@ export class AuthDirectory {
       organisationStatus: row.organisation_status,
       roles: row.roles,
       membershipStatus: row.membership_status,
+      // A group view (ADR-069) opens once the subsidiary is set up.
       usable:
-        row.membership_status === 'ACTIVE' &&
-        SIGN_IN_ALLOWED.includes(row.organisation_status),
+        (row.membership_status === 'ACTIVE' &&
+          SIGN_IN_ALLOWED.includes(row.organisation_status)) ||
+        (row.membership_status === 'GROUP' &&
+          row.organisation_status === 'ACTIVE'),
     }));
   }
 }

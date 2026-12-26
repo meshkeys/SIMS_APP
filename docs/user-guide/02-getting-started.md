@@ -88,7 +88,8 @@ Click your name at the bottom of the menu:
 5. **Sign out:** ends your session on this device.
 
 If you belong to more than one organisation, the menu also lists them under **Switch
-workspace**.
+workspace**. A company marked **Group view** is a subsidiary you can look into from your
+group, but not change (chapter 12).
 
 ## Light and dark mode
 

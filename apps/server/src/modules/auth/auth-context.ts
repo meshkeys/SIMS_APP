@@ -11,4 +11,9 @@ export interface AuthContext {
   readonly roles: readonly Role[];
   /** Refresh-token family: one per sign-in, shared by its rotations. */
   readonly sessionId: string;
+  /**
+   * Seeing a subsidiary through a group role at its parent (ADR-069): look,
+   * never change.
+   */
+  readonly groupView?: boolean;
 }

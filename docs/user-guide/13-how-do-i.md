@@ -92,6 +92,18 @@ A system administrator opens **Administration → Licence**, chooses the `.sims-
 from the SIMS supplier (or pastes its text) and presses **Install licence**. See chapter
 12.
 
+## …add a subsidiary to our group?
+
+A system administrator opens **Administration → Group of companies**, presses **Add a
+company**, fills in the company and its first administrator, and presses **Add company**.
+That person gets an email to set it up. (Chapter 12)
+
+## …let our MD/CEO see the subsidiaries?
+
+**Administration → Group of companies → Group oversight**: choose them, pick **Group
+executive**, then press **Give group role**. They open a subsidiary from the account menu.
+(Chapter 12)
+
 ## …invite a colleague?
 
 **Administration → Users & roles → Invite someone** (administrators only). (Chapter 12)

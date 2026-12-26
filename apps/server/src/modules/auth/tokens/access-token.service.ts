@@ -17,6 +17,8 @@ const claimsSchema = z.object({
   mid: z.uuid(),
   sid: z.uuid(),
   roles: z.array(z.enum(Role)),
+  /** Group view: read-only (ADR-069). Absent on ordinary sessions. */
+  gv: z.literal(true).optional(),
 });
 
 export interface IssuedAccessToken {
@@ -47,6 +49,7 @@ export class AccessTokenService {
       mid: auth.membershipId,
       sid: auth.sessionId,
       roles: [...auth.roles],
+      ...(auth.groupView ? { gv: true as const } : {}),
     })
       .setProtectedHeader({ alg: ALGORITHM, typ: 'JWT' })
       .setSubject(auth.userId)
@@ -74,6 +77,7 @@ export class AccessTokenService {
         membershipId: claims.mid,
         sessionId: claims.sid,
         roles: claims.roles,
+        ...(claims.gv ? { groupView: true } : {}),
       };
     } catch (error) {
       const expired = error instanceof errors.JWTExpired;

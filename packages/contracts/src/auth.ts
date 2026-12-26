@@ -173,6 +173,8 @@ export const sessionViewSchema = z.object({
     id: z.uuid(),
     roles: z.array(z.enum(Role)),
     jobTitle: z.string().nullable(),
+    /** Seeing this company through a group role at its parent: view only (ADR-069). */
+    groupView: z.boolean(),
   }),
   /** Every workspace the user can switch to. */
   organisations: z.array(
@@ -181,6 +183,7 @@ export const sessionViewSchema = z.object({
       name: z.string(),
       slug: z.string(),
       roles: z.array(z.enum(Role)),
+      groupView: z.boolean(),
     }),
   ),
 });

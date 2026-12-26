@@ -1570,3 +1570,37 @@ to stay within what was paid for and to be renewed, and to give some licences fr
 - Existing installs start a 30-day trial when upgraded: install a licence (the vendor's own
   service through `SIMS_LICENCE`) within that time.
 - Billing for the hosted service (payment, plans per organisation) remains separate.
+
+## ADR-069 — Groups of companies: a parent, its subsidiaries, and view-only group roles
+
+**Context.** Holding companies want SIMS for the whole group. Subsidiaries run their own
+strategy and work; the parent wants to see all of them and, later, approve their big
+decisions. Linking strategies should be optional, and people should keep one login.
+
+**Decision.**
+
+- `Organisation.parentId` makes a group one level deep. Only a parent's system administrator
+  creates subsidiaries; existing companies are not linked in. Each subsidiary stays its own
+  tenant with row-level security; one `SECURITY DEFINER` function,
+  `sims_organisation_group(org)`, lists a group's companies and nothing else.
+- Group access is given to chosen people, not to everyone in the parent: `Membership.groupRole`
+  (`GROUP_EXECUTIVE` → `CEO`, `GROUP_BOARD` → `BOARD`) on their parent membership, mirrored
+  as a membership with status `GROUP` and `viaGroup` in every subsidiary. A separate status
+  means every existing "active members" query (pickers, reminders, alerts, the licence
+  count) leaves group viewers out without change.
+- Group memberships are usable only while the subsidiary is `ACTIVE`, and open with the
+  existing switcher; the access token's `gv` claim makes a global guard refuse every change
+  (`403 GROUP_VIEW_ONLY`). Sensitive initiatives follow the mirrored role, so only group
+  executives see them in full.
+- The person who creates a subsidiary is recorded in it as a membership without access, so
+  the invitation and the first ruleset have an author there.
+
+**Consequences.**
+
+- Group viewers see exactly what that role sees in the subsidiary, so the existing
+  permission and sensitivity rules apply with no new code in each module.
+- A person who is a real member of a subsidiary keeps that membership; the group never
+  overrides it.
+- Approvals by the parent (56b) will need writes across tenants for one narrow case; they
+  are deliberately not part of the view-only membership.
+- Splitting a subsidiary out of a group, or deeper groups, are not supported.

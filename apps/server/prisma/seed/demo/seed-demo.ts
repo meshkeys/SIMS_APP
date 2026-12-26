@@ -217,6 +217,22 @@ async function writeDemo(
   computed: Computed,
 ): Promise<SeedSummary> {
   // ----------------------------------------------------------- reset
+  // Subsidiaries added to the demo (ADR-069) go first: a parent cannot be
+  // deleted while it has them. So do people who belonged only to them.
+  const subsidiaries = { parent: { slug: DEMO_ORG.slug } };
+  const subsidiaryOnly = await tx.user.findMany({
+    where: {
+      memberships: {
+        some: { organisation: subsidiaries },
+        every: { organisation: subsidiaries },
+      },
+    },
+    select: { id: true },
+  });
+  await tx.organisation.deleteMany({ where: subsidiaries });
+  await tx.user.deleteMany({
+    where: { id: { in: subsidiaryOnly.map((u) => u.id) } },
+  });
   await tx.organisation.deleteMany({ where: { slug: DEMO_ORG.slug } });
   await tx.user.deleteMany({
     where: { email: { endsWith: `@${DEMO_ORG.emailDomain}` } },

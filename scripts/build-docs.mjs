@@ -50,6 +50,7 @@ const CHAPTERS = [
   '29-market-indicators.md',
   '30-quarterly-review.md',
   '31-licensing.md',
+  '32-groups.md',
   'CHANGELOG.md',
 ];
 

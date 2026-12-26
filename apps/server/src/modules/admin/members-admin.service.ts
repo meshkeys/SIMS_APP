@@ -1,3 +1,4 @@
+import { GroupsService } from '../groups/groups.service.js';
 import { LicenceService } from '../licensing/licence.service.js';
 import {
   ConflictException,
@@ -78,6 +79,7 @@ export class MembersAdminService {
     private readonly db: TenantPrismaService,
     private readonly resets: PasswordResetService,
     private readonly licence: LicenceService,
+    private readonly groups: GroupsService,
   ) {}
 
   async list(
@@ -86,6 +88,8 @@ export class MembersAdminService {
   ): Promise<MemberAdminPage> {
     const statuses: MembershipStatus[] = query.status ?? ['ACTIVE', 'INVITED'];
     const base: Prisma.MembershipWhereInput = {
+      // People the group gave a view of this company are not its own (ADR-069).
+      viaGroup: false,
       ...(query.role ? { roles: { has: query.role } } : {}),
       ...(query.departmentId ? { departmentId: query.departmentId } : {}),
       ...(query.q
@@ -114,7 +118,11 @@ export class MembersAdminService {
         _count: { _all: true },
       });
       const counts = { ACTIVE: 0, INVITED: 0, DEACTIVATED: 0 };
-      for (const row of byStatus) counts[row.status] = row._count._all;
+      for (const row of byStatus) {
+        if (row.status in counts) {
+          counts[row.status as keyof typeof counts] = row._count._all;
+        }
+      }
       return {
         items: await this.toViews(tx, viewer, rows),
         page: query.page,
@@ -174,31 +182,47 @@ export class MembersAdminService {
     caller: AuthContext,
     membershipId: string,
   ): Promise<MemberAdmin> {
-    await this.db.transaction(async (tx) => {
-      const target = await this.find(tx, membershipId);
-      if (target.status === 'DEACTIVATED') {
-        throw new ConflictException({
-          code: 'ALREADY_DEACTIVATED',
-          message: `${target.user.name} is already deactivated.`,
+    await this.db
+      .transaction(async (tx) => {
+        const target = await this.find(tx, membershipId);
+        if (target.status === 'DEACTIVATED') {
+          throw new ConflictException({
+            code: 'ALREADY_DEACTIVATED',
+            message: `${target.user.name} is already deactivated.`,
+          });
+        }
+        const problem = deactivationProblem(
+          caller,
+          target,
+          await this.activeAdmins(tx),
+        );
+        if (problem) refuse(problem);
+        await tx.membership.update({
+          where: { id: membershipId },
+          // Leaving ends any group role too (ADR-069).
+          data: { status: 'DEACTIVATED', groupRole: null },
         });
-      }
-      const problem = deactivationProblem(
-        caller,
-        target,
-        await this.activeAdmins(tx),
-      );
-      if (problem) refuse(problem);
-      await tx.membership.update({
-        where: { id: membershipId },
-        data: { status: 'DEACTIVATED' },
+        await recordAudit(tx, {
+          action: 'MEMBER_DEACTIVATED',
+          entityType: 'Membership',
+          entityId: membershipId,
+          before: {
+            status: target.status,
+            roles: target.roles,
+            groupRole: target.groupRole,
+          },
+        });
+        return target;
+      })
+      .then(async (target) => {
+        // ...and their view of every subsidiary.
+        if (target.groupRole) {
+          await this.groups.endGroupAccess(
+            caller.organisationId,
+            target.userId,
+          );
+        }
       });
-      await recordAudit(tx, {
-        action: 'MEMBER_DEACTIVATED',
-        entityType: 'Membership',
-        entityId: membershipId,
-        before: { status: target.status, roles: target.roles },
-      });
-    });
     return this.view(caller, membershipId);
   }
 
@@ -330,8 +354,8 @@ export class MembersAdminService {
   }
 
   private async find(tx: TenantTransactionClient, membershipId: string) {
-    const row = await tx.membership.findUnique({
-      where: { id: membershipId },
+    const row = await tx.membership.findFirst({
+      where: { id: membershipId, viaGroup: false },
       include: { user: { select: { name: true } } },
     });
     if (!row) throw memberNotFound();

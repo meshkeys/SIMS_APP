@@ -21,6 +21,8 @@
 | **Escalation** | A problem passed up to someone with more authority to decide. |
 | **Evidence** | A file that proves progress: a sign-off, report, test result or photo. |
 | **Executive sponsor** | The senior person who backs an initiative and approves its updates. |
+| **Group role** | Lets someone in a holding company look into every subsidiary, as its MD/CEO (group executive) or Board (group board) would, without changing anything. |
+| **Group view** | Looking into a subsidiary from the group: everything can be seen, nothing changed. |
 | **Green** | Health colour: on plan or close to it. |
 | **Health (RAG)** | Red, amber or green, worked out by the organisation's rules from how far behind plan the work is. |
 | **Heatmap** | The grid placing risks by how likely and how serious they are. |
@@ -35,6 +37,7 @@
 | **MMO** | Meeting Management Office: the Meetings pages. |
 | **Objective** | What a pillar must achieve, measured by KPIs. |
 | **Owner** | The person who runs an initiative and sends its monthly update. |
+| **Parent company** | A holding company with subsidiaries in SIMS. |
 | **Pillar** | One of the few big areas the strategy is built on. |
 | **Pipeline** | Initiatives added but not started yet. |
 | **PMO** | Project Management Office: the Projects pages. |
@@ -45,6 +48,7 @@
 | **Restricted** | A sensitive initiative only the people involved can see. |
 | **Risk** | Something that might go wrong. |
 | **Snapshot** | A locked copy of a month's or quarter's figures, used for reports. |
+| **Subsidiary** | A company owned by a holding company; in SIMS it runs its own work and the group can look in. |
 | **Strategy Office** | The team that runs the plan, checks updates and prepares reports. |
 | **Task** | An everyday job with a person and a due date. |
 | **Trajectory** | Whether a KPI is heading for its target. |

@@ -45,7 +45,7 @@ The refresh token is **never** in the body — only in the `sims_rt` cookie.
 | Where the client keeps it | In memory (not localStorage) | `httpOnly`, `Secure` (production), `SameSite=Strict` cookie, path `/api/v1/auth` |
 | Stored server-side | No (stateless) | SHA-256 hash only |
 | Sent with | `Authorization: Bearer …` on API calls | Automatically by the browser to auth endpoints only |
-| Claims / data | `sub` user, `org` organisation, `mid` membership, `sid` session, `roles` | user, session family, active workspace, expiry, device info |
+| Claims / data | `sub` user, `org` organisation, `mid` membership, `sid` session, `roles`, and `gv` when the workspace is a group view (view only, chapter 32) | user, session family, active workspace, expiry, device info |
 
 **Why this split:** verifying access tokens needs no database call (cheap at scale), and
 their short life bounds how long a role change or deactivation can lag. The refresh token

@@ -29,6 +29,7 @@ import { SectionTabs } from './section-tabs';
 import { SiteFooter } from './site-footer';
 import { useHelpHref } from '@/lib/help';
 import { HelpButton } from './help-button';
+import { GroupViewNotice } from './group-view-notice';
 import { LicenceNotice } from './licence-notice';
 import { ThemeToggle } from './theme-toggle';
 import { THEME_CHOICES, useTheme, type ThemeChoice } from '@/lib/theme';
@@ -97,6 +98,7 @@ export function AppShell() {
           className="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8"
         >
           <div className="mx-auto max-w-[90rem]">
+            <GroupViewNotice />
             <LicenceNotice />
             <EmailReminder />
             <SectionTabs />
@@ -259,9 +261,14 @@ function UserMenu() {
                   <DropdownMenu.Item
                     key={organisation.id}
                     onSelect={() => void switchOrganisation(organisation.id)}
-                    className={menuItem}
+                    className={cn(menuItem, 'justify-between')}
                   >
                     {organisation.name}
+                    {organisation.groupView && (
+                      <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[0.6875rem] font-medium text-primary">
+                        Group view
+                      </span>
+                    )}
                   </DropdownMenu.Item>
                 ))}
               </>

@@ -249,6 +249,13 @@ import {
   licenceStatusSchema,
 } from './licence.js';
 import {
+  createdSubsidiarySchema,
+  createSubsidiarySchema,
+  GROUP_ADMIN_ROLES,
+  groupViewSchema,
+  setGroupRoleSchema,
+} from './groups.js';
+import {
   planImportPreviewSchema,
   planImportResultSchema,
 } from './plan-import.js';
@@ -324,6 +331,7 @@ const TAGS = {
   indicators: 'Market indicators',
   realignment: 'Quarterly review',
   licence: 'Licence',
+  groups: 'Group of companies',
 } as const;
 
 /**
@@ -1475,6 +1483,45 @@ export const API_ROUTES = {
     query: auditQuerySchema,
     status: 200,
     response: auditPageSchema,
+  }),
+
+  // ------------------------------------------------------------ groups
+  getGroup: route({
+    method: 'get',
+    path: '/group',
+    tag: TAGS.groups,
+    summary:
+      'This company’s group: its subsidiaries and who oversees them, or its parent and who from there can see it',
+    description:
+      'A company with no parent is shown as a parent (with no subsidiaries until one is added). Subsidiaries never see each other (ADR-069).',
+    access: GROUP_ADMIN_ROLES,
+    status: 200,
+    response: groupViewSchema,
+  }),
+  createSubsidiary: route({
+    method: 'post',
+    path: '/group/subsidiaries',
+    tag: TAGS.groups,
+    summary:
+      'Create a subsidiary and invite its first administrator to set it up',
+    description:
+      'Not from a subsidiary: a group is one level deep (`409 NOT_A_PARENT`). Counts against the licence (`409 LICENCE_ORGANISATION_LIMIT`, `409 LICENCE_USER_LIMIT`). The people with a group role get their view of it once it is set up.',
+    access: GROUP_ADMIN_ROLES,
+    body: createSubsidiarySchema,
+    status: 201,
+    response: createdSubsidiarySchema,
+  }),
+  setGroupRole: route({
+    method: 'put',
+    path: '/group/oversight/{membershipId}',
+    tag: TAGS.groups,
+    summary: 'Give someone here a group role, change it, or take it away',
+    description:
+      'Only in a parent, for an active member. Their view of every subsidiary follows at their next sign-in or company switch; taking it away ends it within 15 minutes.',
+    access: GROUP_ADMIN_ROLES,
+    body: setGroupRoleSchema,
+    status: 200,
+    response: groupViewSchema,
   }),
 
   // ----------------------------------------------------------- licence

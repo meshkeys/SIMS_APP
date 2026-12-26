@@ -1,9 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  type OrganisationSector,
-  type SignupInput,
-  signupSchema,
-} from '@sims/contracts';
+import { type SignupInput, signupSchema } from '@sims/contracts';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { type FieldPath, useForm } from 'react-hook-form';
@@ -17,24 +13,14 @@ import { request } from '@/lib/api/client';
 import {
   CURRENCIES,
   currencyLabel,
+  defaultTimeZone,
+  SECTORS,
   TIME_ZONES,
   timeZoneLabel,
 } from '@/lib/locale-options';
 import { AuthLayout } from './auth-layout';
 
 type SignupForm = z.input<typeof signupSchema>;
-
-const SECTORS: { value: OrganisationSector; label: string }[] = [
-  { value: 'PRIVATE', label: 'Private company' },
-  { value: 'PUBLIC', label: 'Government or public body' },
-  { value: 'NON_PROFIT', label: 'Non-profit or development organisation' },
-];
-
-/** The browser's own time zone when SIMS knows it, else Lagos. */
-const defaultTimeZone = () => {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return TIME_ZONES.includes(zone) ? zone : 'Africa/Lagos';
-};
 
 /** Blank optional fields are left out rather than sent empty. */
 const optional = (value: string) => (value.trim() === '' ? undefined : value);

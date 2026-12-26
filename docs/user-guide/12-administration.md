@@ -17,6 +17,8 @@ helps to know what is set here.
      Escalation rules, Reporting cycles** and **Decision rights**.
    - **Rule versions** and the **Audit log:** every change, read-only.
    - **Users & roles** and **Departments.**
+   - **Group of companies** (system administrators): subsidiaries and who in the group
+     can see them.
    - **Licence** (system administrators): what SIMS is licensed for.
 2. **The rules in force:** the version number and when it was approved.
 3. **RAG thresholds:** how far behind plan an initiative may be and still be green or
@@ -50,6 +52,44 @@ Who approves a **change request** (chapter 5), by size:
 - **Edit** changes roles or details, **Reset password** sends a reset link, and
   **Deactivate** ends their access (their history is kept). Role changes apply within 15
   minutes.
+
+## Group of companies {#group-of-companies}
+
+![Group of companies](images/admin-group.jpg)
+
+A **holding company** can run SIMS for itself and its **subsidiaries**. Each subsidiary
+runs its own strategy and work in SIMS and never sees the others. Chosen people in the
+holding company can **look into** every subsidiary, but not change anything there. Only
+system administrators see this section.
+
+1. **Add a company:** give the subsidiary's name, sector, country, currency and time zone,
+   and the name and work email of its **first administrator**. SIMS emails them an
+   invitation; they sign in and finish setting the company up, as a new company would.
+2. **Subsidiaries:** each company in the group, marked **Being set up** until its
+   administrator finishes, then **Active**.
+3. **Group oversight:** the people here who can look into every subsidiary, with their
+   **group role**. Change the role in the list, or press **Remove** to take it away.
+4. **Give group role:** choose a person and a role, then press **Give group role**.
+
+The two group roles:
+
+| Group role | Sees every subsidiary as | Sensitive initiatives |
+|---|---|---|
+| **Group executive** | Its MD/CEO does | Seen in full |
+| **Group board** | Its Board does | Only in the totals |
+
+Someone with a group role opens a subsidiary from the **account menu** under **Switch
+workspace**, where it is marked **Group view**. A blue notice at the top of every page
+says they are viewing it from the group, with a button **Back to** their own company. If
+they try to change something, SIMS says they can look but not change anything there.
+
+A subsidiary appears in the switcher only once its set-up is finished. When someone leaves
+the holding company, their group role ends and so does their view of every subsidiary.
+
+In a **subsidiary**, this section shows the holding company's name and **who from the group
+can see this company**, with their group role. Group viewers are not listed in the
+subsidiary's Users & roles, are never offered as owners or approvers, and get no reminder
+emails from it.
 
 ## Licence {#licence}
 

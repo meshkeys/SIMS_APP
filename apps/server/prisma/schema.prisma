@@ -82,6 +82,16 @@ enum MembershipStatus {
   INVITED
   ACTIVE
   DEACTIVATED
+  /// View-only access to a subsidiary for someone with a group role at its parent (ADR-069).
+  GROUP
+}
+
+/// What a person at a parent company may see of its subsidiaries (ADR-069).
+enum GroupRole {
+  /// Sees every subsidiary like its MD/CEO, sensitive initiatives included.
+  GROUP_EXECUTIVE
+  /// Sees every subsidiary like its Board: sensitive initiatives only in totals.
+  GROUP_BOARD
 }
 
 enum FrameworkTemplate {
@@ -375,6 +385,12 @@ model Organisation {
   /// Single sign-on settings (Entra ID / Google Workspace tenant IDs, allowed email domains).
   ssoConfig Json?
 
+  /// The parent company, for a subsidiary in a group (ADR-069). One level only:
+  /// a parent has no parent of its own.
+  parentId     String?        @db.Uuid
+  parent       Organisation?  @relation("Group", fields: [parentId], references: [id], onDelete: Restrict)
+  subsidiaries Organisation[] @relation("Group")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -523,6 +539,11 @@ model Membership {
   emailReminders Boolean          @default(true)
   /// Emails about changes to their work (slice 49b): IMMEDIATE, DAILY or OFF.
   alertEmails    String           @default("IMMEDIATE")
+  /// At a parent company: this person's view of every subsidiary (ADR-069).
+  groupRole      GroupRole?
+  /// In a subsidiary: made by the group (a view-only GROUP membership, or the
+  /// record of who set the company up), not by the company. Hidden from its people lists.
+  viaGroup       Boolean          @default(false)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 

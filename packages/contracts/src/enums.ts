@@ -57,10 +57,19 @@ export type Role = (typeof Role)[keyof typeof Role]
 export const MembershipStatus = {
   INVITED: 'INVITED',
   ACTIVE: 'ACTIVE',
-  DEACTIVATED: 'DEACTIVATED'
+  DEACTIVATED: 'DEACTIVATED',
+  GROUP: 'GROUP'
 } as const
 
 export type MembershipStatus = (typeof MembershipStatus)[keyof typeof MembershipStatus]
+
+
+export const GroupRole = {
+  GROUP_EXECUTIVE: 'GROUP_EXECUTIVE',
+  GROUP_BOARD: 'GROUP_BOARD'
+} as const
+
+export type GroupRole = (typeof GroupRole)[keyof typeof GroupRole]
 
 
 export const FrameworkTemplate = {

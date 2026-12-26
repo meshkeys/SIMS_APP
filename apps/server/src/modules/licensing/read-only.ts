@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   SetMetadata,
 } from '@nestjs/common';
@@ -20,8 +21,9 @@ export const AllowWhenReadOnly = () =>
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * Global guard: once the trial or the licence's grace period is over,
- * everything can still be seen, but nothing can be changed.
+ * Global guard for look-but-do-not-change:
+ * - someone seeing a subsidiary through a group role at its parent (ADR-069);
+ * - everyone, once the trial or the licence's grace period is over (ADR-068).
  */
 @Injectable()
 export class ReadOnlyGuard implements CanActivate {
@@ -39,6 +41,13 @@ export class ReadOnlyGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (allowed) return true;
+    if (request.auth?.groupView) {
+      throw new ForbiddenException({
+        code: 'GROUP_VIEW_ONLY',
+        message:
+          'You are seeing this company from its group, so you can look but not change anything here. Switch back to your own company to work.',
+      });
+    }
     await this.licence.assertWritable();
     return true;
   }
