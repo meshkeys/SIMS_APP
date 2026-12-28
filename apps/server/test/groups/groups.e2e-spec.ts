@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type pg from 'pg';
 import request from 'supertest';
+import { DEFAULT_RULESET_CONFIG } from '@sims/contracts';
 import { DEMO_PASSWORD, emailFor } from '../../prisma/seed/demo/people.js';
 import { MAILER } from '../../src/infrastructure/mail/index.js';
 import { createAdminPool } from '../setup/admin-db.js';
@@ -342,6 +343,61 @@ describe('Groups of companies (e2e)', () => {
         status: 'OPEN',
         fromGroup: true,
       });
+
+      // Unless the company's rules keep interventions to the Board (slice 56e).
+      const active = (
+        await admin.query(
+          `SELECT id, config FROM "Ruleset" WHERE "organisationId" = $1 AND status = 'ACTIVE'`,
+          [north],
+        )
+      ).rows[0] as { id: string; config: object } | undefined;
+      const boardOnly = JSON.stringify({
+        ...DEFAULT_RULESET_CONFIG,
+        ...active?.config,
+        oversight: {
+          ...DEFAULT_RULESET_CONFIG.oversight,
+          groupExecutivesMayIntervene: false,
+        },
+      });
+      const ruleset = active
+        ? active.id
+        : ((
+            await admin.query(
+              `INSERT INTO "Ruleset" (id, "organisationId", version, status, config, "effectiveFrom", "updatedAt")
+               VALUES (gen_random_uuid(), $1,
+                 (SELECT coalesce(max(version), 0) + 1 FROM "Ruleset" WHERE "organisationId" = $1),
+                 'ACTIVE', $2, now(), now())
+               RETURNING id`,
+              [north, boardOnly],
+            )
+          ).rows[0].id as string);
+      if (active)
+        await admin.query(`UPDATE "Ruleset" SET config = $2 WHERE id = $1`, [
+          ruleset,
+          boardOnly,
+        ]);
+      try {
+        const kept = await as(session!).get(
+          `/threads?subjectType=PLAN&subjectId=${plan}`,
+        );
+        expect(kept.body.can.intervention).toBe(false);
+        const refused = await as(session!).post('/threads', {
+          subjectType: 'PLAN',
+          subjectId: plan,
+          kind: 'INTERVENTION',
+          body: 'The group expects a recovery plan.',
+        });
+        expect(refused.status).toBe(403);
+        expect(refused.body.code).toBe('CANNOT_INTERVENE');
+      } finally {
+        if (active)
+          await admin.query(`UPDATE "Ruleset" SET config = $2 WHERE id = $1`, [
+            ruleset,
+            JSON.stringify(active.config),
+          ]);
+        else
+          await admin.query(`DELETE FROM "Ruleset" WHERE id = $1`, [ruleset]);
+      }
     });
 
     it('are shown to the subsidiary, so it knows who can see it', async () => {

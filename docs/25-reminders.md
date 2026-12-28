@@ -47,7 +47,10 @@ security applies as in a request.
    further behind plan … · 1 more sign"), once per sign. The signs told are kept on the
    initiative (`earlyWarningsAlerted`); a sign that clears and comes back is told again.
    Alerts by email follow each person's choice.
-2. **Escalation sweep:** automatic moves up the ladder that are due (chapter 15).
+2. **Escalation sweep:** automatic moves up the ladder that are due (chapter 15). Then
+   **overdue board questions:** questions and interventions still waiting past their
+   answer time go, once, to the MD/CEO, the Strategy Office and the people on the subject
+   as alerts (chapter 33, slice 56e).
 3. **Due soon** (when `dueSoonDays` > 0): one email per person listing their open tasks,
    the open milestones of initiatives they own, their open **project tasks** (of projects
    planning, active or on hold) and their open **meeting action items** (of meetings not

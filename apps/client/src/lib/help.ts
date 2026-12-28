@@ -51,6 +51,7 @@ export const HELP_SECTIONS: readonly (readonly [
 /** Administration sections with their own part of the guide. */
 export const ADMIN_SECTIONS: Record<string, string> = {
   rights: 'decision-rights',
+  oversight: 'board-oversight-rules',
   people: 'users-and-roles',
   reminders: 'reminder-emails',
   group: 'group-of-companies',

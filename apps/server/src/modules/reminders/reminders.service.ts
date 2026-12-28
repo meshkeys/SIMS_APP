@@ -53,6 +53,7 @@ import { EscalationsService } from '../governance/escalations.service.js';
 import { IndicatorFeedsService } from '../indicators/indicator-feeds.service.js';
 import type { RequestedWork } from '../invitations/work-request-email.js';
 import { WorkRequestsService } from '../invitations/work-requests.service.js';
+import { QuestionsService } from '../questions/questions.service.js';
 import {
   dueSoonEmail,
   followUpEmail,
@@ -143,6 +144,7 @@ export class RemindersService implements OnModuleInit {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ENV) env: Env,
     private readonly licence: LicenceService,
+    private readonly questions: QuestionsService,
   ) {
     this.appUrl = env.APP_URL.replace(/\/+$/, '');
   }
@@ -252,6 +254,14 @@ export class RemindersService implements OnModuleInit {
       await this.escalations.sweep();
     } catch (error) {
       this.logger.error(`Escalation sweep failed: ${(error as Error).message}`);
+    }
+    // Board questions left unanswered past their answer time (slice 56e).
+    try {
+      await this.questions.escalateOverdue();
+    } catch (error) {
+      this.logger.error(
+        `Overdue board questions failed: ${(error as Error).message}`,
+      );
     }
     const organisation = await this.organisation();
     result = await this.dueSoon(

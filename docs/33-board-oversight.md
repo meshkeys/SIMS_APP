@@ -2,7 +2,7 @@
 
 Management alone sets and changes a company's strategy and work. Boards oversee it: they
 see everything at any time and question or comment on anything, especially when they think
-an intervention is needed (slices 56b and 56b2, ADR-070). Oversight covers the strategy:
+an intervention is needed (slices 56b, 56b2 and 56e, ADR-070 and ADR-071). Oversight covers the strategy:
 the plan, its pillars and objectives, their KPIs, and the initiatives and tasks that deliver
 them. This holds for a company's own Board and
 for a group looking into its subsidiaries (chapter 32).
@@ -25,7 +25,7 @@ Each thread is one of three kinds:
 |---|---|---|
 | Comment | Anyone who can see the subject | Replies only; it needs no answer and is never closed |
 | Question | Anyone who can see the subject | Management answers; whoever asked closes it |
-| Intervention | The Board (role `BOARD`, so also *group board*), and a *group executive* in a group view | As a question, and the MD/CEO is told too |
+| Intervention | The Board (role `BOARD`, so also *group board*), and a *group executive* in a group view unless the rules say otherwise (chapter 7.8) | As a question, and the MD/CEO is told too |
 
 The company's own MD/CEO runs the company, so asks questions rather than raising
 interventions (`mayIntervene` in `@sims/contracts`).
@@ -38,6 +38,13 @@ A question or intervention is:
   thread takes no more replies (`409 THREAD_CLOSED`): a follow-up is a new question.
 
 Threads change nothing on their subject. Nobody approves anything through them.
+
+**Answer times (slice 56e).** Each question and intervention carries `answerBy`: when it
+was asked plus the rules' answer time (14 days for a question, 7 for an intervention, by
+default). An open one past it is **overdue** (`overdue: true`). Every day the overdue ones
+not yet escalated go, once, to every active MD/CEO and Strategy Office member and to the
+people on the subject (never the asker), as alerts reading "A question has waited 20 days
+for an answer: …", audited as `THREAD_ESCALATED`. An answer stops the clock.
 
 ## 33.2 Who sees what
 
@@ -70,11 +77,11 @@ Board questions page.
 | `POST /api/v1/threads` | `{ subjectType, subjectId, kind, body }`. `201` with the thread. `403 CANNOT_INTERVENE` for an intervention from someone who may not raise one |
 | `POST /api/v1/threads/{id}/replies` | `{ body }`. `409 THREAD_CLOSED` once closed |
 | `POST /api/v1/threads/{id}/close` | The asker or the Strategy Office (`403 NOT_ASKER`); comments are not closed (`409 NOT_A_QUESTION`) |
-| `GET /api/v1/questions?status=OPEN\|ANSWERED\|CLOSED\|ALL` | Board questions: every question and intervention the caller can see (default open), with counts per status and of open interventions |
+| `GET /api/v1/questions?status=OPEN\|ANSWERED\|CLOSED\|ALL` | Board questions: every question and intervention the caller can see (default open), with counts per status, of open interventions and of overdue ones, and the rules' answer times (`answerWithinDays`) |
 
 A thread (`ThreadView`) carries its kind, status (null for a comment), subject (type, id,
 label and app link), body, author, whether it came from the group, replies, who closed it
-and when, and `can: { reply, close }`.
+and when, `answerBy` and `overdue`, and `can: { reply, close }`.
 
 Audit events: `THREAD_STARTED`, `THREAD_REPLIED` and `THREAD_CLOSED` (with `onBehalf`
 when the Strategy Office closes someone else's), recorded against the subject.
@@ -84,14 +91,16 @@ when the Strategy Office closes someone else's), recorded against the subject.
 Threads are `Comment` rows (chapter 3): `entityType` is `StrategicPlan`,
 `StrategyElement`, `Kpi`, `Initiative` or `Task`; the top comment has `kind` `COMMENT`,
 `QUESTION` or `INTERVENTION` and no parent; replies are `COMMENT`s under it. Closing sets
-`resolvedAt` and the new `resolvedById`. A new index on `(organisationId, kind,
+`resolvedAt` and the new `resolvedById`; escalating an overdue one sets `escalatedAt`
+(migration `…_oversight_rules`). A new index on `(organisationId, kind,
 resolvedAt)` serves Board questions. Migration `…_board_oversight`.
 
 ## 33.6 Matters arising in the Board pack
 
 When a reporting period locks, its snapshot (chapter 22) also freezes the **matters
 arising** (`captureMatters` in `modules/questions/matters-arising.ts`): every question and
-intervention still open or answered, and those closed since the period began. Each keeps its
+intervention still open or answered, and those closed since the board period began (the
+quarter by default; chapter 7.8). Each keeps its
 kind, status, subject label, who asked and when, the question, the latest answer from
 someone other than the asker (and who gave it), and when it was closed.
 
@@ -110,8 +119,9 @@ have no matters: the section prints empty.
 
 ## 33.7 Not yet
 
-- An unanswered question moving up the escalation ladder after a set number of days, with
-  the answer time set in governance set-up (56e).
-- Choosing the review rhythms, the reporting line and who may intervene in set-up (56e).
+- Choosing the order an update is checked in (the reporting line) in set-up (56e2), and
+  reporting cycles shorter than a month (56f).
+- An overdue question goes one step, to the MD/CEO and the Strategy Office; it does not
+  climb the escalation ladder to the Board.
 - A Questions button on tasks in the Plan page's Tasks tab: for now, tasks are asked about
   from their initiative's Milestones tab.

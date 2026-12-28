@@ -3,6 +3,7 @@ import type pg from 'pg';
 import request from 'supertest';
 import { emailFor } from '../../prisma/seed/demo/people.js';
 import { captureMatters } from '../../src/modules/questions/matters-arising.js';
+import { QuestionsService } from '../../src/modules/questions/questions.service.js';
 import {
   TenantContext,
   TenantPrismaService,
@@ -374,6 +375,83 @@ describe('Board oversight (e2e)', () => {
         ),
       );
       expect(later.some((m) => m.status === 'CLOSED')).toBe(false);
+    });
+  });
+
+  describe('answer times (slice 56e)', () => {
+    it('mark a question overdue once its answer time passes, and tell the MD/CEO once', async () => {
+      const asked = await start(
+        CHAIR,
+        'PLAN',
+        plan,
+        'QUESTION',
+        'When will the revised capital plan be ready?',
+      );
+      expect(asked.status).toBe(201);
+      expect(asked.body.overdue).toBe(false);
+      expect(
+        new Date(asked.body.answerBy).getTime() -
+          new Date(asked.body.at).getTime(),
+      ).toBe(14 * 86_400_000);
+
+      await admin.query(
+        `UPDATE "Comment" SET "createdAt" = now() - interval '20 days' WHERE id = $1`,
+        [asked.body.id],
+      );
+      const log = await call(CHAIR, 'get', '/questions');
+      expect(log.body.answerWithinDays).toEqual({
+        question: 14,
+        intervention: 7,
+      });
+      const item = log.body.items.find(
+        (t: { id: string }) => t.id === asked.body.id,
+      );
+      expect(item).toMatchObject({ status: 'OPEN', overdue: true });
+      expect(log.body.counts.overdue).toBeGreaterThanOrEqual(1);
+
+      const questions = app.get(QuestionsService);
+      const sweep = () =>
+        TenantContext.run({ organisationId }, () =>
+          questions.escalateOverdue(),
+        );
+      expect(await sweep()).toBeGreaterThanOrEqual(1);
+      expect(await sweep()).toBe(0);
+
+      const alerts = await call(CEO, 'get', '/alerts');
+      const told = alerts.body.items.filter(
+        (a: { subject: string; change: string }) =>
+          a.subject === 'QUESTION' &&
+          a.change.includes('When will the revised capital plan be ready?') &&
+          a.change.includes('has waited 20 days'),
+      );
+      expect(told).toHaveLength(1);
+      const own = await call(CHAIR, 'get', '/alerts');
+      expect(
+        own.body.items.some((a: { change: string }) =>
+          a.change.includes('has waited 20 days'),
+        ),
+      ).toBe(false);
+    });
+
+    it('stop counting once management answers', async () => {
+      const asked = await start(
+        CHAIR,
+        'PLAN',
+        plan,
+        'QUESTION',
+        'Is the branch closure list final?',
+      );
+      await admin.query(
+        `UPDATE "Comment" SET "createdAt" = now() - interval '30 days' WHERE id = $1`,
+        [asked.body.id],
+      );
+      await call(ANALYST, 'post', `/threads/${asked.body.id}/replies`, {
+        body: 'Final list goes to the Board in January.',
+      });
+      const log = await call(CHAIR, 'get', '/questions?status=ANSWERED');
+      expect(
+        log.body.items.find((t: { id: string }) => t.id === asked.body.id),
+      ).toMatchObject({ status: 'ANSWERED', overdue: false });
     });
   });
 });

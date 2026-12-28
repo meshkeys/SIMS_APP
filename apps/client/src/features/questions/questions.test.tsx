@@ -40,6 +40,8 @@ const QUESTION: ThreadView = {
   ],
   closedAt: null,
   closedBy: null,
+  answerBy: '2027-01-03T09:00:00.000Z',
+  overdue: false,
   can: { reply: true, close: true },
 };
 
@@ -58,11 +60,14 @@ const INTERVENTION: ThreadView = {
   author: { membershipId: id(72), name: 'Ngozi Eze', jobTitle: null },
   fromGroup: true,
   replies: [],
+  answerBy: '2026-12-27T09:00:00.000Z',
+  overdue: true,
 };
 
 const LOG: QuestionLog = {
   items: [INTERVENTION],
-  counts: { OPEN: 1, ANSWERED: 1, CLOSED: 0, interventions: 1 },
+  counts: { OPEN: 1, ANSWERED: 1, CLOSED: 0, interventions: 1, overdue: 1 },
+  answerWithinDays: { question: 14, intervention: 7 },
 };
 
 function renderPage(path: string) {
@@ -106,6 +111,16 @@ describe('Board questions', () => {
       }),
     ).toHaveAttribute('href', `/strategy?element=${id(11)}`);
     expect(within(list).getByText(/from the group/)).toBeVisible();
+    expect(within(list).getByText('Overdue')).toBeVisible();
+    expect(within(list).getByText(/Answer was due/)).toBeVisible();
+    expect(
+      screen.getByText(/One question has waited longer than its answer time/),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /a question within 14 days and an intervention within 7/,
+      ),
+    ).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
 
     await user.click(screen.getByRole('button', { name: 'Answered · 1' }));

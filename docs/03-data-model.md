@@ -95,4 +95,5 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_real_terms_benchmarks` | `Indicator.usedForInflation` (at most one per organisation, a partial unique index) and `Kpi.benchmarkIndicatorId` (the indicator it is compared with, cleared if the indicator is deleted) (ADR-058) |
 | `…_groups` | `Organisation.parentId` (restrict on delete, never itself), `Membership.groupRole` (`GROUP_EXECUTIVE`, `GROUP_BOARD`) and `viaGroup`, status `GROUP`; `sims_organisation_group(org)` (ADR-069) |
 | `…_board_oversight` | `CommentKind` gains `QUESTION` and `INTERVENTION`; `Comment.resolvedById` (who closed a question, set null if they go); index `(organisationId, kind, resolvedAt)` for Board questions (ADR-070) |
+| `…_oversight_rules` | `Comment.escalatedAt`: when an unanswered question or intervention passed its answer time and the MD/CEO was told, once (ADR-071). The rules' new `oversight` section is JSON in `Ruleset.config` |
 | `…_project_budget_resources` | `ProjectBudgetLine` and `ProjectResource` with row-level security; checks on amounts, quantity and decision dates (ADR-048) |

@@ -1422,6 +1422,9 @@ model Comment {
   resolvedAt     DateTime?
   /// Who closed a question or intervention: its asker, or the Strategy Office.
   resolvedById   String?     @db.Uuid
+  /// When an unanswered question or intervention passed its answer time and
+  /// the MD/CEO and Strategy Office were told (slice 56e): once only.
+  escalatedAt    DateTime?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 

@@ -102,7 +102,8 @@ with its tests and documentation.
 | 56a | Group of companies: a parent creates its subsidiaries; chosen people get a group role (group executive or group board) and see every subsidiary, view only, from the company switcher; sister companies never see each other | Done |
 | 56b | Board oversight: the Board, group roles and management comment, ask questions and raise interventions on the strategy (the plan, its elements and initiatives); management answers, the asker closes; a Board questions page. Management alone changes the work; projects stay outside board oversight | Done |
 | 56b2 | Board oversight on KPIs and initiative tasks; open board questions in the quarterly Board pack ("matters arising"). Escalating unanswered questions moves to 56e | Done |
-| 56e | Governance and reviews in set-up: the management review rhythm (weekly, every two weeks, monthly), the board review rhythm, which checks an update passes and in what order, board set-up, who may intervene, and the time to answer a board question before it escalates | Next |
+| 56e | Board oversight rules in set-up: how often the Board reviews (matters arising cover the whole board period), whether group executives may intervene, and how long management has to answer before a question is overdue and goes to the MD/CEO | Done |
+| 56e2 | The reporting line in set-up: which checks a monthly update passes (head of unit, Strategy Office, sponsor) and in what order | Next |
 | 56f | Updates every two weeks: a reporting cycle shorter than a month | Planned |
 | 56c | Group objectives: a subsidiary may link its objectives to the group's (optional), and the group sees how each is doing across companies | Planned |
 | 56d | Group oversight: one view comparing every company's health, progress, risks and budget, opening any of them; group Board packs | Planned |

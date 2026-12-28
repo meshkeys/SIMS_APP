@@ -47,7 +47,11 @@ export function QuestionsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Board questions"
-        description="Questions and interventions from the Board and management, on anything you can see. Management answers; whoever asked closes it."
+        description={`Questions and interventions from the Board and management, on anything you can see. Management answers${
+          log.data
+            ? `, a question within ${log.data.answerWithinDays.question} days and an intervention within ${log.data.answerWithinDays.intervention}`
+            : ''
+        }; whoever asked closes it.`}
       />
       {counts && counts.interventions > 0 && (
         <Alert tone="danger" title="Interventions">
@@ -55,6 +59,14 @@ export function QuestionsPage() {
             ? 'One intervention is still open.'
             : `${counts.interventions} interventions are still open.`}{' '}
           They need the MD/CEO’s attention as well as an answer.
+        </Alert>
+      )}
+      {counts && counts.overdue > 0 && (
+        <Alert tone="warning" title="Overdue">
+          {counts.overdue === 1
+            ? 'One question has waited longer than its answer time.'
+            : `${counts.overdue} questions have waited longer than their answer time.`}{' '}
+          The MD/CEO and the Strategy Office have been told.
         </Alert>
       )}
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">

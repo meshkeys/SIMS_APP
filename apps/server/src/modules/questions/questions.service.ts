@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   mayIntervene,
+  type OversightRules,
   type QuestionLog,
   type QuestionLogQuery,
   type QuestionSubject,
@@ -29,6 +30,7 @@ import {
   type TenantTransactionClient,
 } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
+import { loadActiveRules } from '../delivery/element-rollups.js';
 import { toPersonRef } from '../people/person.js';
 
 /** The Comment.entityType each subject is stored under. */
@@ -83,6 +85,30 @@ const office = (caller: AuthContext) =>
   caller.roles.includes('STRATEGY_OFFICE') ||
   caller.roles.includes('SYSTEM_ADMIN');
 
+const DAY_MS = 86_400_000;
+
+/**
+ * Sees every subject, for the daily sweep: the people it alerts (the MD/CEO
+ * and the Strategy Office) see sensitive initiatives too.
+ */
+const SWEEPER: AuthContext = {
+  userId: '',
+  organisationId: '',
+  membershipId: '',
+  roles: ['STRATEGY_OFFICE'],
+  sessionId: '',
+};
+
+/** When management should answer a question or intervention asked at `at`. */
+const answerBy = (kind: ThreadKind, at: Date, rules: OversightRules) =>
+  new Date(
+    at.getTime() +
+      (kind === 'INTERVENTION'
+        ? rules.answerInterventionsWithinDays
+        : rules.answerQuestionsWithinDays) *
+        DAY_MS,
+  );
+
 const clip = (text: string, max = 120) =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 
@@ -108,6 +134,7 @@ export class QuestionsService {
   ): Promise<ThreadList> {
     return this.db.transaction(async (tx) => {
       const subject = await this.subject(tx, caller, type, id);
+      const rules = await this.rules(tx);
       const rows = await tx.comment.findMany({
         where: {
           entityType: ENTITY[type],
@@ -119,11 +146,15 @@ export class QuestionsService {
         orderBy: { createdAt: 'desc' },
       });
       return {
-        threads: rows.map((row) => this.toView(caller, row, subject)),
+        threads: rows.map((row) => this.toView(caller, row, subject, rules)),
         can: {
           comment: true,
           question: true,
-          intervention: mayIntervene(caller.roles, caller.groupView),
+          intervention: mayIntervene(
+            caller.roles,
+            caller.groupView,
+            rules.groupExecutivesMayIntervene,
+          ),
         },
       };
     });
@@ -133,18 +164,25 @@ export class QuestionsService {
     caller: AuthContext,
     input: StartThreadInput,
   ): Promise<ThreadView> {
-    if (
-      input.kind === 'INTERVENTION' &&
-      !mayIntervene(caller.roles, caller.groupView)
-    ) {
-      throw new ForbiddenException({
-        code: 'CANNOT_INTERVENE',
-        message:
-          'Interventions are raised by the Board and by group executives. Ask a question instead.',
-      });
-    }
     const id = uuidv7();
     await this.db.transaction(async (tx) => {
+      if (input.kind === 'INTERVENTION') {
+        const rules = await this.rules(tx);
+        if (
+          !mayIntervene(
+            caller.roles,
+            caller.groupView,
+            rules.groupExecutivesMayIntervene,
+          )
+        ) {
+          throw new ForbiddenException({
+            code: 'CANNOT_INTERVENE',
+            message: rules.groupExecutivesMayIntervene
+              ? 'Interventions are raised by the Board and by group executives. Ask a question instead.'
+              : 'Interventions are raised by the Board. Ask a question instead.',
+          });
+        }
+      }
       const subject = await this.subject(
         tx,
         caller,
@@ -281,9 +319,10 @@ export class QuestionsService {
         orderBy: { createdAt: 'desc' },
       });
       const subjects = await this.subjects(tx, caller, rows);
+      const rules = await this.rules(tx);
       const views = rows.flatMap((row) => {
         const subject = subjects.get(`${row.entityType}:${row.entityId}`);
-        return subject ? [this.toView(caller, row, subject)] : [];
+        return subject ? [this.toView(caller, row, subject, rules)] : [];
       });
       const count = (status: ThreadStatus) =>
         views.filter((v) => v.status === status).length;
@@ -299,12 +338,96 @@ export class QuestionsService {
           interventions: views.filter(
             (v) => v.kind === 'INTERVENTION' && v.status !== 'CLOSED',
           ).length,
+          overdue: views.filter((v) => v.overdue).length,
+        },
+        answerWithinDays: {
+          question: rules.answerQuestionsWithinDays,
+          intervention: rules.answerInterventionsWithinDays,
         },
       };
     });
   }
 
+  /**
+   * The daily sweep (slice 56e): every question and intervention still
+   * waiting for an answer past its answer time goes to the MD/CEO and the
+   * Strategy Office, and back to the people on the subject, once. Runs in
+   * the organisation's tenant context; returns how many were escalated.
+   */
+  async escalateOverdue(): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const rules = await this.rules(tx);
+      const now = this.clock.now();
+      const shortest = Math.min(
+        rules.answerQuestionsWithinDays,
+        rules.answerInterventionsWithinDays,
+      );
+      const rows = await tx.comment.findMany({
+        where: {
+          parentId: null,
+          kind: { in: [...ASKED] },
+          entityType: { in: Object.values(ENTITY) },
+          resolvedAt: null,
+          escalatedAt: null,
+          createdAt: { lte: new Date(now.getTime() - shortest * DAY_MS) },
+        },
+        include: threadInclude,
+      });
+      const late = rows.filter(
+        (row) =>
+          !row.replies.some((r) => r.authorId !== row.authorId) &&
+          answerBy(row.kind as ThreadKind, row.createdAt, rules) <= now,
+      );
+      if (late.length === 0) return 0;
+      const subjects = await this.subjects(tx, SWEEPER, late);
+      const leaders = await tx.membership.findMany({
+        where: {
+          status: 'ACTIVE',
+          roles: { hasSome: ['CEO', 'STRATEGY_OFFICE'] },
+        },
+        select: { id: true },
+      });
+      let escalated = 0;
+      for (const row of late) {
+        const subject = subjects.get(`${row.entityType}:${row.entityId}`);
+        if (!subject) continue;
+        // Only from "not escalated", so two sweeps tell people once.
+        const { count } = await tx.comment.updateMany({
+          where: { id: row.id, escalatedAt: null },
+          data: { escalatedAt: now },
+        });
+        if (count === 0) continue;
+        const days = Math.floor(
+          (now.getTime() - row.createdAt.getTime()) / DAY_MS,
+        );
+        const what =
+          row.kind === 'INTERVENTION' ? 'An intervention' : 'A question';
+        await this.alert(
+          tx,
+          row.id,
+          subject,
+          `${what} has waited ${days} days for an answer: “${clip(row.body)}”`,
+          [...subject.people, ...leaders.map((m) => m.id)].filter(
+            (id) => id !== row.authorId,
+          ),
+        );
+        await recordAudit(tx, {
+          action: 'THREAD_ESCALATED',
+          entityType: row.entityType,
+          entityId: row.entityId,
+          after: { thread: row.id, days },
+        });
+        escalated++;
+      }
+      return escalated;
+    });
+  }
+
   // ---------------------------------------------------------------------------
+
+  private async rules(tx: TenantTransactionClient): Promise<OversightRules> {
+    return (await loadActiveRules(tx)).config.oversight;
+  }
 
   private async get(
     caller: AuthContext,
@@ -312,7 +435,7 @@ export class QuestionsService {
   ): Promise<ThreadView> {
     return this.db.transaction(async (tx) => {
       const { row, subject } = await this.thread(tx, caller, threadId);
-      return this.toView(caller, row, subject);
+      return this.toView(caller, row, subject, await this.rules(tx));
     });
   }
 
@@ -543,6 +666,7 @@ export class QuestionsService {
     caller: AuthContext,
     row: ThreadRow,
     subject: Subject,
+    rules: OversightRules,
   ): ThreadView {
     const kind = row.kind as ThreadKind;
     const asked = ASKED.includes(kind);
@@ -554,6 +678,7 @@ export class QuestionsService {
           ? 'ANSWERED'
           : 'OPEN';
     const { people: _people, ...ref } = subject;
+    const due = asked ? answerBy(kind, row.createdAt, rules) : null;
     return {
       id: row.id,
       kind,
@@ -572,6 +697,8 @@ export class QuestionsService {
       })),
       closedAt: row.resolvedAt?.toISOString() ?? null,
       closedBy: toPersonRef(row.resolvedBy),
+      answerBy: due?.toISOString() ?? null,
+      overdue: status === 'OPEN' && due !== null && due <= this.clock.now(),
       can: {
         reply: !row.resolvedAt,
         close:

@@ -257,6 +257,47 @@ describe('Administration: ladder, cycle and versions', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('sets how the Board reviews and how fast management answers it', async () => {
+    const { user, container } = renderAdmin({
+      path: '/admin?section=oversight',
+    });
+    const rhythm = await screen.findByRole('combobox', {
+      name: 'The Board reviews',
+    });
+    expect(rhythm).toHaveValue('QUARTERLY');
+    await user.selectOptions(rhythm, 'Every six months');
+    const questions = screen.getByRole('spinbutton', {
+      name: /Answer a question within/,
+    });
+    expect(questions).toHaveValue(14);
+    await user.clear(questions);
+    await user.type(questions, '10');
+    await user.click(
+      screen.getByRole('checkbox', {
+        name: 'Group executives looking in from the parent company',
+      }),
+    );
+    expect(
+      screen.getByRole('checkbox', { name: /The Board, this company/ }),
+    ).toBeDisabled();
+
+    const panel = screen.getByRole('region', { name: 'Proposed changes' });
+    expect(
+      within(panel).getByText(
+        'Board reviews: every quarter → every six months',
+      ),
+    ).toBeVisible();
+    expect(
+      within(panel).getByText(
+        'Answer a board question within: 14 days → 10 days',
+      ),
+    ).toBeVisible();
+    expect(
+      within(panel).getByText('Group executives may intervene: yes → no'),
+    ).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it('flags windows that overlap', async () => {
     const { user } = renderAdmin({ path: '/admin?section=cycle' });
     const reviewFrom = (

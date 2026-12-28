@@ -14,7 +14,7 @@ helps to know what is set here.
    - **Strategy set-up:** vision, pillars, objectives, initiatives and tasks (chapter 4).
    - **Organisation:** name, currency, time zone and the words used.
    - **Reminder emails, PMO** (who can create projects), **RAG & health rules,
-     Escalation rules, Reporting cycles** and **Decision rights**.
+     Escalation rules, Reporting cycles, Decision rights** and **Board oversight**.
    - **Rule versions** and the **Audit log:** every change, read-only.
    - **Users & roles** and **Departments.**
    - **Group of companies** (system administrators): subsidiaries and who in the group
@@ -38,6 +38,23 @@ Who approves a **change request** (chapter 5), by size:
 - **Date changes:** how many days later the end date may move for the sponsor and for the
   MD/CEO.
 - **Scope changes:** who approves a change to what the initiative will deliver.
+
+## Board oversight {#board-oversight-rules}
+
+![Board oversight](images/admin-oversight.jpg)
+
+How the Board oversees the strategy (chapter 3, "Board questions"). Like every rule, a
+change is proposed here and approved by the MD/CEO.
+
+- **Review rhythm:** how often the Board reviews the strategy: every month, every quarter
+  (the default) or every six months. Management reviews every reporting cycle. The
+  **matters arising** in a Board pack cover the whole of this period: the questions still
+  open, and those closed since it began.
+- **Answering the Board:** how many days management has to answer a question (14 by
+  default) and an intervention (7). A question still waiting after that is marked
+  **Overdue**, and the MD/CEO and the Strategy Office are told.
+- **Who may intervene:** the Board always may. Tick or untick whether **group executives**
+  looking in from the parent company may too.
 
 ## Users & roles {#users-and-roles}
 

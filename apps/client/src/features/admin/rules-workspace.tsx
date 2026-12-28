@@ -9,12 +9,13 @@ import { formatInstantDate } from '@/lib/format';
 import { CycleRules } from './cycle-rules';
 import { DecisionRightsRules } from './decision-rights-rules';
 import { EscalationRules } from './escalation-rules';
+import { OversightRules } from './oversight-rules';
 import { PendingProposal, ProposalPanel, RuleVersions } from './proposal-panel';
 import { RagRules } from './rag-rules';
 import { changed, draftErrors } from './rules-draft';
 
 export type RulesSection =
-  'rules' | 'escalation' | 'cycle' | 'rights' | 'versions';
+  'rules' | 'escalation' | 'cycle' | 'rights' | 'oversight' | 'versions';
 
 /**
  * The rules sections share one draft: edits in any of them build a single
@@ -106,6 +107,7 @@ function RulesEditor({
       {section === 'escalation' && <EscalationRules {...props} />}
       {section === 'cycle' && <CycleRules {...props} />}
       {section === 'rights' && <DecisionRightsRules {...props} />}
+      {section === 'oversight' && <OversightRules {...props} />}
       {section === 'versions' && <RuleVersions history={overview.history} />}
       {editable && (
         <ProposalPanel

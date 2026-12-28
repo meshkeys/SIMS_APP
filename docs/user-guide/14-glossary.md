@@ -38,6 +38,7 @@
 | **Milestone** | A big step inside an initiative, with a weight. |
 | **MMO** | Meeting Management Office: the Meetings pages. |
 | **Objective** | What a pillar must achieve, measured by KPIs. |
+| **Overdue (board question)** | Waiting for an answer for longer than the answer time set in Administration → Board oversight. The MD/CEO and the Strategy Office are told. |
 | **Owner** | The person who runs an initiative and sends its monthly update. |
 | **Parent company** | A holding company with subsidiaries in SIMS. |
 | **Pillar** | One of the few big areas the strategy is built on. |

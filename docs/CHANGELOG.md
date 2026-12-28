@@ -2,6 +2,23 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-28 — Board oversight rules (slice 56e)
+
+- **Administration → Board oversight.** A new rules section, proposed and approved like
+  any rule change (ADR-071):
+  - **The Board reviews** every month, quarter (the default) or six months. A Board pack's
+    matters arising now cover the whole board period, so a quarterly pack also lists the
+    questions closed in the quarter's first two months.
+  - **Answer times:** management answers a question within 14 days and an intervention
+    within 7, by default.
+  - **Who may intervene:** the Board always; group executives looking in from the parent
+    unless switched off.
+- **Overdue board questions.** Each question shows when it should be answered by. Past
+  that it is marked **Overdue**, and the MD/CEO, the Strategy Office and the people on the
+  item are alerted once. Board questions shows how many are overdue and the answer times.
+- **User Guide:** the Board oversight section of Administration, answer times on Board
+  questions, and how-do-I steps.
+
 ## 2026-12-28 — Board oversight on KPIs and tasks, matters arising (slice 56b2)
 
 - **KPIs and tasks.** A Questions button on every KPI row on the strategy map, and on every

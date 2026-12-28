@@ -61,14 +61,19 @@ export const THREAD_STATUS_LABELS: Record<ThreadStatus, string> = {
 
 /**
  * Who may raise an intervention: the Board (a company's own, or the group
- * board looking in) and a group executive looking in from the group. The
- * company's own MD/CEO runs it, so asks questions instead.
+ * board looking in) and, unless the company's rules say otherwise (slice
+ * 56e), a group executive looking in from the group. The company's own
+ * MD/CEO runs it, so asks questions instead.
  */
 export function mayIntervene(
   roles: readonly Role[],
   groupView: boolean | undefined,
+  groupExecutivesMayIntervene = true,
 ): boolean {
-  return roles.includes('BOARD') || (!!groupView && roles.includes('CEO'));
+  return (
+    roles.includes('BOARD') ||
+    (groupExecutivesMayIntervene && !!groupView && roles.includes('CEO'))
+  );
 }
 
 export const threadSubjectSchema = z.object({
@@ -104,6 +109,13 @@ export const threadViewSchema = z.object({
   replies: z.array(threadReplySchema),
   closedAt: isoDateTime.nullable(),
   closedBy: personRefSchema.nullable(),
+  /**
+   * When management should have answered by, under the rules' answer times
+   * (slice 56e); null for a comment.
+   */
+  answerBy: isoDateTime.nullable(),
+  /** Still waiting for an answer after `answerBy`: the MD/CEO has been told. */
+  overdue: z.boolean(),
   can: z.object({ reply: z.boolean(), close: z.boolean() }),
 });
 export type ThreadView = z.infer<typeof threadViewSchema>;
@@ -139,6 +151,13 @@ export const questionLogSchema = z.object({
     CLOSED: z.int().min(0),
     /** Open or answered interventions: the ones still in front of the MD/CEO. */
     interventions: z.int().min(0),
+    /** Waiting past their answer time. */
+    overdue: z.int().min(0),
+  }),
+  /** The rules' answer times, in days, to say what is expected. */
+  answerWithinDays: z.object({
+    question: z.int().min(1),
+    intervention: z.int().min(1),
   }),
 });
 export type QuestionLog = z.infer<typeof questionLogSchema>;

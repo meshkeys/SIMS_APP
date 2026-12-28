@@ -1,6 +1,6 @@
 import { decisionRightsWords } from './decision-rights.js';
 import { ROLE_LABELS } from './roles.js';
-import type { RulesetConfig } from './rulesets.js';
+import { BOARD_RHYTHM_LABELS, type RulesetConfig } from './rulesets.js';
 
 const days = (n: number | null) =>
   n === null ? 'by decision only' : n === 1 ? '1 day' : `${n} days`;
@@ -125,5 +125,27 @@ export function describeRulesetChanges(
   add('Budget changes', rights(before).budget, rights(after).budget);
   add('Date changes', rights(before).dates, rights(after).dates);
   add('Scope changes', rights(before).scope, rights(after).scope);
+
+  const o = (c: RulesetConfig) => c.oversight;
+  add(
+    'Board reviews',
+    BOARD_RHYTHM_LABELS[o(before).boardReview].toLowerCase(),
+    BOARD_RHYTHM_LABELS[o(after).boardReview].toLowerCase(),
+  );
+  add(
+    'Group executives may intervene',
+    o(before).groupExecutivesMayIntervene ? 'yes' : 'no',
+    o(after).groupExecutivesMayIntervene ? 'yes' : 'no',
+  );
+  add(
+    'Answer a board question within',
+    days(o(before).answerQuestionsWithinDays),
+    days(o(after).answerQuestionsWithinDays),
+  );
+  add(
+    'Answer an intervention within',
+    days(o(before).answerInterventionsWithinDays),
+    days(o(after).answerInterventionsWithinDays),
+  );
   return lines;
 }

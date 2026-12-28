@@ -105,6 +105,12 @@ questions**, and press **Close** once it is answered. (Chapter 3)
 Open the alert, or **Command Centre → Board questions**, press **Reply** under the
 question, write your answer and press **Reply**. (Chapter 3)
 
+## …change how often the Board reviews, or how fast questions are answered?
+
+The Strategy Office opens **Administration → Board oversight**, changes the review rhythm
+or the answer times, and proposes the change. It takes effect once the MD/CEO approves it.
+(Chapter 12)
+
 ## …show the Board its questions at the quarterly meeting?
 
 In **Reports**, choose the **Quarterly Board pack** and the locked quarter: the **Matters

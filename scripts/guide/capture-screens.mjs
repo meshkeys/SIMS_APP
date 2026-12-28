@@ -773,7 +773,13 @@ screen("alerts", async (b) => {
 });
 
 screen(
-  ["admin-rules", "admin-rights", "admin-users", "admin-reminders"],
+  [
+    "admin-rules",
+    "admin-rights",
+    "admin-oversight",
+    "admin-users",
+    "admin-reminders",
+  ],
   async (b) => {
     const p = await signIn(b, STRATEGY_OFFICE);
     await open(p, "/admin?section=rules");
@@ -786,6 +792,8 @@ screen(
     });
     await open(p, "/admin?section=rights");
     await shot(p, OUT, "admin-rights", { height: 900 });
+    await open(p, "/admin?section=oversight");
+    await shot(p, OUT, "admin-oversight", { height: 900 });
     await open(p, "/admin?section=people");
     await shot(p, OUT, "admin-users", { height: 820 });
     await open(p, "/admin?section=reminders");

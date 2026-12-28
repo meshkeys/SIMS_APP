@@ -298,6 +298,7 @@ export function Thread({
             {THREAD_STATUS_LABELS[thread.status]}
           </Badge>
         )}
+        {thread.overdue && <Badge tone="danger">Overdue</Badge>}
         {showSubject && (
           <a
             href={thread.subject.link}
@@ -315,6 +316,15 @@ export function Thread({
       <p className="mt-1 text-xs text-ink-muted">
         {thread.author?.name ?? 'Someone'}
         {thread.fromGroup && ' · from the group'} · {when(thread.at)}
+        {thread.status === 'OPEN' && thread.answerBy && (
+          <>
+            {' · '}
+            <span className={cn(thread.overdue && 'font-medium text-danger')}>
+              {thread.overdue ? 'Answer was due' : 'Answer by'}{' '}
+              {when(thread.answerBy)}
+            </span>
+          </>
+        )}
       </p>
 
       {thread.replies.length > 0 && (

@@ -1,3 +1,4 @@
+import { boardPeriodStart } from '@sims/contracts';
 import { toIsoDate, toNumber } from '../../common/data/numbers.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import { effectiveHealth } from '../../domain/delivery/health.js';
@@ -137,10 +138,15 @@ export async function captureReportSnapshot(
     },
   });
 
+  // Matters arising cover the whole board period (slice 56e): a quarterly
+  // Board pack also lists questions closed in the quarter's first months.
+  const boardStart = new Date(
+    `${boardPeriodStart(toIsoDate(period.endDate)!, rules.oversight.boardReview)}T00:00:00Z`,
+  );
   const matters = await captureMatters(
     tx,
     input.organisationId,
-    period.startDate,
+    boardStart < period.startDate ? boardStart : period.startDate,
   );
 
   const openByLevel = await tx.escalation.groupBy({

@@ -28,6 +28,9 @@ enforced by the database.
 | `decisionRights` | `budget` — the sponsor approves a rise up to `sponsorMaxPct` of the baseline and `sponsorMaxAmount`; the MD/CEO up to `ceoMaxPct` and `ceoMaxAmount`; above goes to the Board. An empty amount (or MD/CEO %) means no limit — see 7.7 | 10% / no amount; 25% / no amount |
 | | `dates` — days later the end date may move: `sponsorMaxDays`, `ceoMaxDays` (empty: no limit, nothing goes to the Board) | 30 / 90 days |
 | | `scope` — who approves a change of scope: sponsor, MD/CEO or Board | Sponsor |
+| `oversight` | `boardReview` — how often the Board reviews: `MONTHLY`, `QUARTERLY`, `HALF_YEARLY`. Matters arising in a Board pack cover the whole board period — see 7.8 | Quarterly |
+| | `groupExecutivesMayIntervene` — a group executive looking in from the parent may raise interventions (the Board always may) | Yes |
+| | `answerQuestionsWithinDays` / `answerInterventionsWithinDays` — calendar days management has to answer before a question is overdue and goes to the MD/CEO | 14 / 7 |
 
 ## 7.2 Escalation ladder
 
@@ -201,3 +204,19 @@ change history, and in the audit trail. Rights are part of the versioned rules, 
 to them is proposed, previewed and approved like any other rule; requests already waiting
 keep the approver they were sent to.
 
+## 7.8 Board oversight (slice 56e)
+
+How the Board oversees the strategy (chapter 33, ADR-071). Stored rulesets from before the
+section get the defaults; changing it is proposed and approved like any rule.
+
+- **Board rhythm.** Management reviews every reporting cycle (`reportingCycle.cadence`);
+  the Board reviews less often. Locking a period freezes as *matters arising* the questions
+  still open and those closed since the **board period** began: the calendar quarter (or
+  half-year, or month) the period ends in, as Board pack titles count quarters. So a
+  September pack lists what was closed in July and August too.
+- **Who may intervene.** The Board always; a group executive in a group view unless
+  `groupExecutivesMayIntervene` is off. The subsidiary's own rules decide.
+- **Answer times.** A question or intervention is due an answer this many days after it was
+  asked. Still waiting after that, it is **overdue**: the daily run (chapter 25) tells the
+  MD/CEO, the Strategy Office and the people on the subject, once (`Comment.escalatedAt`).
+  A changed answer time applies to every waiting question from the next run.

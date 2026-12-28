@@ -317,6 +317,65 @@ export const DEFAULT_DECISION_RIGHTS: DecisionRights = {
 };
 
 // ---------------------------------------------------------------------------
+// Board oversight — how the Board reviews and how fast management answers it
+// (slice 56e, ADR-071)
+// ---------------------------------------------------------------------------
+
+/** How often the Board reviews the strategy: its meetings and Board packs. */
+export const BOARD_RHYTHMS = ['MONTHLY', 'QUARTERLY', 'HALF_YEARLY'] as const;
+export type BoardRhythm = (typeof BOARD_RHYTHMS)[number];
+export const BOARD_RHYTHM_LABELS: Record<BoardRhythm, string> = {
+  MONTHLY: 'Every month',
+  QUARTERLY: 'Every quarter',
+  HALF_YEARLY: 'Every six months',
+};
+
+const oversightSchema = z.object({
+  /**
+   * The Board's rhythm. Matters arising in a Board pack cover the whole
+   * board period (the quarter, say), not only the month it was locked in.
+   */
+  boardReview: z.enum(BOARD_RHYTHMS),
+  /**
+   * Whether a group executive looking in from the parent may raise
+   * interventions here. The Board always may.
+   */
+  groupExecutivesMayIntervene: z.boolean(),
+  /** Days management has to answer a question before it is overdue and goes to the MD/CEO. */
+  answerQuestionsWithinDays: z.int().min(1).max(90),
+  /** The same for an intervention. */
+  answerInterventionsWithinDays: z.int().min(1).max(90),
+});
+export type OversightRules = z.infer<typeof oversightSchema>;
+
+/**
+ * The defaults: the Board meets quarterly, as most boards do; management
+ * answers a question within two weeks and an intervention within one.
+ */
+export const DEFAULT_OVERSIGHT: OversightRules = {
+  boardReview: 'QUARTERLY',
+  groupExecutivesMayIntervene: true,
+  answerQuestionsWithinDays: 14,
+  answerInterventionsWithinDays: 7,
+};
+
+/**
+ * The first day of the board period a reporting period ends in (calendar
+ * quarters and halves, as Board pack titles use): "2026-09-30", quarterly
+ * → "2026-07-01". Monthly gives the month's first day.
+ */
+export function boardPeriodStart(
+  periodEnd: string,
+  rhythm: BoardRhythm,
+): string {
+  const year = periodEnd.slice(0, 4);
+  const month = Number(periodEnd.slice(5, 7));
+  const span = rhythm === 'MONTHLY' ? 1 : rhythm === 'QUARTERLY' ? 3 : 6;
+  const first = Math.floor((month - 1) / span) * span + 1;
+  return `${year}-${String(first).padStart(2, '0')}-01`;
+}
+
+// ---------------------------------------------------------------------------
 
 export const rulesetConfigSchema = z.object({
   schemaVersion: z.literal(1),
@@ -328,6 +387,8 @@ export const rulesetConfigSchema = z.object({
   impact: impactSchema,
   /** Added after version 1 shipped: stored rulesets without it get the defaults. */
   decisionRights: decisionRightsSchema.default(DEFAULT_DECISION_RIGHTS),
+  /** Added in slice 56e: stored rulesets without it get the defaults. */
+  oversight: oversightSchema.default(DEFAULT_OVERSIGHT),
 });
 
 export type RulesetConfig = z.infer<typeof rulesetConfigSchema>;
@@ -405,4 +466,5 @@ export const DEFAULT_RULESET_CONFIG: RulesetConfig = {
     slightlyBehindMinPct: 40,
   },
   decisionRights: DEFAULT_DECISION_RIGHTS,
+  oversight: DEFAULT_OVERSIGHT,
 };

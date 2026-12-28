@@ -496,6 +496,7 @@ const adminRoute = createRoute({
         'escalation',
         'cycle',
         'rights',
+        'oversight',
         'versions',
         'people',
         'departments',

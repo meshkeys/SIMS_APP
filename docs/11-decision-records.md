@@ -1655,3 +1655,40 @@ the board quarterly. Board questions should be tracked to an answer, not lost in
   lock, not reading them live, keeps a pack issued twice the same.
 - An unanswered question does not escalate yet: that waits for the answer time to be set in
   governance set-up (56e), with the review rhythms and the reporting line.
+
+## ADR-071 — Board oversight rules: rhythm, answer times, who intervenes
+
+**Status:** Accepted · 2026-12-28
+
+**Context.** Boards and management review on different rhythms: management every month
+(or two weeks), the Board quarterly in most companies, monthly or half-yearly in some.
+Board questions must be answered in time for the next meeting; good practice is to track
+them to an answer and to bring any left waiting to the chief executive. Groups differ on
+whether the parent's executives, not only its board, may call for action in a subsidiary.
+The customer asked to choose these at set-up.
+
+**Decision.**
+
+- The settings are a new `oversight` section of the **versioned rules** (chapter 7.8), not
+  organisation settings: they shape governance, so a change is proposed by the Strategy
+  Office, approved by the MD/CEO and logged, as every rule is. Stored rulesets get the
+  defaults (quarterly, group executives may intervene, 14 and 7 days).
+- **Board rhythm** sets the window of matters arising, frozen at period lock: the calendar
+  quarter, half-year or month the period ends in, as Board pack titles already count
+  quarters. It does not yet change the Board pack templates or which snapshots they offer.
+- **Answer times** are calendar days from when a question was asked, like the escalation
+  ladder's timings. Overdue is worked out when read, so a changed time applies at once.
+  The daily run escalates each overdue question **once** (`Comment.escalatedAt`, set only
+  from null so concurrent runs tell people once) to the MD/CEO and the Strategy Office, and
+  reminds the people on the subject. The asker is not alerted: the page shows it overdue.
+- **Who may intervene:** the Board always; group executives only if
+  `groupExecutivesMayIntervene`. The subsidiary's own rules decide, as with every rule
+  inside a company.
+
+**Consequences.**
+
+- One step only: an overdue question does not climb the escalation ladder to the Board;
+  the Board sees it marked overdue on Board questions and in the next pack.
+- The reporting line (which checks an update passes, in what order) follows in 56e2, and
+  cycles shorter than a month in 56f.
+

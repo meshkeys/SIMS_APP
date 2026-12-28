@@ -1,4 +1,8 @@
-import { describeRulesetChanges } from '@sims/contracts';
+import {
+  boardPeriodStart,
+  describeRulesetChanges,
+  parseRulesetConfig,
+} from '@sims/contracts';
 import { DEFAULT_RULESET_CONFIG } from './ruleset-config.js';
 
 const base = DEFAULT_RULESET_CONFIG;
@@ -36,5 +40,37 @@ describe('describeRulesetChanges', () => {
     expect(lines[1]).toBe(
       'Reminders (working days before the deadline): 2, 0 → none',
     );
+  });
+
+  it('describes board oversight changes', () => {
+    const after = structuredClone(base);
+    after.oversight.boardReview = 'HALF_YEARLY';
+    after.oversight.groupExecutivesMayIntervene = false;
+    after.oversight.answerInterventionsWithinDays = 3;
+    expect(describeRulesetChanges(base, after)).toEqual([
+      'Board reviews: every quarter → every six months',
+      'Group executives may intervene: yes → no',
+      'Answer an intervention within: 7 days → 3 days',
+    ]);
+  });
+});
+
+describe('board oversight rules (slice 56e)', () => {
+  it('gives rules stored before them the defaults', () => {
+    const { oversight: _oversight, ...stored } = structuredClone(base);
+    expect(parseRulesetConfig(stored).oversight).toEqual({
+      boardReview: 'QUARTERLY',
+      groupExecutivesMayIntervene: true,
+      answerQuestionsWithinDays: 14,
+      answerInterventionsWithinDays: 7,
+    });
+  });
+
+  it('finds where the board period began', () => {
+    expect(boardPeriodStart('2026-09-30', 'QUARTERLY')).toBe('2026-07-01');
+    expect(boardPeriodStart('2026-08-31', 'QUARTERLY')).toBe('2026-07-01');
+    expect(boardPeriodStart('2026-12-31', 'HALF_YEARLY')).toBe('2026-07-01');
+    expect(boardPeriodStart('2026-03-31', 'HALF_YEARLY')).toBe('2026-01-01');
+    expect(boardPeriodStart('2026-11-30', 'MONTHLY')).toBe('2026-11-01');
   });
 });

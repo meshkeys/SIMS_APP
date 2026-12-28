@@ -207,17 +207,24 @@ none:
 |---|---|---|
 | **Comment** | Say something that needs no answer | The owner and sponsor are told (for a KPI, its owner and the objective's owner; for a task, whoever holds it and the initiative's owner) |
 | **Question** | Ask something management must answer | The owner and sponsor are told. Someone answers with **Reply**; you press **Close** once you are satisfied |
-| **Intervention** | Flag a concern that needs action (Board and group executives only) | As a question, and the MD/CEO is told too |
+| **Intervention** | Flag a concern that needs action (the Board, and group executives unless Administration says otherwise) | As a question, and the MD/CEO is told too |
 
 A note changes nothing on the item itself. If a question needs a follow-up after it is
 closed, ask a new one.
+
+**Answer times.** Management has a set time to answer: by default **14 days** for a
+question and **7 days** for an intervention (chosen in Administration → Board oversight,
+chapter 12). Each question waiting for an answer shows **Answer by** and the date. If
+nobody has answered by then it is marked **Overdue** in red, and the MD/CEO, the Strategy
+Office and the people on the item are told, once.
 
 **Command Centre → Board questions** lists every question and intervention you can see:
 
 1. **Filters** across the top: **Waiting for an answer** (the default), **Answered**,
    **Closed** and **All**, each with how many.
 2. **Interventions** still open are flagged in red at the top: they need the MD/CEO's
-   attention as well as an answer.
+   attention as well as an answer. Below them, how many questions are **overdue**. The
+   page description says how long management has to answer.
 3. **Each question** shows its kind and status, what it is about (click to open it), who
    asked it and when, the replies, and **Reply** and **Close** where you may use them.
    Notes written by someone looking in from the group say **from the group**.
@@ -226,7 +233,8 @@ The Board does not see restricted (sensitive) initiatives, so it does not see qu
 them or their tasks either.
 
 **At the quarter's Board meeting.** When a month or quarter is locked, the questions still
-waiting or answered, and those closed during it, are kept with it. The **Quarterly Board
+waiting or answered, and those closed since the quarter began (or the half-year, or month,
+if the Board reviews that often), are kept with it. The **Quarterly Board
 pack** then has a **Matters arising** section listing them with their answers, open
 interventions first (chapter 9).
 

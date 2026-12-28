@@ -32,7 +32,8 @@ pack needs:
   low-value threshold;
 - the year's financial benefits: expected, expected to date, realised, and by quarter;
 - the matters arising: board questions and interventions open, answered, or closed during
-  the period (chapter 33.6; empty in snapshots taken before slice 56b2).
+  the board period (the quarter by default; chapters 7.8 and 33.6; empty in snapshots taken
+  before slice 56b2).
 
 The list shows each snapshot's period, its quarter for a quarter's last month ("Q3 2026"),
 when it was locked and its pillars (for a deep dive). Snapshots taken before version 2 are
