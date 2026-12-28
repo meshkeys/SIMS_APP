@@ -199,6 +199,13 @@ Every request to change this initiative's locked plan, in plain words ("End: 15 
 → 26 Nov 2026"), with the reason, who asked, who is deciding, and its state. A request
 still waiting can be **withdrawn**.
 
+### The Questions tab
+
+The **Questions** tab holds the comments, questions and interventions about this
+initiative from the Board and management. Choose a kind, write it and press **Ask**
+(**Comment**, **Raise intervention**). The owner and sponsor are told, answer with
+**Reply**, and whoever asked closes it. See "Board questions" in chapter 3.
+
 ## Change requests: who approves what
 
 Once an initiative is active, its dates, milestones, budget and scope are **locked**.

@@ -38,7 +38,7 @@ describe('sections (ADR-062)', () => {
       within(tabs)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Overview', 'Oversight', 'Quarterly review']);
+    ).toEqual(['Overview', 'Oversight', 'Quarterly review', 'Board questions']);
     expect(
       within(tabs).getByRole('link', { name: 'Overview' }),
     ).toHaveAttribute('aria-current', 'page');
@@ -74,12 +74,16 @@ describe('sections (ADR-062)', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
-  it('shows no tabs to someone who can open only the overview', async () => {
+  it('shows everyone the overview and Board questions, and the rest by role', async () => {
     signIn('/', ['INITIATIVE_OWNER']);
-    await screen.findByRole('navigation', { name: 'Main' });
+    const tabs = await screen.findByRole('navigation', {
+      name: 'Command Centre',
+    });
     expect(
-      screen.queryByRole('navigation', { name: 'Command Centre' }),
-    ).not.toBeInTheDocument();
+      within(tabs)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Overview', 'Board questions']);
   });
 
   it('sends a reviewer with no updates of their own straight to the reviews', async () => {

@@ -2,6 +2,29 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-28 — Board oversight (slice 56b)
+
+Management alone sets and changes each company's strategy and work; boards oversee it
+(ADR-070).
+
+- **Questions and comments on the strategy.** On the plan (Plan → Questions), any pillar
+  or objective (strategy map, under the panel) and any initiative (its Questions tab),
+  anyone who can see it may leave a **comment** or ask a
+  **question**. Management answers; whoever asked closes it once satisfied. Threads change
+  nothing on the item.
+- **Interventions.** The Board, and a group executive looking in from the group, may raise
+  an **intervention**: a concern that needs action. The MD/CEO hears of it as well as the
+  people on the item.
+- **Board questions.** A new Command Centre tab lists every question and intervention you
+  can see, by status (waiting for an answer, answered, closed), with open interventions
+  flagged.
+- **Alerts.** The owner and sponsor (the Strategy Office for the plan) are alerted to new
+  threads and replies, and the asker to replies.
+- **Group view.** Taking part in threads works in a group view too, marked "from the group".
+- **The strategic part only.** Projects and meetings have no threads, and the Board still
+  does not see them.
+- **User Guide:** a Board questions section and how-do-I steps.
+
 ## 2026-12-25 — Group of companies (slice 56a)
 
 - **Subsidiaries.** A company's system administrator can add companies to its group

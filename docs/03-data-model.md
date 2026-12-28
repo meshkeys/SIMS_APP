@@ -94,4 +94,5 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_indicator_feeds` | `Indicator.feed` (one of the official feeds, checked), `feedCheckedAt` and `feedProblem`; the starter indicators already added get their feed and exact link, and organisations with the set get *Real GDP growth (annual)* (ADR-059) |
 | `…_real_terms_benchmarks` | `Indicator.usedForInflation` (at most one per organisation, a partial unique index) and `Kpi.benchmarkIndicatorId` (the indicator it is compared with, cleared if the indicator is deleted) (ADR-058) |
 | `…_groups` | `Organisation.parentId` (restrict on delete, never itself), `Membership.groupRole` (`GROUP_EXECUTIVE`, `GROUP_BOARD`) and `viaGroup`, status `GROUP`; `sims_organisation_group(org)` (ADR-069) |
+| `…_board_oversight` | `CommentKind` gains `QUESTION` and `INTERVENTION`; `Comment.resolvedById` (who closed a question, set null if they go); index `(organisationId, kind, resolvedAt)` for Board questions (ADR-070) |
 | `…_project_budget_resources` | `ProjectBudgetLine` and `ProjectResource` with row-level security; checks on amounts, quantity and decision dates (ADR-048) |

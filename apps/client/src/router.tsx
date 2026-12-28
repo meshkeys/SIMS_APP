@@ -290,6 +290,22 @@ const realignmentRoute = createRoute({
   ),
 });
 
+/** Board questions: every question and intervention, by status (ADR-070). */
+const questionsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/questions',
+  validateSearch: z.object({
+    status: z
+      .enum(['OPEN', 'ANSWERED', 'CLOSED', 'ALL'])
+      .optional()
+      .catch(undefined),
+  }),
+  component: lazyRouteComponent(
+    () => import('@/features/questions/questions-page'),
+    'QuestionsPage',
+  ),
+});
+
 /** Bulk set-up from a spreadsheet, for the Strategy Office (ADR-041). */
 const bulkSetupRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -336,6 +352,7 @@ const initiativeRoute = createRoute({
         'assumptions',
         'dependencies',
         'changes',
+        'questions',
       ])
       .optional()
       .catch(undefined),
@@ -507,6 +524,7 @@ const routeTree = rootRoute.addChildren([
     dashboardRoute,
     oversightRoute,
     realignmentRoute,
+    questionsRoute,
     strategyRoute,
     planRoute,
     bulkSetupRoute,

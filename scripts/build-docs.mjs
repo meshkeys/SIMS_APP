@@ -51,6 +51,7 @@ const CHAPTERS = [
   '30-quarterly-review.md',
   '31-licensing.md',
   '32-groups.md',
+  '33-board-oversight.md',
   'CHANGELOG.md',
 ];
 

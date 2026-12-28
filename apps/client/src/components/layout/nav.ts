@@ -47,6 +47,7 @@ export const SECTIONS: { label: string; tabs: SectionTab[] }[] = [
         label: 'Quarterly review',
         roles: REALIGNMENT_READER_ROLES,
       },
+      { to: '/questions', label: 'Board questions' },
     ],
   },
   {
@@ -76,7 +77,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
       {
         to: '/',
         label: 'Command Centre',
-        also: ['/oversight', '/realignment'],
+        also: ['/oversight', '/realignment', '/questions'],
       },
       { to: '/strategy', label: 'Strategy map' },
       { to: '/plan', label: 'Plan' },

@@ -1,0 +1,148 @@
+import { z } from 'zod';
+import { isoDateTime, personRefSchema } from './common.js';
+import type { Role } from './enums.js';
+
+// ---------------------------------------------------------------------------
+// Board oversight (slice 56b, ADR-070). Management alone sets a company's
+// strategy and work; boards oversee the strategy. Anyone who can see the plan,
+// a strategy element or an initiative may comment on it or ask a question, which
+// management answers and the asker closes. The Board, and a group executive
+// looking in from the group, may also raise an intervention: a concern that
+// goes to the MD/CEO too. Nobody changes anything through a thread.
+// ---------------------------------------------------------------------------
+
+/**
+ * What a thread is about: the strategic part only. Projects and meetings,
+ * which management runs outside the strategy, have no threads.
+ */
+export const QUESTION_SUBJECTS = ['PLAN', 'ELEMENT', 'INITIATIVE'] as const;
+export const questionSubjectSchema = z.enum(QUESTION_SUBJECTS);
+export type QuestionSubject = z.infer<typeof questionSubjectSchema>;
+
+export const QUESTION_SUBJECT_LABELS: Record<QuestionSubject, string> = {
+  PLAN: 'Strategic plan',
+  ELEMENT: 'Strategy',
+  INITIATIVE: 'Initiative',
+};
+
+/** A remark, a question that needs an answer, or a call for the MD/CEO's attention. */
+export const THREAD_KINDS = ['COMMENT', 'QUESTION', 'INTERVENTION'] as const;
+export const threadKindSchema = z.enum(THREAD_KINDS);
+export type ThreadKind = z.infer<typeof threadKindSchema>;
+
+export const THREAD_KIND_LABELS: Record<ThreadKind, string> = {
+  COMMENT: 'Comment',
+  QUESTION: 'Question',
+  INTERVENTION: 'Intervention',
+};
+
+/**
+ * Where a question or intervention stands: nobody else has replied yet, it
+ * has a reply, or its asker (or the Strategy Office) closed it.
+ */
+export const THREAD_STATUSES = ['OPEN', 'ANSWERED', 'CLOSED'] as const;
+export const threadStatusSchema = z.enum(THREAD_STATUSES);
+export type ThreadStatus = z.infer<typeof threadStatusSchema>;
+
+export const THREAD_STATUS_LABELS: Record<ThreadStatus, string> = {
+  OPEN: 'Waiting for an answer',
+  ANSWERED: 'Answered',
+  CLOSED: 'Closed',
+};
+
+/**
+ * Who may raise an intervention: the Board (a company's own, or the group
+ * board looking in) and a group executive looking in from the group. The
+ * company's own MD/CEO runs it, so asks questions instead.
+ */
+export function mayIntervene(
+  roles: readonly Role[],
+  groupView: boolean | undefined,
+): boolean {
+  return roles.includes('BOARD') || (!!groupView && roles.includes('CEO'));
+}
+
+export const threadSubjectSchema = z.object({
+  type: questionSubjectSchema,
+  id: z.uuid(),
+  /** "DIG-004 · Launch Digital Investment Platform", "Objective · Grow deposits". */
+  label: z.string(),
+  /** App path to open it, e.g. "/initiatives/…". */
+  link: z.string(),
+});
+export type ThreadSubject = z.infer<typeof threadSubjectSchema>;
+
+export const threadReplySchema = z.object({
+  id: z.uuid(),
+  body: z.string(),
+  author: personRefSchema.nullable(),
+  /** Written by someone looking in from the group. */
+  fromGroup: z.boolean(),
+  at: isoDateTime,
+});
+export type ThreadReply = z.infer<typeof threadReplySchema>;
+
+export const threadViewSchema = z.object({
+  id: z.uuid(),
+  kind: threadKindSchema,
+  /** Null for a comment, which needs no answer. */
+  status: threadStatusSchema.nullable(),
+  subject: threadSubjectSchema,
+  body: z.string(),
+  author: personRefSchema.nullable(),
+  fromGroup: z.boolean(),
+  at: isoDateTime,
+  replies: z.array(threadReplySchema),
+  closedAt: isoDateTime.nullable(),
+  closedBy: personRefSchema.nullable(),
+  can: z.object({ reply: z.boolean(), close: z.boolean() }),
+});
+export type ThreadView = z.infer<typeof threadViewSchema>;
+
+/** The threads on one subject, newest first, and what the caller may start. */
+export const threadListSchema = z.object({
+  threads: z.array(threadViewSchema),
+  can: z.object({
+    comment: z.boolean(),
+    question: z.boolean(),
+    intervention: z.boolean(),
+  }),
+});
+export type ThreadList = z.infer<typeof threadListSchema>;
+
+export const threadListQuerySchema = z.object({
+  subjectType: questionSubjectSchema,
+  subjectId: z.uuid(),
+});
+export type ThreadListQuery = z.output<typeof threadListQuerySchema>;
+
+/** Board questions: every question and intervention the caller can see. */
+export const questionLogQuerySchema = z.object({
+  status: z.enum([...THREAD_STATUSES, 'ALL']).default('OPEN'),
+});
+export type QuestionLogQuery = z.output<typeof questionLogQuerySchema>;
+
+export const questionLogSchema = z.object({
+  items: z.array(threadViewSchema),
+  counts: z.object({
+    OPEN: z.int().min(0),
+    ANSWERED: z.int().min(0),
+    CLOSED: z.int().min(0),
+    /** Open or answered interventions: the ones still in front of the MD/CEO. */
+    interventions: z.int().min(0),
+  }),
+});
+export type QuestionLog = z.infer<typeof questionLogSchema>;
+
+const body = z.string().trim().min(1).max(4000);
+
+export const startThreadSchema = z.object({
+  subjectType: questionSubjectSchema,
+  subjectId: z.uuid(),
+  kind: threadKindSchema,
+  body,
+});
+export type StartThreadInput = z.output<typeof startThreadSchema>;
+
+export const replyToThreadSchema = z.object({ body });
+export type ReplyToThreadInput = z.output<typeof replyToThreadSchema>;

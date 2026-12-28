@@ -264,6 +264,10 @@ enum CommentKind {
   COMMENT
   CHALLENGE
   RESPONSE
+  /// Board oversight (slice 56b, ADR-070): a question management must answer…
+  QUESTION
+  /// …or a concern that calls for the MD/CEO's attention.
+  INTERVENTION
 }
 
 enum BenefitType {
@@ -571,6 +575,7 @@ model Membership {
   decisionsMade           Decision[]              @relation("DecisionDecidedBy")
   submittedUpdates        StatusUpdate[]          @relation("UpdateSubmitter")
   comments                Comment[]
+  commentsResolved        Comment[]               @relation("CommentResolvedBy")
   requestedApprovals      Approval[]              @relation("ApprovalRequester")
   reviewedApprovals       Approval[]              @relation("ApprovalReviewer")
   sentInvitations         Invitation[]
@@ -1415,15 +1420,20 @@ model Comment {
   kind           CommentKind @default(COMMENT)
   body           String
   resolvedAt     DateTime?
+  /// Who closed a question or intervention: its asker, or the Strategy Office.
+  resolvedById   String?     @db.Uuid
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
   organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
   author       Membership   @relation(fields: [authorId], references: [id], onDelete: NoAction)
+  resolvedBy   Membership?  @relation("CommentResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
   parent       Comment?     @relation("CommentThread", fields: [parentId], references: [id], onDelete: Cascade)
   replies      Comment[]    @relation("CommentThread")
 
   @@index([organisationId, entityType, entityId])
+  /// The board questions log: open questions and interventions.
+  @@index([organisationId, kind, resolvedAt])
 }
 
 /// Frozen data for a locked period, so Board packs never drift.

@@ -14,6 +14,7 @@ import { Card, CardBody } from '@/components/ui/card';
 import { Meter } from '@/components/ui/meter';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { STATUS_LABELS } from '@/features/initiative/labels';
+import { ThreadsPanel } from '@/features/questions/threads-panel';
 import { useApiQuery } from '@/lib/api/query';
 import { formatKpiValue, formatPercent, plural } from '@/lib/format';
 import {
@@ -77,6 +78,15 @@ export function ElementPanel({
           />
         )}
       </Card>
+      {element.isSuccess && (
+        <div className="mt-5">
+          <ThreadsPanel
+            subjectType="ELEMENT"
+            subjectId={elementId}
+            description={`Questions and comments on this ${element.data.level.label.toLowerCase()} from the Board and management. They change nothing here; management answers questions and the asker closes them.`}
+          />
+        </div>
+      )}
     </div>
   );
 }

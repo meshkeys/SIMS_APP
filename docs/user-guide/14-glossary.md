@@ -10,6 +10,7 @@
 | **Benefit** | The money earned or saved (or another measured gain) that an initiative promised. |
 | **Benefits owner** | The person responsible for making sure the benefits arrive. |
 | **Board pack** | The report for the Board of Directors, built from a locked snapshot. |
+| **Board questions** | Every question and intervention from the Board and management, and whether it has been answered (Command Centre). |
 | **Business case** | Why an initiative is worth doing, and how success will be known. |
 | **Challenge** | Sending a monthly update back to its owner with a question. |
 | **Change request** | A request to change the locked dates, milestones, budget or scope of an active initiative. |
@@ -22,11 +23,12 @@
 | **Evidence** | A file that proves progress: a sign-off, report, test result or photo. |
 | **Executive sponsor** | The senior person who backs an initiative and approves its updates. |
 | **Group role** | Lets someone in a holding company look into every subsidiary, as its MD/CEO (group executive) or Board (group board) would, without changing anything. |
-| **Group view** | Looking into a subsidiary from the group: everything can be seen and monthly updates commented on, nothing else changed. |
+| **Group view** | Looking into a subsidiary from the group: everything can be seen, monthly updates commented on and questions asked, nothing else changed. |
 | **Green** | Health colour: on plan or close to it. |
 | **Health (RAG)** | Red, amber or green, worked out by the organisation's rules from how far behind plan the work is. |
 | **Heatmap** | The grid placing risks by how likely and how serious they are. |
 | **Initiative** | A funded piece of work that delivers part of the strategy. |
+| **Intervention** | A concern from the Board, or a group executive, that needs action: management answers it and the MD/CEO is told. |
 | **Issue** | A problem that has already happened. |
 | **KPI** | Key performance indicator: a number that shows whether an objective is being met. |
 | **Licence** | What your organisation's SIMS is allowed: how many people and companies, and until when. |
@@ -42,6 +44,7 @@
 | **Pipeline** | Initiatives added but not started yet. |
 | **PMO** | Project Management Office: the Projects pages. |
 | **pp (percentage points)** | The gap between two percentages: 40% done against 55% planned is 15 pp behind. |
+| **Question** | Something asked about the plan, an objective or an initiative, which management answers and the asker closes. |
 | **Quarterly review** | The review each quarter that decides, for every initiative, to continue, speed up, pause or stop. |
 | **Realised** | Benefit that has actually arrived, checked by the Strategy Office. |
 | **Red** | Health colour: far behind plan, or with a serious problem. |

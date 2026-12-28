@@ -29,6 +29,7 @@ export const HELP_SECTIONS: readonly (readonly [
   ['/strategy', 'strategy-map'],
   ['/oversight', 'oversight'],
   ['/realignment', 'quarterly-review'],
+  ['/questions', 'board-questions'],
   ['/my-updates', 'my-update'],
   ['/reviews', 'review-updates'],
   ['/performance', 'performance'],

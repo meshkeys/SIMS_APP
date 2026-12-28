@@ -20,6 +20,7 @@ import {
 import { LicensingModule, ReadOnlyGuard } from './modules/licensing/index.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { GroupsModule } from './modules/groups/groups.module.js';
+import { QuestionsModule } from './modules/questions/questions.module.js';
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { OnboardingModule } from './modules/onboarding/onboarding.module.js';
@@ -57,6 +58,7 @@ import { StrategyModule } from './modules/strategy/strategy.module.js';
     LicensingModule,
     InvitationsModule,
     GroupsModule,
+    QuestionsModule,
     StrategyModule,
     KpisModule,
     DeliveryModule,

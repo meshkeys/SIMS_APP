@@ -192,7 +192,7 @@ entry and a row of tabs above the page, so the sidebar stays short:
 
 | Sidebar entry | Tabs | Who sees each tab |
 |---|---|---|
-| Command Centre | Overview (`/`), Oversight (`/oversight`), Quarterly review (`/realignment`) | Overview: everyone. Oversight and Quarterly review: the Strategy Office, administrators, the MD/CEO and the Board |
+| Command Centre | Overview (`/`), Oversight (`/oversight`), Quarterly review (`/realignment`), Board questions (`/questions`) | Overview and Board questions: everyone. Oversight and Quarterly review: the Strategy Office, administrators, the MD/CEO and the Board |
 | Monthly updates | My updates (`/my-updates`), To review (`/reviews`) | My updates: everyone. To review: the Strategy Office, administrators, executive sponsors and the MD/CEO |
 
 Each tab keeps its own address, so links in emails and alerts open it directly, and the
@@ -319,6 +319,15 @@ and, optionally, **Why it moved**; the reason goes to the audit log. Once a date
 the row says "moved from 10 Dec 2026" (", 2 moves" after more), and Oversight's overdue
 list says "date moved once" / "date moved 2 times". People holding the work change only
 its status.
+
+### Board questions (`/questions`)
+
+Every question and intervention the reader can see (chapter 33), filtered by status with a
+count on each filter (the default is *Waiting for an answer*); open interventions are
+flagged at the top. Each thread names its subject with a link, and offers Reply and Close
+as allowed. The same thread panel ("Questions and comments") sits on Plan → Questions,
+under a strategy element's panel and on an initiative's Questions tab: a kind (Question, Comment, and Intervention for the Board and group executives),
+the text, and the threads newest first.
 
 ### Quarterly review (`/realignment`)
 

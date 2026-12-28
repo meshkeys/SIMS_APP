@@ -2,13 +2,14 @@
 
 The Command Centre is the first page you see after signing in. It shows the whole
 strategy on one screen: what is on track, what is slipping, and what needs a decision.
-It has three tabs:
+It has four tabs:
 
 | Tab | What it is for | Who sees it |
 |---|---|---|
 | **Overview** | The big picture: health, pillars, decisions, escalations, coming milestones | Everyone |
 | **Oversight** | The follow-up list: gaps, missed dates and work off track, with who should act | Strategy Office, administrators, MD/CEO, Board |
 | **Quarterly review** | Every quarter, decide what continues, speeds up, pauses or stops | Strategy Office, administrators, MD/CEO, Board |
+| **Board questions** | Every question and intervention from the Board and management, and whether it has been answered | Everyone |
 
 ## Overview: the top of the page
 
@@ -187,3 +188,38 @@ until the review is closed, so you can change your mind until then.
 
 > **Note:** After the review closes, each initiative's page shows the decision at the top,
 > for example "Q4 2026 review: speed up, priority 1", with the reason.
+
+## Board questions: nothing left unanswered {#board-questions}
+
+In SIMS, **management runs the company**: only management sets and changes the plan,
+objectives, initiatives, projects and tasks. The **Board oversees the strategy**: it can
+see it at any time and ask about any part of it, between meetings as well as at them. The same goes
+for people looking in from a holding company (chapter 12).
+
+Anyone can leave three kinds of note on the **plan** (Plan → Questions), any **pillar or
+objective** (on the strategy map, under its panel) and any **initiative** (its
+**Questions** tab). Projects and meetings are management's own work outside the strategy,
+so they have none:
+
+| Kind | Use it to | What happens |
+|---|---|---|
+| **Comment** | Say something that needs no answer | The owner and sponsor are told |
+| **Question** | Ask something management must answer | The owner and sponsor are told. Someone answers with **Reply**; you press **Close** once you are satisfied |
+| **Intervention** | Flag a concern that needs action (Board and group executives only) | As a question, and the MD/CEO is told too |
+
+A note changes nothing on the item itself. If a question needs a follow-up after it is
+closed, ask a new one.
+
+**Command Centre → Board questions** lists every question and intervention you can see:
+
+1. **Filters** across the top: **Waiting for an answer** (the default), **Answered**,
+   **Closed** and **All**, each with how many.
+2. **Interventions** still open are flagged in red at the top: they need the MD/CEO's
+   attention as well as an answer.
+3. **Each question** shows its kind and status, what it is about (click to open it), who
+   asked it and when, the replies, and **Reply** and **Close** where you may use them.
+   Notes written by someone looking in from the group say **from the group**.
+
+The Board does not see restricted (sensitive) initiatives, so it does not see questions on
+them either.
+

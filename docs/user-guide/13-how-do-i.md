@@ -92,6 +92,18 @@ A system administrator opens **Administration → Licence**, chooses the `.sims-
 from the SIMS supplier (or pastes its text) and presses **Install licence**. See chapter
 12.
 
+## …ask management about an initiative or objective?
+
+Open it, then its **Questions** tab (initiative), the panel under it (objective on the
+strategy map) or **Plan → Questions** (the plan). Choose
+**Question**, write it and press **Ask**. Follow it in **Command Centre → Board
+questions**, and press **Close** once it is answered. (Chapter 3)
+
+## …answer a question from the Board?
+
+Open the alert, or **Command Centre → Board questions**, press **Reply** under the
+question, write your answer and press **Reply**. (Chapter 3)
+
 ## …add a subsidiary to our group?
 
 A system administrator opens **Administration → Group of companies**, presses **Add a

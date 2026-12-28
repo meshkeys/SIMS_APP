@@ -2,6 +2,7 @@ import { STRATEGY_EDITOR_ROLES, type StrategyMap } from '@sims/contracts';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { FileSpreadsheet, Network } from 'lucide-react';
 import { Tabs } from 'radix-ui';
+import { ThreadsPanel } from '@/features/questions/threads-panel';
 import { useSession } from '@/auth/use-auth';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -78,6 +79,7 @@ function Plan({ map }: { map: StrategyMap }) {
     objectives: second?.pluralLabel ?? 'Objectives',
     initiatives: `${word}s`,
     tasks: 'Tasks',
+    questions: 'Questions',
   };
 
   return (
@@ -172,6 +174,13 @@ function Plan({ map }: { map: StrategyMap }) {
                   word={word}
                   items={items}
                   tracker={tracker}
+                />
+              </Tabs.Content>
+              <Tabs.Content value="questions">
+                <ThreadsPanel
+                  subjectType="PLAN"
+                  subjectId={map.plan.id}
+                  description="Questions and comments on the plan as a whole. Ask about a pillar or objective on the strategy map, and about an initiative on its page."
                 />
               </Tabs.Content>
             </>

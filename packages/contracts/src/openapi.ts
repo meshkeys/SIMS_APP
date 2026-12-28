@@ -85,6 +85,7 @@ import {
 } from './realignment.js';
 import { licenceDetailSchema, licenceStatusSchema } from './licence.js';
 import { createdSubsidiarySchema, groupViewSchema } from './groups.js';
+import { questionLogSchema, threadListSchema, threadViewSchema } from './questions.js';
 import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
@@ -236,6 +237,9 @@ const named: [string, z.ZodType][] = [
   ['LicenceStatus', licenceStatusSchema],
   ['LicenceDetail', licenceDetailSchema],
   ['GroupView', groupViewSchema],
+  ['ThreadView', threadViewSchema],
+  ['ThreadList', threadListSchema],
+  ['QuestionLog', questionLogSchema],
   ['CreatedSubsidiary', createdSubsidiarySchema],
   ['IndicatorImportPreview', indicatorImportPreviewSchema],
   ['IndicatorImportResult', indicatorImportResultSchema],

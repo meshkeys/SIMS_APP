@@ -314,6 +314,34 @@ describe('Groups of companies (e2e)', () => {
         { body: 'How is the branch roll-out going?' },
       );
       expect(comment.status).toBe(404);
+
+      // So is board oversight: a group executive may raise an intervention
+      // on the company's plan (ADR-070), marked as coming from the group.
+      const plan = (
+        await admin.query(
+          `INSERT INTO "StrategicPlan" (id, "organisationId", name, "startDate", "endDate", "updatedAt")
+           VALUES (gen_random_uuid(), $1, 'North 2027 plan', '2027-01-01', '2029-12-31', now())
+           RETURNING id`,
+          [north],
+        )
+      ).rows[0].id as string;
+      const listed = await as(session!).get(
+        `/threads?subjectType=PLAN&subjectId=${plan}`,
+      );
+      expect(listed.status).toBe(200);
+      expect(listed.body.can.intervention).toBe(true);
+      const raised = await as(session!).post('/threads', {
+        subjectType: 'PLAN',
+        subjectId: plan,
+        kind: 'INTERVENTION',
+        body: 'The group expects North to set a deposit growth objective.',
+      });
+      expect(raised.status).toBe(201);
+      expect(raised.body).toMatchObject({
+        kind: 'INTERVENTION',
+        status: 'OPEN',
+        fromGroup: true,
+      });
     });
 
     it('are shown to the subsidiary, so it knows who can see it', async () => {

@@ -1604,6 +1604,51 @@ decisions. Linking strategies should be optional, and people should keep one log
   permission and sensitivity rules apply with no new code in each module.
 - A person who is a real member of a subsidiary keeps that membership; the group never
   overrides it.
-- Approvals by the parent (56b) will need writes across tenants for one narrow case; they
-  are deliberately not part of the view-only membership.
+- The parent does not approve a subsidiary's work (decided in ADR-070): the group oversees
+  through questions and interventions, so no write crosses from one company into another.
 - Splitting a subsidiary out of a group, or deeper groups, are not supported.
+
+## ADR-070 — Board oversight: management decides, boards question
+
+**Context.** Slice 56b was first planned as the parent approving a subsidiary's big
+changes. The customer's model is different, and matches common governance practice (the
+UK Corporate Governance Code, King IV, Nigeria's 2018 code): each company's management
+alone sets and changes its objectives, initiatives, plans and tasks. Boards (one group
+board over every subsidiary, each company's own board, or both) oversee: they see
+everything at any time, and may question or comment on anything, especially when they
+think an intervention is needed. Management reviews progress every two weeks or monthly;
+the board quarterly. Board questions should be tracked to an answer, not lost in email.
+
+**Decision.**
+
+- Oversight is a **thread** on a subject in the strategic part: the plan, a strategy
+  element or an initiative. Projects and meetings, which management runs outside the
+  strategy, are left out, and the Board does not see them. A thread is a **comment** (needs no answer), a **question** (management
+  answers it, the asker closes it) or an **intervention** (a concern that needs action;
+  the MD/CEO is told as well).
+- Threads are stored as `Comment` rows (`entityType` StrategicPlan, StrategyElement,
+  or Initiative; new kinds `QUESTION` and `INTERVENTION`; replies under the top
+  comment; `resolvedAt`/`resolvedById` when closed). A question is *answered* once someone
+  other than the asker has replied; that is worked out, not stored.
+- Anyone who can see the subject may comment, ask and reply. Interventions are for the
+  Board and for a group executive in a group view (`mayIntervene`): the company's own
+  MD/CEO runs it, so asks questions. Closing is for the asker, or the Strategy Office.
+- Visibility is the subject's: sensitive initiatives stay hidden from the Board, threads
+  included.
+- Threads are allowed in a group view (`@AllowInGroupView()`): they change nothing on the
+  company's strategy or work. Nothing is approved through them.
+- Alerts reuse the alerts table (subject `QUESTION`): owner and sponsor, the Strategy
+  Office for the plan, the asker for replies, the MD/CEO for interventions. Group viewers
+  get no alerts in a subsidiary; they follow the Board questions page.
+- The parent approving a subsidiary's changes is dropped. "Reserved matters", which some
+  groups use, may come later as an option that is off by default.
+
+**Consequences.**
+
+- One store and one panel serve every subject, and later ones (KPIs, initiative tasks)
+  are a few lines each.
+- No new cross-company access: oversight from the group happens inside the subsidiary,
+  through the existing group membership.
+- Open questions are not yet in the Board pack, and an unanswered one does not escalate;
+  both follow (56b2), as does choosing review rhythms and the reporting line in set-up
+  (56e).

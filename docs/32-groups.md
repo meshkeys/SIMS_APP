@@ -10,7 +10,7 @@ It comes in four slices:
 | Slice | What it adds |
 |---|---|
 | 56a (this) | The structure: a parent creates subsidiaries, gives group roles, and those people look into every subsidiary and comment on its monthly updates, changing nothing else |
-| 56b | The parent approves a subsidiary's big decisions (changes above a size the group sets) |
+| 56b | Board oversight: the group, like each company's own Board, questions and comments on the strategy (the plan, its elements and initiatives), and raises interventions (chapter 33). The parent does not approve a subsidiary's work |
 | 56c | Group objectives: a subsidiary may link its objectives to the group's (optional) |
 | 56d | Group oversight: one view comparing every company's health, progress, risks and budget |
 
@@ -60,8 +60,9 @@ companies in a subsidiary lists them instead, so it knows who from the group can
 When someone opens a subsidiary through a group membership, their access token carries the
 claim `gv: true` (chapter 5) and the session says `membership.groupView: true`. A global
 guard refuses every change in that session except taking part in the discussion: routes
-marked `@AllowInGroupView()`, so far only commenting on a monthly update
-(`POST /periods/{periodId}/updates/{initiativeId}/comments`). Every other change gets:
+marked `@AllowInGroupView()`: commenting on a monthly update
+(`POST /periods/{periodId}/updates/{initiativeId}/comments`) and board oversight threads
+(`POST /threads`, replies and closing; chapter 33). Every other change gets:
 
 ```json
 { "status": 403, "code": "GROUP_VIEW_ONLY",
@@ -103,5 +104,5 @@ subsidiary's own tenant context.
 - A parent cannot yet resend a subsidiary's first invitation. If the email fails, the
   company and its invitation are kept, but nobody can resend it from the app yet; fix the
   email settings before adding companies.
-- Approving a subsidiary's big decisions (56b), group objectives (56c) and the comparison view
-  (56d) follow.
+- Group objectives (56c) and the comparison view (56d) follow. The parent does not approve
+  a subsidiary's work: management runs each company and the group oversees it (ADR-070).

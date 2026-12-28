@@ -18,6 +18,7 @@ const KIND: Record<AlertView['subject'], string> = {
   PROJECT_TASK: 'Project task',
   MEETING_ACTION: 'Action item',
   INITIATIVE: 'Initiative',
+  QUESTION: 'Board oversight',
 };
 
 const EMAIL_CHOICES: Record<AlertEmailChoice, string> = {

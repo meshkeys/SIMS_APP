@@ -256,6 +256,15 @@ import {
   setGroupRoleSchema,
 } from './groups.js';
 import {
+  questionLogQuerySchema,
+  questionLogSchema,
+  replyToThreadSchema,
+  startThreadSchema,
+  threadListQuerySchema,
+  threadListSchema,
+  threadViewSchema,
+} from './questions.js';
+import {
   planImportPreviewSchema,
   planImportResultSchema,
 } from './plan-import.js';
@@ -332,6 +341,7 @@ const TAGS = {
   realignment: 'Quarterly review',
   licence: 'Licence',
   groups: 'Group of companies',
+  questions: 'Board oversight',
 } as const;
 
 /**
@@ -1522,6 +1532,68 @@ export const API_ROUTES = {
     body: setGroupRoleSchema,
     status: 200,
     response: groupViewSchema,
+  }),
+
+  // ------------------------------------------------- board oversight
+  listThreads: route({
+    method: 'get',
+    path: '/threads',
+    tag: TAGS.questions,
+    summary:
+      'Comments, questions and interventions on the plan, a strategy element or an initiative',
+    description:
+      'Newest first, with what the caller may start there (ADR-070). `404` when the caller cannot see the subject.',
+    access: 'member',
+    query: threadListQuerySchema,
+    status: 200,
+    response: threadListSchema,
+  }),
+  startThread: route({
+    method: 'post',
+    path: '/threads',
+    tag: TAGS.questions,
+    summary: 'Comment, ask a question or raise an intervention',
+    description:
+      'Anyone who can see the subject may comment or ask. Interventions are for the Board and group executives (`403 CANNOT_INTERVENE`). Also allowed in a group view. The people on the subject are alerted, and for an intervention the MD/CEO too.',
+    access: 'member',
+    body: startThreadSchema,
+    status: 201,
+    response: threadViewSchema,
+  }),
+  replyToThread: route({
+    method: 'post',
+    path: '/threads/{id}/replies',
+    tag: TAGS.questions,
+    summary: 'Reply to a thread',
+    description:
+      'Anyone who can see it, until it is closed (`409 THREAD_CLOSED`). A reply from someone other than the asker marks a question answered.',
+    access: 'member',
+    body: replyToThreadSchema,
+    status: 200,
+    response: threadViewSchema,
+  }),
+  closeThread: route({
+    method: 'post',
+    path: '/threads/{id}/close',
+    tag: TAGS.questions,
+    summary: 'Close a question or intervention',
+    description:
+      'By whoever asked it, or the Strategy Office (`403 NOT_ASKER`). Comments are not closed (`409 NOT_A_QUESTION`).',
+    access: 'member',
+    status: 200,
+    response: threadViewSchema,
+  }),
+  getQuestionLog: route({
+    method: 'get',
+    path: '/questions',
+    tag: TAGS.questions,
+    summary: 'Board questions: every question and intervention the caller can see',
+    description:
+      'Filtered by status (default open), newest first, with counts for each status.',
+    access: 'member',
+    query: questionLogQuerySchema,
+    status: 200,
+    response: questionLogSchema,
   }),
 
   // ----------------------------------------------------------- licence

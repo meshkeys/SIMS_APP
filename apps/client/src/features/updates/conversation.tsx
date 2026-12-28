@@ -14,6 +14,8 @@ const KIND_LABEL = {
   COMMENT: '',
   CHALLENGE: 'Challenge · ',
   RESPONSE: 'Response · ',
+  QUESTION: 'Question · ',
+  INTERVENTION: 'Intervention · ',
 } as const;
 
 /**

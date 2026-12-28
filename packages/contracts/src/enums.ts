@@ -303,7 +303,9 @@ export type UpdateStatus = (typeof UpdateStatus)[keyof typeof UpdateStatus]
 export const CommentKind = {
   COMMENT: 'COMMENT',
   CHALLENGE: 'CHALLENGE',
-  RESPONSE: 'RESPONSE'
+  RESPONSE: 'RESPONSE',
+  QUESTION: 'QUESTION',
+  INTERVENTION: 'INTERVENTION'
 } as const
 
 export type CommentKind = (typeof CommentKind)[keyof typeof CommentKind]

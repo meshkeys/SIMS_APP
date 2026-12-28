@@ -22,6 +22,7 @@ import {
 } from './edit-dialogs';
 import { ChangeRequestDialog } from './change-request-dialog';
 import { ChangeRequests } from './change-requests';
+import { ThreadsPanel } from '@/features/questions/threads-panel';
 import { AssumptionsTab } from './assumptions';
 import { BenefitsTab } from './benefits';
 import { AddDependencyDialog, DependenciesCard } from './dependencies';
@@ -232,6 +233,10 @@ function Detail({ initiative }: { initiative: InitiativeDetail }) {
 
         <Tabs.Content value="changes" className="mt-5 outline-none">
           <ChangeRequests initiative={initiative} />
+        </Tabs.Content>
+
+        <Tabs.Content value="questions" className="mt-5 outline-none">
+          <ThreadsPanel subjectType="INITIATIVE" subjectId={initiative.id} />
         </Tabs.Content>
       </Tabs.Root>
 

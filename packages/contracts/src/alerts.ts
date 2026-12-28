@@ -11,6 +11,8 @@ export const ALERT_SUBJECTS = [
   'PROJECT_TASK',
   'MEETING_ACTION',
   'INITIATIVE',
+  /** A board question, intervention or comment, and replies to it (slice 56b). */
+  'QUESTION',
 ] as const;
 export const alertSubjectSchema = z.enum(ALERT_SUBJECTS);
 export type AlertSubject = z.infer<typeof alertSubjectSchema>;
