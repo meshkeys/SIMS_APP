@@ -21,6 +21,25 @@ import {
 
 type Section<K extends PackSection['key']> = Extract<PackSection, { key: K }>;
 
+export const MATTER_KIND = {
+  QUESTION: 'Question',
+  INTERVENTION: 'Intervention',
+} as const;
+export const MATTER_STATUS = {
+  OPEN: 'Waiting for an answer',
+  ANSWERED: 'Answered',
+  CLOSED: 'Closed',
+} as const;
+
+/** "2 waiting for an answer, 1 answered, 3 closed this period." */
+export function mattersSummary(counts: {
+  open: number;
+  answered: number;
+  closed: number;
+}): string {
+  return `${counts.open} waiting for an answer, ${counts.answered} answered, ${counts.closed} closed this period.`;
+}
+
 /**
  * A pack as one self-contained HTML document (A4 landscape, no scripts, no
  * external requests), printed to PDF by headless Chrome. Every value is
@@ -100,6 +119,29 @@ function renderSection(section: PackSection, pack: PackContent): string[] {
             : empty('No decisions are waiting.')
         }`,
       ];
+    case 'matters_arising':
+      return paged(
+        section.matters,
+        PACK_ROWS_PER_PAGE.matters,
+        (rows, more) =>
+          `${h(more)}<p class="muted">${e(mattersSummary(section.counts))}</p>${
+            rows.length
+              ? table(
+                  ['Raised', 'About', 'Question', 'Answer'],
+                  rows.map((m) => [
+                    `${e(MATTER_KIND[m.kind])}<br><span class="muted">${e(MATTER_STATUS[m.status])}</span>`,
+                    e(m.subject),
+                    `${e(m.question)}<br><span class="muted">${e(m.askedBy)} · ${e(longDate(`${m.askedOn}T00:00:00Z`))}</span>`,
+                    m.answer
+                      ? `${e(m.answer)}<br><span class="muted">${e(m.answeredBy ?? '')}${m.closedOn ? ` · closed ${e(longDate(`${m.closedOn}T00:00:00Z`))}` : ''}</span>`
+                      : '<span class="muted">Not yet answered</span>',
+                  ]),
+                )
+              : empty(
+                  'No board questions are open, and none were closed this period.',
+                )
+          }`,
+      );
     case 'benefits':
       return [`${h()}${benefits(section)}`];
     case 'register':

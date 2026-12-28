@@ -230,6 +230,7 @@ describe('Board pack builder', () => {
           'delivery_vs_value',
           'exceptions',
           'decisions',
+          'matters_arising',
           'benefits',
         ],
         scopeElementId: null,

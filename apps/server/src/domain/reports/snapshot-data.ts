@@ -28,6 +28,11 @@ export interface SnapshotDataV2 {
   kpis: SnapshotKpi[];
   /** Decisions still open when the cycle locked. */
   decisions: SnapshotDecision[];
+  /**
+   * Board questions and interventions open, answered or closed during the
+   * period (slice 56b2). Missing on snapshots taken before it: none.
+   */
+  matters?: SnapshotMatter[];
   escalations: { byLevel: { level: number; name: string; open: number }[] };
   benefits: { currency: string; year: number } & Pick<
     BenefitYear,
@@ -88,6 +93,22 @@ export interface SnapshotDecision {
   requiredFrom: Role;
   initiativeId: string | null;
   dueDate: string | null;
+}
+
+export interface SnapshotMatter {
+  kind: 'QUESTION' | 'INTERVENTION';
+  status: 'OPEN' | 'ANSWERED' | 'CLOSED';
+  /** "DIG-004 · Launch Digital Investment Platform", "KPI K1 · Deposits". */
+  subject: string;
+  /** The initiative it sits under, if any: the Board does not see sensitive ones. */
+  initiativeId: string | null;
+  askedBy: string;
+  askedOn: string;
+  question: string;
+  /** The latest reply from someone other than the asker. */
+  answer: string | null;
+  answeredBy: string | null;
+  closedOn: string | null;
 }
 
 /** True for snapshots that hold everything a pack needs. */

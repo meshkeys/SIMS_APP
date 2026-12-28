@@ -2,6 +2,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type pg from 'pg';
 import request from 'supertest';
 import { emailFor } from '../../prisma/seed/demo/people.js';
+import { captureMatters } from '../../src/modules/questions/matters-arising.js';
+import {
+  TenantContext,
+  TenantPrismaService,
+} from '../../src/infrastructure/database/index.js';
 import { createAdminPool } from '../setup/admin-db.js';
 import { createTestApp } from '../setup/create-app.js';
 import { loadDemo, signInAs } from '../setup/demo.js';
@@ -20,6 +25,10 @@ describe('Board oversight (e2e)', () => {
   let sensitive = '';
   let element = '';
   let plan = '';
+  let kpi = { id: '', elementId: '' };
+  let task = '';
+  let sensitiveTask = '';
+  let organisationId = '';
 
   const call = async (
     as: string,
@@ -63,6 +72,27 @@ describe('Board oversight (e2e)', () => {
     ).rows[0].id;
     plan = (await admin.query(`SELECT id FROM "StrategicPlan" LIMIT 1`)).rows[0]
       .id;
+    kpi = (
+      await admin.query(
+        `SELECT id, "elementId" FROM "Kpi" ORDER BY code LIMIT 1`,
+      )
+    ).rows[0];
+    const taskOf = async (sensitiveOnly: boolean) =>
+      (
+        await admin.query(
+          `SELECT t.id FROM "Task" t
+           JOIN "Milestone" m ON m.id = t."milestoneId"
+           JOIN "Initiative" i ON i.id = m."initiativeId"
+           WHERE i."isSensitive" = $1 AND t."assigneeId" IS NOT NULL
+           ORDER BY t."createdAt" LIMIT 1`,
+          [sensitiveOnly],
+        )
+      ).rows[0]?.id as string | undefined;
+    task = (await taskOf(false))!;
+    sensitiveTask = (await taskOf(true)) ?? '';
+    organisationId = (
+      await admin.query(`SELECT "organisationId" FROM "StrategicPlan" LIMIT 1`)
+    ).rows[0].organisationId;
   });
 
   afterAll(async () => {
@@ -261,6 +291,89 @@ describe('Board oversight (e2e)', () => {
         },
       );
       expect(thread.status).toBe(404);
+    });
+  });
+
+  describe('KPIs and tasks', () => {
+    it('take questions on a KPI, opened from its objective', async () => {
+      const asked = await start(
+        CHAIR,
+        'KPI',
+        kpi.id,
+        'QUESTION',
+        'Why has this measure not moved since June?',
+      );
+      expect(asked.status).toBe(201);
+      expect(asked.body.subject).toMatchObject({
+        type: 'KPI',
+        label: expect.stringMatching(/^KPI /),
+        link: `/strategy?element=${kpi.elementId}`,
+      });
+    });
+
+    it('take questions on a task, which its holder hears', async () => {
+      const asked = await start(
+        CHAIR,
+        'TASK',
+        task,
+        'QUESTION',
+        'Is this task blocked by the vendor?',
+      );
+      expect(asked.status).toBe(201);
+      expect(asked.body.subject.label).toMatch(/ · Task · /);
+      expect(asked.body.subject.link).toMatch(/\?tab=milestones$/);
+      const holder = (
+        await admin.query(
+          `SELECT u.email FROM "Task" t
+           JOIN "Membership" m ON m.id = t."assigneeId"
+           JOIN "User" u ON u.id = m."userId" WHERE t.id = $1`,
+          [task],
+        )
+      ).rows[0].email as string;
+      const alerts = await call(holder, 'get', '/alerts');
+      expect(
+        alerts.body.items.some(
+          (a: { subject: string; title: string }) =>
+            a.subject === 'QUESTION' && a.title === asked.body.subject.label,
+        ),
+      ).toBe(true);
+    });
+
+    it('hide a sensitive initiative’s tasks from the Board', async () => {
+      if (!sensitiveTask) return;
+      expect((await threads(CHAIR, 'TASK', sensitiveTask)).status).toBe(404);
+      expect((await threads(CEO, 'TASK', sensitiveTask)).status).toBe(200);
+    });
+  });
+
+  describe('matters arising', () => {
+    it('are frozen when a cycle locks: open, answered and lately closed questions', async () => {
+      const db = app.get(TenantPrismaService);
+      const matters = await TenantContext.run({ organisationId }, () =>
+        db.transaction((tx) =>
+          captureMatters(tx, organisationId, new Date('2000-01-01')),
+        ),
+      );
+      const kinds = new Set(matters.map((m) => m.kind));
+      expect(kinds).toEqual(new Set(['QUESTION', 'INTERVENTION']));
+      const statuses = new Set(matters.map((m) => m.status));
+      expect(statuses.has('CLOSED')).toBe(true);
+      expect(statuses.has('OPEN')).toBe(true);
+      const closed = matters.find((m) => m.status === 'CLOSED')!;
+      expect(closed).toMatchObject({
+        askedBy: expect.any(String),
+        answer: expect.any(String),
+        closedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      });
+      expect(matters.find((m) => m.initiativeId === sensitive)).toBeDefined();
+
+      // Questions closed before the period began are not matters arising.
+      const later = await TenantContext.run({ organisationId }, () =>
+        db.transaction((tx) =>
+          captureMatters(tx, organisationId, new Date('2999-01-01')),
+        ),
+      );
+      expect(later.some((m) => m.status === 'CLOSED')).toBe(false);
     });
   });
 });

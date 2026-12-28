@@ -6,6 +6,7 @@ import type { SnapshotDataV2 } from '../../domain/reports/snapshot-data.js';
 import type { RulesetConfig } from '../../domain/rulesets/ruleset-config.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { Health } from '../../generated/prisma/enums.js';
+import { captureMatters } from '../questions/matters-arising.js';
 
 /** Business cases that count for benefits (as on the performance page). */
 const APPROVED = ['APPROVED', 'ACTIVE', 'ON_HOLD', 'CLOSED'] as const;
@@ -136,6 +137,12 @@ export async function captureReportSnapshot(
     },
   });
 
+  const matters = await captureMatters(
+    tx,
+    input.organisationId,
+    period.startDate,
+  );
+
   const openByLevel = await tx.escalation.groupBy({
     by: ['level'],
     where: { organisationId: input.organisationId, status: 'OPEN' },
@@ -218,6 +225,7 @@ export async function captureReportSnapshot(
       initiativeId: d.initiativeId,
       dueDate: toIsoDate(d.dueDate),
     })),
+    matters,
     escalations: {
       byLevel: rules.escalation.levels.map((l) => ({
         level: l.level,

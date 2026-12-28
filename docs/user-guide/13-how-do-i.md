@@ -92,10 +92,11 @@ A system administrator opens **Administration → Licence**, chooses the `.sims-
 from the SIMS supplier (or pastes its text) and presses **Install licence**. See chapter
 12.
 
-## …ask management about an initiative or objective?
+## …ask management about an initiative, objective, KPI or task?
 
 Open it, then its **Questions** tab (initiative), the panel under it (objective on the
-strategy map) or **Plan → Questions** (the plan). Choose
+strategy map), the speech-bubble button on its row (a KPI in the objective's panel, or a
+task under the initiative's Milestones & tasks) or **Plan → Questions** (the plan). Choose
 **Question**, write it and press **Ask**. Follow it in **Command Centre → Board
 questions**, and press **Close** once it is answered. (Chapter 3)
 
@@ -103,6 +104,11 @@ questions**, and press **Close** once it is answered. (Chapter 3)
 
 Open the alert, or **Command Centre → Board questions**, press **Reply** under the
 question, write your answer and press **Reply**. (Chapter 3)
+
+## …show the Board its questions at the quarterly meeting?
+
+In **Reports**, choose the **Quarterly Board pack** and the locked quarter: the **Matters
+arising** section is ticked already. (Chapter 9)
 
 ## …add a subsidiary to our group?
 

@@ -319,6 +319,87 @@ describe('assemblePack', () => {
 });
 
 describe('pack names and versions', () => {
+  it('lists board questions as matters arising, interventions first, hiding sensitive ones from the Board', () => {
+    const matter = (
+      over: Partial<NonNullable<SnapshotDataV2['matters']>[number]>,
+    ): NonNullable<SnapshotDataV2['matters']>[number] => ({
+      kind: 'QUESTION',
+      status: 'OPEN',
+      subject: 'DIG-004 · DIG-004 title',
+      initiativeId: 'id-DIG-004',
+      askedBy: 'Olumide Adeyemi',
+      askedOn: '2026-09-10',
+      question: 'Why is the launch late?',
+      answer: null,
+      answeredBy: null,
+      closedOn: null,
+      ...over,
+    });
+    const data: SnapshotDataV2 = {
+      ...DATA,
+      matters: [
+        matter({
+          status: 'CLOSED',
+          askedOn: '2026-09-01',
+          closedOn: '2026-09-20',
+          answer: 'Fixed.',
+          answeredBy: 'Hassan',
+        }),
+        matter({
+          status: 'ANSWERED',
+          answer: 'Vendor delay.',
+          answeredBy: 'Hassan',
+        }),
+        matter({ askedOn: '2026-09-15' }),
+        matter({
+          kind: 'INTERVENTION',
+          askedOn: '2026-09-25',
+          subject: 'Objective O1.1 · Channels',
+          initiativeId: null,
+        }),
+        matter({ subject: 'OPS-002 · secret', initiativeId: 'id-OPS-002' }),
+      ],
+    };
+    const build = (audience: 'BOARD' | 'EXCO') =>
+      assemblePack(
+        data,
+        { ...ALL_BOARD, audience, sections: ['matters_arising'] },
+        context,
+      ).sections[0]!;
+
+    const board = build('BOARD');
+    if (board.key !== 'matters_arising') throw new Error('wrong section');
+    expect(board.counts).toEqual({ open: 2, answered: 1, closed: 1 });
+    expect(board.matters.map((m) => [m.kind, m.status])).toEqual([
+      ['INTERVENTION', 'OPEN'],
+      ['QUESTION', 'OPEN'],
+      ['QUESTION', 'ANSWERED'],
+      ['QUESTION', 'CLOSED'],
+    ]);
+    expect(board.matters[0]).not.toHaveProperty('initiativeId');
+    expect(board.matters.some((m) => m.subject.startsWith('OPS-002'))).toBe(
+      false,
+    );
+
+    const exco = build('EXCO');
+    if (exco.key !== 'matters_arising') throw new Error('wrong section');
+    expect(exco.matters).toHaveLength(5);
+  });
+
+  it('shows no matters arising for snapshots taken before board questions', () => {
+    const section = assemblePack(
+      DATA,
+      { ...ALL_BOARD, sections: ['matters_arising'] },
+      context,
+    ).sections[0]!;
+    expect(section).toMatchObject({
+      key: 'matters_arising',
+      pages: 1,
+      counts: { open: 0, answered: 0, closed: 0 },
+      matters: [],
+    });
+  });
+
   it('names packs from the template and period', () => {
     expect(quarterOf('2026-09-30')).toBe('Q3 2026');
     expect(quarterOf('2026-08-31')).toBeNull();

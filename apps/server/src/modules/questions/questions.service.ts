@@ -35,7 +35,9 @@ import { toPersonRef } from '../people/person.js';
 const ENTITY: Record<QuestionSubject, string> = {
   PLAN: 'StrategicPlan',
   ELEMENT: 'StrategyElement',
+  KPI: 'Kpi',
   INITIATIVE: 'Initiative',
+  TASK: 'Task',
 };
 const SUBJECT_OF = Object.fromEntries(
   Object.entries(ENTITY).map(([subject, entity]) => [entity, subject]),
@@ -68,7 +70,8 @@ type ThreadRow = Prisma.CommentGetPayload<{ include: typeof threadInclude }>;
 const subjectNotFound = () =>
   new NotFoundException({
     code: 'SUBJECT_NOT_FOUND',
-    message: 'That plan, strategy element or initiative was not found.',
+    message:
+      'That plan, strategy element, KPI, initiative or task was not found.',
   });
 const threadNotFound = () =>
   new NotFoundException({
@@ -85,8 +88,8 @@ const clip = (text: string, max = 120) =>
 
 /**
  * Board oversight (slice 56b, ADR-070): comments, questions and
- * interventions on the strategic part: the plan, a strategy element or an
- * initiative.
+ * interventions on the strategic part: the plan, a strategy element, a KPI,
+ * an initiative or one of its tasks.
  * They change nothing on the subject. Stored as comments: the thread is a
  * top-level comment of its kind, replies hang under it, and closing sets
  * resolvedAt.
@@ -414,6 +417,60 @@ export class QuestionsService {
           label: `${e.level.label} ${e.code} · ${e.title}`,
           link: `/strategy?element=${e.id}`,
           people: [e.ownerId, e.sponsorId],
+        });
+      }
+    } else if (type === 'KPI') {
+      const kpis = await tx.kpi.findMany({
+        where: { id: { in: unique } },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          ownerId: true,
+          element: { select: { id: true, ownerId: true } },
+        },
+      });
+      for (const k of kpis) {
+        result.set(k.id, {
+          type,
+          id: k.id,
+          label: `KPI ${k.code} · ${k.name}`,
+          link: `/strategy?element=${k.element.id}`,
+          people: [k.ownerId, k.element.ownerId],
+        });
+      }
+    } else if (type === 'TASK') {
+      const tasks = await tx.task.findMany({
+        where: { id: { in: unique } },
+        select: {
+          id: true,
+          title: true,
+          assigneeId: true,
+          milestone: {
+            select: {
+              initiative: {
+                select: {
+                  id: true,
+                  code: true,
+                  isSensitive: true,
+                  ownerId: true,
+                  sponsorId: true,
+                  benefitsOwnerId: true,
+                },
+              },
+            },
+          },
+        },
+      });
+      for (const t of tasks) {
+        const initiative = t.milestone.initiative;
+        if (!canSeeInitiative(caller, initiative)) continue;
+        result.set(t.id, {
+          type,
+          id: t.id,
+          label: `${initiative.code} · Task · ${t.title}`,
+          link: `/initiatives/${initiative.id}?tab=milestones`,
+          people: [t.assigneeId, initiative.ownerId],
         });
       }
     } else {

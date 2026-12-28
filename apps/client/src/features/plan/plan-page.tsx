@@ -87,7 +87,7 @@ function Plan({ map }: { map: StrategyMap }) {
       <PageHeader
         eyebrow={map.plan.name}
         title="Plan"
-        description="The Board sets the pillars. Heads of unit add the objectives under them, the work that delivers each one, and the tasks: who does what, by when."
+        description="The pillars are set by the Strategy Office and shape the strategy map everyone works to. Heads of unit add the objectives under them, the work that delivers each one, and the tasks: who does what, by when."
         actions={
           <div className="flex items-center gap-2">
             {hasAnyRole(session, STRATEGY_EDITOR_ROLES) && (

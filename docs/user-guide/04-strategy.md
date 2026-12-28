@@ -33,7 +33,8 @@ Clicking a pillar or an objective opens its detail panel under the map:
    is still linked.
 2. **Its KPIs.** For each measure: the **baseline** (where it started), the **target**
    and its year, the latest **actual**, and a gold bar showing how far it has come towards
-   the target.
+   the target. The speech-bubble button at the end of the row opens the KPI's
+   **questions and comments** (chapter 3).
 3. **The initiatives delivering it**, each with its health. "Contributor · 35%" means the
    initiative counts for 35% of this objective's progress; an initiative can contribute
    to several objectives. Drafts show as "Draft". **Add initiative** starts a new one
@@ -44,13 +45,17 @@ Clicking a pillar or an objective opens its detail panel under the map:
 
 ## Plan {#plan}
 
-The Plan page is where the plan is written, under the pillars the Board has set. It has
-three tabs.
+The Plan page is where the plan is written. The **pillars** are set by the Strategy Office
+when SIMS is set up: they are the standard frame of the strategy map that everyone, and
+management first, works to when planning initiatives and other strategic work. Under them,
+heads of unit write the objectives, the work that delivers each one, and the tasks. It has
+four tabs: objectives, initiatives, tasks and **Questions** (questions and comments on the
+plan as a whole, chapter 3).
 
 ![The Plan page](images/plan.jpg)
 
 1. **Our vision**, as a reminder of what everything below serves.
-2. **The three tabs:** Strategic objectives, Initiatives, Tasks.
+2. **The tabs:** Strategic objectives, Initiatives, Tasks and Questions.
 3. **A numbered box.** Each objective (or initiative, or task) is one box. **Type in an
    empty box** to add one; **change the words** to rename it; clear it or press **×** to
    remove it. Each box **saves by itself** when you leave it or press Enter: a small

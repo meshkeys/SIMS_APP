@@ -142,7 +142,9 @@ completion, and its **contribution** to the total (weight × verified completion
 **Total** row is the initiative's overall verified completion.
 
 Under the milestones, each milestone's **tasks** are listed with their owner, due date and
-status (To do, In progress, Done, Blocked). **Add task** adds one.
+status (To do, In progress, Done, Blocked). **Add task** adds one. The speech-bubble
+button on a task's row opens its **questions and comments**, where the Board and management
+can ask about it; whoever holds the task is told (chapter 3).
 
 > **Note:** Once an initiative is active, a milestone's dates and weights are locked;
 > only its name and forecast date can change here. Anything else needs a change request.

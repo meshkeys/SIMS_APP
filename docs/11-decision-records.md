@@ -1649,6 +1649,9 @@ the board quarterly. Board questions should be tracked to an answer, not lost in
   are a few lines each.
 - No new cross-company access: oversight from the group happens inside the subsidiary,
   through the existing group membership.
-- Open questions are not yet in the Board pack, and an unanswered one does not escalate;
-  both follow (56b2), as does choosing review rhythms and the reporting line in set-up
-  (56e).
+- Slice 56b2 added KPIs and initiative tasks as subjects, and froze open and recently
+  closed questions into each period's snapshot so the quarterly Board pack carries them as
+  *matters arising*, with the pack's usual rule for sensitive initiatives. Freezing them at
+  lock, not reading them live, keeps a pack issued twice the same.
+- An unanswered question does not escalate yet: that waits for the answer time to be set in
+  governance set-up (56e), with the review rhythms and the reporting line.

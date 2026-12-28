@@ -30,7 +30,9 @@ pack needs:
 - every KPI with its target due at the period's end, latest value and trajectory;
 - the decisions still open, the open escalations per ladder level, and the organisation's
   low-value threshold;
-- the year's financial benefits: expected, expected to date, realised, and by quarter.
+- the year's financial benefits: expected, expected to date, realised, and by quarter;
+- the matters arising: board questions and interventions open, answered, or closed during
+  the period (chapter 33.6; empty in snapshots taken before slice 56b2).
 
 The list shows each snapshot's period, its quarter for a quarter's last month ("Q3 2026"),
 when it was locked and its pillars (for a deep dive). Snapshots taken before version 2 are
@@ -44,8 +46,8 @@ choices.
 
 | Template | Default audience | Sections (on by default unless noted) |
 |---|---|---|
-| Monthly management report | EXCO | Executive summary, pillar performance, delivery vs value, delayed & at-risk, decisions, benefits, full register |
-| Quarterly Board pack | Board | Executive summary, pillar performance, delivery vs value, delayed & at-risk, decisions, benefits; register optional |
+| Monthly management report | EXCO | Executive summary, pillar performance, delivery vs value, delayed & at-risk, decisions, benefits, full register; matters arising optional |
+| Quarterly Board pack | Board | Executive summary, pillar performance, delivery vs value, delayed & at-risk, decisions, matters arising (board questions), benefits; register optional |
 | Pillar deep dive | EXCO | Pillar overview and objectives, pillar KPIs, pillar initiatives; decisions optional. Needs a pillar |
 
 Sections always print in the template's order. A section the template does not offer, a
@@ -53,7 +55,7 @@ repeated section, or a deep dive without a pillar of the snapshot is a field err
 
 **Audience rule.** For the **Board**, sensitive initiatives are *summarised at pillar
 level*: they count in every total and pillar row but are never named (delayed & at-risk,
-the matrix, the register, their decisions). The pack reports how many were summarised.
+the matrix, the register, their decisions, their matters arising). The pack reports how many were summarised.
 EXCO sees everything. For the Board the decisions section is titled "Decisions required from
 the Board", with the Board's own decisions first.
 

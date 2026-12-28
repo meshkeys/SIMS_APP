@@ -197,13 +197,15 @@ see it at any time and ask about any part of it, between meetings as well as at 
 for people looking in from a holding company (chapter 12).
 
 Anyone can leave three kinds of note on the **plan** (Plan → Questions), any **pillar or
-objective** (on the strategy map, under its panel) and any **initiative** (its
-**Questions** tab). Projects and meetings are management's own work outside the strategy,
-so they have none:
+objective** (on the strategy map, under its panel), any **KPI** (the speech-bubble
+**Questions** button on its row in the objective's panel), any **initiative** (its
+**Questions** tab) and any **task** (the same button on the task's row, under Milestones &
+tasks). Projects and meetings are management's own work outside the strategy, so they have
+none:
 
 | Kind | Use it to | What happens |
 |---|---|---|
-| **Comment** | Say something that needs no answer | The owner and sponsor are told |
+| **Comment** | Say something that needs no answer | The owner and sponsor are told (for a KPI, its owner and the objective's owner; for a task, whoever holds it and the initiative's owner) |
 | **Question** | Ask something management must answer | The owner and sponsor are told. Someone answers with **Reply**; you press **Close** once you are satisfied |
 | **Intervention** | Flag a concern that needs action (Board and group executives only) | As a question, and the MD/CEO is told too |
 
@@ -221,5 +223,10 @@ closed, ask a new one.
    Notes written by someone looking in from the group say **from the group**.
 
 The Board does not see restricted (sensitive) initiatives, so it does not see questions on
-them either.
+them or their tasks either.
+
+**At the quarter's Board meeting.** When a month or quarter is locked, the questions still
+waiting or answered, and those closed during it, are kept with it. The **Quarterly Board
+pack** then has a **Matters arising** section listing them with their answers, open
+interventions first (chapter 9).
 

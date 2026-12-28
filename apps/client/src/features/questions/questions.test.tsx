@@ -171,4 +171,40 @@ describe('Board questions', () => {
       ]),
     );
   });
+
+  it('opens the questions on a task from its row on the board', async () => {
+    setSession(null);
+    window.history.replaceState(
+      null,
+      '',
+      `/initiatives/${DIG_004_ID}?tab=milestones`,
+    );
+    const { calls } = fakeApi({
+      signedIn: true,
+      routes: {
+        [`GET /api/v1/initiatives/${DIG_004_ID}`]: () => json(200, DIG_004),
+        'GET /api/v1/threads': () =>
+          json(200, {
+            threads: [],
+            can: { comment: true, question: true, intervention: true },
+          }),
+      },
+    });
+    render(<App />);
+    const user = userEvent.setup();
+
+    const tasks = await screen.findByRole('region', { name: 'Tasks' });
+    await user.click(
+      within(tasks).getByRole('button', {
+        name: 'Questions about API integration',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      await within(dialog).findByRole('combobox', { name: 'Kind' }),
+    ).toBeVisible();
+    expect(calls).toContainEqual(
+      expect.stringMatching(/^GET \/api\/v1\/threads\?.*subjectType=TASK/),
+    );
+  });
 });

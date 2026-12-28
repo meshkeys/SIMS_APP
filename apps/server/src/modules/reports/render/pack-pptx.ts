@@ -18,6 +18,7 @@ import {
   pp,
   TRAJECTORY_LABEL,
 } from './formatting.js';
+import { MATTER_KIND, MATTER_STATUS } from './pack-html.js';
 
 const FONT = 'Calibri';
 
@@ -412,6 +413,29 @@ function addSection(pptx: Pptx, section: PackSection, pack: PackContent) {
       else emptyNote(slide, 'No decisions are waiting.');
       return;
     }
+    case 'matters_arising':
+      paged(section.matters, PACK_ROWS_PER_PAGE.matters, (rows, suffix) => {
+        const slide = titled(pptx, section.title + suffix, pack);
+        if (rows.length)
+          addTable(
+            slide,
+            ['Raised', 'About', 'Question', 'Answer'],
+            rows.map((m) => [
+              `${MATTER_KIND[m.kind]} · ${MATTER_STATUS[m.status]}`,
+              m.subject,
+              `${m.question} (${m.askedBy}, ${longDate(`${m.askedOn}T00:00:00Z`)})`,
+              m.answer
+                ? `${m.answer} (${m.answeredBy ?? ''}${m.closedOn ? `; closed ${longDate(`${m.closedOn}T00:00:00Z`)}` : ''})`
+                : 'Not yet answered',
+            ]),
+          );
+        else
+          emptyNote(
+            slide,
+            'No board questions are open, and none were closed this period.',
+          );
+      });
+      return;
     case 'benefits': {
       const slide = titled(pptx, section.title, pack);
       slide.addText(

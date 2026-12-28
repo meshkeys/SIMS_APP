@@ -15,14 +15,23 @@ import type { Role } from './enums.js';
  * What a thread is about: the strategic part only. Projects and meetings,
  * which management runs outside the strategy, have no threads.
  */
-export const QUESTION_SUBJECTS = ['PLAN', 'ELEMENT', 'INITIATIVE'] as const;
+export const QUESTION_SUBJECTS = [
+  'PLAN',
+  'ELEMENT',
+  'KPI',
+  'INITIATIVE',
+  /** A task under one of an initiative's milestones (slice 56b2). */
+  'TASK',
+] as const;
 export const questionSubjectSchema = z.enum(QUESTION_SUBJECTS);
 export type QuestionSubject = z.infer<typeof questionSubjectSchema>;
 
 export const QUESTION_SUBJECT_LABELS: Record<QuestionSubject, string> = {
   PLAN: 'Strategic plan',
   ELEMENT: 'Strategy',
+  KPI: 'KPI',
   INITIATIVE: 'Initiative',
+  TASK: 'Task',
 };
 
 /** A remark, a question that needs an answer, or a call for the MD/CEO's attention. */

@@ -9,6 +9,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
+import { QuestionsButton } from '@/features/questions/threads-panel';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -194,6 +195,11 @@ function TaskRow({
               title={task.title}
               onClick={() => setMoving(true)}
             />
+            <QuestionsButton
+              subjectType="TASK"
+              subjectId={task.id}
+              name={task.title}
+            />
             <Button
               variant="ghost"
               size="icon"
@@ -205,9 +211,16 @@ function TaskRow({
             </Button>
           </span>
         ) : (
-          <Badge tone={STATUS_TONE[task.status]}>
-            {STATUS_WORDS[task.status]}
-          </Badge>
+          <span className="flex shrink-0 items-center gap-1">
+            <Badge tone={STATUS_TONE[task.status]}>
+              {STATUS_WORDS[task.status]}
+            </Badge>
+            <QuestionsButton
+              subjectType="TASK"
+              subjectId={task.id}
+              name={task.title}
+            />
+          </span>
         )}
       </div>
       {error && (

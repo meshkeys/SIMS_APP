@@ -9,8 +9,9 @@ exactly what management approved and never change afterwards.
 1. **Choose a template:**
    - **Monthly management report:** the whole portfolio, the exceptions and the owners'
      comments, for EXCO.
-   - **Quarterly Board pack:** pillar health, delivery against value and the decisions
-     for the Board.
+   - **Quarterly Board pack:** pillar health, delivery against value, the decisions
+     for the Board, and the **matters arising**: the Board's questions and interventions
+     with management's answers.
    - **Pillar deep dive:** one pillar with every objective, KPI and initiative.
 2. **Snapshot & audience:** which locked month or quarter to use, and who it is for.
    For the Board, **restricted** initiatives are summarised at pillar level, so no
@@ -20,6 +21,12 @@ exactly what management approved and never change afterwards.
 
 Write a short **Executive narrative** (the opening comment from the Strategy Office), then
 generate the pack.
+
+> **Matters arising** lists the board questions and interventions that were still waiting
+> or answered when the month or quarter was locked, and those closed during it: who asked,
+> what about, the question and the answer. Open interventions come first. It is ticked in
+> the Quarterly Board pack and can be added to the Monthly management report. Months
+> locked before this was added have none.
 
 ## Issued packs
 

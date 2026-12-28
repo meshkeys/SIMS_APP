@@ -15,6 +15,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { Field, Select, Textarea } from '@/components/ui/form';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { errorMessage } from '@/lib/api/errors';
@@ -52,7 +53,7 @@ function useRefresh() {
 }
 
 /**
- * Board oversight on the plan, one strategy element or one initiative
+ * Board oversight on the plan, a strategy element or an initiative
  * (ADR-070): comments, questions and interventions, newest first, and a box
  * to start one. Nothing here changes the item itself.
  */
@@ -65,9 +66,6 @@ export function ThreadsPanel({
   subjectId: string;
   description?: string;
 }) {
-  const list = useApiQuery('listThreads', {
-    query: { subjectType, subjectId },
-  });
   const titleId = `threads-${subjectId}`;
   return (
     <Card aria-labelledby={titleId}>
@@ -76,40 +74,101 @@ export function ThreadsPanel({
         title="Questions and comments"
         description={description}
       />
-      <CardBody className="flex flex-col gap-5">
-        {list.isPending ? (
-          <>
-            <output className="sr-only">Loading questions…</output>
-            <Skeleton className="h-24" />
-          </>
-        ) : list.isError ? (
-          <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-        ) : (
-          <>
-            <StartThread
-              subjectType={subjectType}
-              subjectId={subjectId}
-              canIntervene={list.data.can.intervention}
-            />
-            {list.data.threads.length === 0 ? (
-              <EmptyState
-                icon={<MessagesSquare />}
-                title="No questions or comments yet"
-                description="Anyone who can see this may ask about it."
-              />
-            ) : (
-              <ol className="flex flex-col gap-4" aria-label="Threads">
-                {list.data.threads.map((thread) => (
-                  <li key={thread.id}>
-                    <Thread thread={thread} />
-                  </li>
-                ))}
-              </ol>
-            )}
-          </>
-        )}
+      <CardBody>
+        <Threads subjectType={subjectType} subjectId={subjectId} />
       </CardBody>
     </Card>
+  );
+}
+
+/**
+ * A "Questions" button for a row (a KPI, a task) that opens its threads in
+ * a dialog (slice 56b2).
+ */
+export function QuestionsButton({
+  subjectType,
+  subjectId,
+  name,
+}: {
+  subjectType: QuestionSubject;
+  subjectId: string;
+  /** What it is about, for the dialog's title and the button's label. */
+  name: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Questions about ${name}`}
+        title="Questions and comments"
+        onClick={() => setOpen(true)}
+      >
+        <MessagesSquare />
+      </Button>
+      {open && (
+        <Dialog
+          open
+          onOpenChange={(next) => !next && setOpen(false)}
+          title={`Questions about ${name}`}
+          description="Comments and questions from the Board and management. They change nothing here; management answers questions and the asker closes them."
+          className="max-w-2xl"
+        >
+          <Threads subjectType={subjectType} subjectId={subjectId} />
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+/** The threads on one subject and a box to start one. */
+function Threads({
+  subjectType,
+  subjectId,
+}: {
+  subjectType: QuestionSubject;
+  subjectId: string;
+}) {
+  const list = useApiQuery('listThreads', {
+    query: { subjectType, subjectId },
+  });
+  if (list.isPending) {
+    return (
+      <>
+        <output className="sr-only">Loading questions…</output>
+        <Skeleton className="h-24" />
+      </>
+    );
+  }
+  if (list.isError) {
+    return (
+      <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+    );
+  }
+  return (
+    <div className="flex flex-col gap-5">
+      <StartThread
+        subjectType={subjectType}
+        subjectId={subjectId}
+        canIntervene={list.data.can.intervention}
+      />
+      {list.data.threads.length === 0 ? (
+        <EmptyState
+          icon={<MessagesSquare />}
+          title="No questions or comments yet"
+          description="Anyone who can see this may ask about it."
+        />
+      ) : (
+        <ol className="flex flex-col gap-4" aria-label="Threads">
+          {list.data.threads.map((thread) => (
+            <li key={thread.id}>
+              <Thread thread={thread} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 

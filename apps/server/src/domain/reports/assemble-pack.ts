@@ -202,6 +202,40 @@ export function assemblePack(
           }));
         return { key, title, pages: 1, decisions };
       }
+      case 'matters_arising': {
+        // Board questions (ADR-070): the Board does not see sensitive work.
+        const order = { OPEN: 0, ANSWERED: 1, CLOSED: 2 } as const;
+        const matters = (data.matters ?? [])
+          .filter(
+            (m) =>
+              !(
+                hideSensitive &&
+                m.initiativeId &&
+                sensitiveIds.has(m.initiativeId)
+              ),
+          )
+          .sort(
+            (a, b) =>
+              Number(b.kind === 'INTERVENTION' && b.status !== 'CLOSED') -
+                Number(a.kind === 'INTERVENTION' && a.status !== 'CLOSED') ||
+              order[a.status] - order[b.status] ||
+              a.askedOn.localeCompare(b.askedOn),
+          )
+          .map(({ initiativeId: _initiative, ...m }) => m);
+        const count = (status: keyof typeof order) =>
+          matters.filter((m) => m.status === status).length;
+        return {
+          key,
+          title,
+          pages: pagesFor(matters.length, PACK_ROWS_PER_PAGE.matters),
+          counts: {
+            open: count('OPEN'),
+            answered: count('ANSWERED'),
+            closed: count('CLOSED'),
+          },
+          matters,
+        };
+      }
       case 'benefits':
         return {
           key,

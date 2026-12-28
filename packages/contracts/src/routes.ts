@@ -1540,7 +1540,7 @@ export const API_ROUTES = {
     path: '/threads',
     tag: TAGS.questions,
     summary:
-      'Comments, questions and interventions on the plan, a strategy element or an initiative',
+      'Comments, questions and interventions on the plan, a strategy element, a KPI, an initiative or a task',
     description:
       'Newest first, with what the caller may start there (ADR-070). `404` when the caller cannot see the subject.',
     access: 'member',

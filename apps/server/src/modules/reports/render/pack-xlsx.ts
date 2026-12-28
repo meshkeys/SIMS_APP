@@ -11,6 +11,7 @@ import {
   longDate,
   TRAJECTORY_LABEL,
 } from './formatting.js';
+import { MATTER_KIND, MATTER_STATUS } from './pack-html.js';
 
 /** Excel fill colours need an alpha byte. */
 const fill = (rgb: string): ExcelJS.Fill => ({
@@ -157,6 +158,42 @@ export async function renderPackXlsx(pack: PackContent): Promise<Buffer> {
             from: ROLE_LABELS[d.requiredFrom],
             initiative: d.initiative ?? 'Portfolio',
             due: d.dueDate ? new Date(`${d.dueDate}T00:00:00Z`) : null,
+          });
+        break;
+      }
+      case 'matters_arising': {
+        const sheet = sheetWith(workbook, 'Matters arising', [
+          { header: 'Kind', key: 'kind', width: 13 },
+          { header: 'Status', key: 'status', width: 22 },
+          { header: 'About', key: 'subject', width: 40 },
+          { header: 'Question', key: 'question', width: 60 },
+          { header: 'Asked by', key: 'askedBy', width: 22 },
+          {
+            header: 'Asked on',
+            key: 'askedOn',
+            width: 13,
+            style: { numFmt: 'dd mmm yyyy' },
+          },
+          { header: 'Answer', key: 'answer', width: 60 },
+          { header: 'Answered by', key: 'answeredBy', width: 22 },
+          {
+            header: 'Closed on',
+            key: 'closedOn',
+            width: 13,
+            style: { numFmt: 'dd mmm yyyy' },
+          },
+        ]);
+        for (const m of section.matters)
+          sheet.addRow({
+            kind: MATTER_KIND[m.kind],
+            status: MATTER_STATUS[m.status],
+            subject: m.subject,
+            question: m.question,
+            askedBy: m.askedBy,
+            askedOn: new Date(`${m.askedOn}T00:00:00Z`),
+            answer: m.answer ?? '',
+            answeredBy: m.answeredBy ?? '',
+            closedOn: m.closedOn ? new Date(`${m.closedOn}T00:00:00Z`) : null,
           });
         break;
       }

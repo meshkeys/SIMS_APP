@@ -2,6 +2,21 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-28 — Board oversight on KPIs and tasks, matters arising (slice 56b2)
+
+- **KPIs and tasks.** A Questions button on every KPI row on the strategy map, and on every
+  task on an initiative's Milestones tab, opens its questions and comments. The KPI's owner
+  and the objective's owner, or whoever holds the task and the initiative's owner, are
+  alerted.
+- **Matters arising in the Board pack.** Locking a period now freezes the board questions
+  and interventions still open or answered, and those closed during the period. The
+  quarterly Board pack has a new section, on by default, listing them with their answers,
+  open interventions first; the monthly management report offers it too. Sensitive
+  initiatives stay out of the Board's copy. PDF, PowerPoint and Excel all carry it.
+- **Plan page.** The description now says the pillars are set by the Strategy Office and
+  shape the strategy map everyone works to.
+- **User Guide:** asking about a KPI or a task, and matters arising in the Board pack.
+
 ## 2026-12-28 — Board oversight (slice 56b)
 
 Management alone sets and changes each company's strategy and work; boards oversee it

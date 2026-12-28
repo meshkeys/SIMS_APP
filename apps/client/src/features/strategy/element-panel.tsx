@@ -14,7 +14,10 @@ import { Card, CardBody } from '@/components/ui/card';
 import { Meter } from '@/components/ui/meter';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { STATUS_LABELS } from '@/features/initiative/labels';
-import { ThreadsPanel } from '@/features/questions/threads-panel';
+import {
+  QuestionsButton,
+  ThreadsPanel,
+} from '@/features/questions/threads-panel';
 import { useApiQuery } from '@/lib/api/query';
 import { formatKpiValue, formatPercent, plural } from '@/lib/format';
 import {
@@ -419,6 +422,9 @@ function KpiTable({ kpis }: { kpis: KpiSummary[] }) {
             <th scope="col" className="px-3 py-2 font-medium">
               To target
             </th>
+            <th scope="col" className="w-10 px-1 py-2">
+              <span className="sr-only">Questions</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -462,6 +468,13 @@ function KpiTable({ kpis }: { kpis: KpiSummary[] }) {
                       {formatPercent(kpi.progressToTarget)}
                     </span>
                   </div>
+                </td>
+                <td className="px-1 py-1.5">
+                  <QuestionsButton
+                    subjectType="KPI"
+                    subjectId={kpi.id}
+                    name={kpi.name}
+                  />
                 </td>
               </tr>
             );

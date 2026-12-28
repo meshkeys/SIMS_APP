@@ -12,6 +12,7 @@ export const REPORT_SECTIONS = {
   delivery_vs_value: 'Delivery vs value matrix',
   exceptions: 'Delayed & at-risk initiatives',
   decisions: 'Decisions required',
+  matters_arising: 'Matters arising: board questions',
   benefits: 'Benefits realisation',
   register: 'Full initiative register (appendix)',
   pillar_overview: 'Pillar overview and objectives',
@@ -64,6 +65,7 @@ export const REPORT_TEMPLATES: Record<
       { key: 'delivery_vs_value', checked: true },
       { key: 'exceptions', checked: true },
       { key: 'decisions', checked: true },
+      { key: 'matters_arising', checked: false },
       { key: 'benefits', checked: true },
       { key: 'register', checked: true },
     ],
@@ -79,6 +81,7 @@ export const REPORT_TEMPLATES: Record<
       { key: 'delivery_vs_value', checked: true },
       { key: 'exceptions', checked: true },
       { key: 'decisions', checked: true },
+      { key: 'matters_arising', checked: true },
       { key: 'benefits', checked: true },
       { key: 'register', checked: false },
     ],
@@ -106,6 +109,7 @@ export const PACK_ROWS_PER_PAGE = {
   register: 20,
   kpis: 12,
   initiatives: 12,
+  matters: 6,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -226,6 +230,20 @@ const decisionRow = z.object({
   dueDate: isoDate.nullable(),
 });
 
+/** A board question or intervention as a pack shows it (slice 56b2). */
+const matterRow = z.object({
+  kind: z.enum(['QUESTION', 'INTERVENTION']),
+  status: z.enum(['OPEN', 'ANSWERED', 'CLOSED']),
+  subject: z.string(),
+  askedBy: z.string(),
+  askedOn: isoDate,
+  question: z.string(),
+  answer: z.string().nullable(),
+  answeredBy: z.string().nullable(),
+  closedOn: isoDate.nullable(),
+});
+export type PackMatterRow = z.infer<typeof matterRow>;
+
 const kpiRow = z.object({
   code: z.string(),
   name: z.string(),
@@ -288,6 +306,19 @@ export const packSectionSchema = z.discriminatedUnion('key', [
     title: z.string(),
     pages: z.int().min(1),
     decisions: z.array(decisionRow),
+  }),
+  z.object({
+    key: z.literal('matters_arising'),
+    title: z.string(),
+    pages: z.int().min(1),
+    /** How many are still waiting, answered but not closed, and closed this period. */
+    counts: z.object({
+      open: z.int().min(0),
+      answered: z.int().min(0),
+      closed: z.int().min(0),
+    }),
+    /** Interventions first, then open, answered and closed, oldest first. */
+    matters: z.array(matterRow),
   }),
   z.object({
     key: z.literal('benefits'),

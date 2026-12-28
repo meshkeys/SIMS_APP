@@ -200,6 +200,33 @@ function sectionPages(section: PackSection, currency: string): PreviewPage[] {
           ),
         },
       ];
+    case 'matters_arising':
+      return paged(
+        title,
+        section.matters,
+        PACK_ROWS_PER_PAGE.matters,
+        (rows) =>
+          rows.length ? (
+            <>
+              <p className="mb-1 text-[0.6rem] text-ink-muted">
+                {section.counts.open} waiting · {section.counts.answered}{' '}
+                answered · {section.counts.closed} closed this period
+              </p>
+              <MiniTable
+                headings={['Raised', 'About', 'Question']}
+                rows={rows.map((m) => [
+                  m.kind === 'INTERVENTION' ? 'Intervention' : 'Question',
+                  m.subject,
+                  m.answer ? `${m.question} · Answered` : m.question,
+                ])}
+              />
+            </>
+          ) : (
+            <p>
+              No board questions are open, and none were closed this period.
+            </p>
+          ),
+      );
     case 'benefits': {
       const max = Math.max(
         1,
