@@ -1995,3 +1995,32 @@ found late.
 - Render still deploys `main` whether or not CI passed. Turning on Render's "wait for CI"
   or a protected `main` branch (pull requests only) is a separate choice for the owner.
 - A schema change must be complete: migration, `schema.prisma` and contract enums together.
+
+## ADR-081 — Browser tests with Playwright
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** The web app's tests (Vitest and Testing Library) render screens against a
+mocked API, and the server's end-to-end suite calls the API without a browser. Nothing
+checked that the built web app, the built API and the database work together as people
+use them: signing in, the refresh cookie, routing, what each role sees.
+
+**Decision.**
+
+- **Playwright** at the repository root (`playwright.config.ts`, `e2e/`), run with
+  `npm run test:browser` locally and in CI after the end-to-end suite.
+- It tests the **built** app: the API from `apps/server/dist` on port 3200 and the web app
+  served by `vite preview` on 4200, the ports never shared with dev servers or the User
+  Guide's test copy (3100 and 4174).
+- Before the API starts, `e2e/prepare-db.mjs` migrates `sims_test` and loads the demo
+  organisation; it refuses any database not named `…_test`.
+- The installed **Chrome** runs the tests (`channel: "chrome"`), so no browser is
+  downloaded; GitHub's runners already have Chrome.
+- A test sets up its data through the API and does only the part under test on the page.
+  Tests run one at a time, since they share the demo organisation.
+
+**Consequences.**
+
+- Browser tests cover whole journeys, not every screen; screen detail stays in the web
+  app's own tests. New journeys are added as features change.
+- They share `sims_test` with the server's end-to-end suite: the two never run together.

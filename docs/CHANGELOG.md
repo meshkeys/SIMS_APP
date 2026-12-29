@@ -2,6 +2,26 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-29 — Security updates to dependencies
+
+- `npm audit fix` (no major versions): Express 5.3 with body-parser 2.4 (a compressed
+  request body could tie up the API), multer 2.5 (uploads), Nest's Express platform 12.8,
+  nodemailer, ws, Vite 8.4 and developer tools. Advisories down from 19 to 6.
+- The 6 left wait for a planned change (chapter 8.8): exceljs's `unzipper`, and
+  Prisma's own tooling, which only Prisma 8 updates.
+- Web app tests wait up to 10 seconds for a screen (was 5), so a full parallel run on a
+  busy machine no longer fails.
+
+## 2026-12-29 — Browser tests (slice 58)
+
+- **Playwright** (ADR-081, chapter 8.6). `npm run test:browser` builds everything and
+  drives the web app in Chrome against the test database loaded with the demo: a wrong
+  password is refused, signing in survives a reload, signing out ends the session, a
+  page asked for opens after signing in; the Strategy Office has Administration and the
+  Board does not; a project's approver approves a resource request on the page.
+- Runs on ports 3200 and 4200, in the installed Chrome (nothing downloaded), and in CI
+  after the end-to-end suite; a failure keeps the report and traces.
+
 ## 2026-12-29 — Continuous integration (slice 57)
 
 - **CI on GitHub Actions** (ADR-080, chapter 8.10). Every push to `main` and every pull

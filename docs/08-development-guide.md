@@ -35,6 +35,7 @@ Postgres is published on **5433** so it never collides with a locally installed 
 | `npm run db:generate` | Regenerate the Prisma client and the contract enums |
 | `npm test -w @sims/server` | Unit tests |
 | `npm run test:e2e -w @sims/server` | End-to-end tests against `sims_test` |
+| `npm run test:browser` | Build everything, then the browser tests in Chrome on ports 3200 and 4200, against `sims_test` loaded with the demo (8.6) |
 | `npm run lint` / `npm run build` | All workspaces |
 | `npm run docs:build` | Build this documentation as PDF and HTML |
 | `npm run guide:build` | Build the User Guide for staff as PDF and HTML (see `docs/user-guide/README.md`) |
@@ -132,11 +133,31 @@ port 3100. Use this for browser checks while your own dev servers are running.
 |---|---|---|
 | Unit | `src/**/*.spec.ts` | Pure rules (rulesets, tokens, guards, validation) — fast, no database |
 | End-to-end | `test/**/*.e2e-spec.ts` | The real app (same `configureApp` as production) against a migrated test database, as the real app role |
+| Browser | `e2e/*.spec.ts` (repo root) | The built web app and API driven in Chrome by Playwright: signing in and out, what each role sees, whole journeys across people |
 
 Notable suites: tenant isolation (RLS, composite keys, append-only audit, catalog guards);
 authentication flows; invitations (a fake mailer captures the emailed link); real SMTP
 delivery through Mailpit (skipped if Mailpit is not running); demo seed integrity (pins
 every number shown in the wireframes).
+
+### Browser tests (slice 58)
+
+`npm run test:browser` builds everything, then Playwright (`playwright.config.ts`, ADR-081):
+
+1. migrates `sims_test` and loads the demo organisation (`e2e/prepare-db.mjs`, which
+   refuses any database whose name does not end in `_test`);
+2. starts the built API on port **3200** and the built web app on **4200**, never your
+   own dev servers on 3000 and 5173 (it stops if either port is taken);
+3. runs `e2e/*.spec.ts` one at a time in the installed **Chrome** (`channel: "chrome"`:
+   nothing is downloaded), then stops both servers.
+
+The tests sign in through the page as demo people (`e2e/helpers.ts`) and set up what they
+need through the API, then do the part under test in the browser. A failed test keeps a
+trace and a screenshot in `test-results/`; open a trace with `npx playwright show-trace`.
+Run one file with `npx playwright test e2e/sign-in.spec.ts` once built.
+
+The browser tests and the server's end-to-end suite share `sims_test`: run them one after
+the other, never together.
 
 ## 8.7 How-to
 
@@ -166,8 +187,15 @@ no drift with `prisma migrate diff`.
 **Dependency overrides.** The root `package.json` has an `overrides` entry giving `exceljs`
 a patched `uuid` (exceljs 4.4 pins an old version with a security advisory; the
 "`npm audit fix --force`" suggestion would *downgrade* exceljs to 2019). Remove the override
-once exceljs ships a release with a current `uuid`. `npm audit` should report 0
-vulnerabilities.
+once exceljs ships a release with a current `uuid`.
+
+**Security advisories.** Run `npm audit fix` (never `--force`, which downgrades exceljs and
+jumps Prisma a major version), then every test suite. Six advisories are known and left
+for now: exceljs's `unzipper` (its fix would downgrade exceljs; exceljs unzips uploads in
+memory, so the file-writing issue is unlikely to apply, but pin a patched `unzipper` with
+an override when one fits) and Prisma's own tooling (`effect`, `mysql2`, `@prisma/config`),
+which Prisma 8 updates. `mysql2` is never used: SIMS runs on Postgres. Anything else
+`npm audit` reports is new and should be fixed.
 
 ## 8.9 Git workflow
 
@@ -183,8 +211,8 @@ branch cancels the run still going. CI deploys nothing: Render deploys `main` on
 
 | Job | Runs |
 |---|---|
-| Lint, typecheck, unit tests, build | `npm ci`; the contract enums still match the Prisma schema (`sync-contract-enums.mjs`, then no change); `npm run lint`; the server typecheck with its tests; server unit tests; web app tests; `npm run build` (which typechecks the web app) |
-| End-to-end tests | Postgres 16 and Mailpit as services; `docker/postgres/init/01-roles-and-databases.sh` creates the app role and the test database as docker-compose does; `npm run test:e2e`; then `prisma migrate diff` checks the migrated database matches `schema.prisma` (no drift) |
+| Lint, typecheck, unit tests, build | `npm ci`; the contract enums still match the Prisma schema (`sync-contract-enums.mjs`, then no change); `npm run lint`; the server typecheck with its tests; the browser tests' typecheck (`e2e/tsconfig.json`); server unit tests; web app tests; `npm run build` (which typechecks the web app) |
+| End-to-end and browser tests | Postgres 16 and Mailpit as services; `docker/postgres/init/01-roles-and-databases.sh` creates the app role and the test database as docker-compose does; `npm run test:e2e`; then `prisma migrate diff` checks the migrated database matches `schema.prisma` (no drift); then `npm run test:browser`. On a failure the browser test report is kept as the **browser-test-report** artifact |
 | Documentation and User Guide | `npm run docs:build` and `npm run guide:build`, PDFs included; the built files are kept for 14 days as the run's **documentation** artifact |
 
 - Settings in the workflow are **CI-only placeholders** (a throwaway database, a JWT key
@@ -192,7 +220,7 @@ branch cancels the run still going. CI deploys nothing: Render deploys `main` on
 - Chrome on the runner prints PDF packs and the documentation. Ubuntu 24.04 stops Chrome's
   sandbox from starting, so the jobs that need it relax that setting first.
 - To check locally what CI checks: `npm run lint`, `npx tsc --noEmit -p
-  apps/server/tsconfig.json`, `npm test`, `npm run test:e2e -w @sims/server`, `npm run build`
+  apps/server/tsconfig.json`, `npm test`, `npm run test:e2e -w @sims/server`, `npm run test:browser` (which builds)
   and, against the migrated test database, `npx prisma migrate diff --from-config-datasource
   --to-schema prisma/schema.prisma --exit-code` (from `apps/server`, with
   `DATABASE_ADMIN_URL` set to the test database).

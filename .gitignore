@@ -7,6 +7,9 @@ build/
 dist-ssr/
 *.tsbuildinfo
 coverage/
+# Browser test output (npm run test:browser)
+playwright-report/
+test-results/
 
 # Generated Prisma client
 apps/server/src/generated/

@@ -114,6 +114,7 @@ with its tests and documentation.
 | 51i | Decision rights for project resource requests: each project names an approver, picked by department, who decides requests within the rules' limit; the MD/CEO decides above it, and nobody decides their own | Done |
 | 11 | Scheduled jobs and reminder emails | Done |
 | 57 | Continuous integration: lint, typecheck, unit, web app and end-to-end tests, schema drift, build and documentation on every push and pull request (GitHub Actions) | Done |
+| 58 | Browser tests: Playwright drives the built web app in Chrome (signing in and out, what each role sees, a resource request approved by the project's approver), locally and in CI | Done |
 
 ## 10.3 Known follow-ups
 
@@ -134,7 +135,12 @@ with its tests and documentation.
   email verification and changing a password while signed in (slice 50a) are done.
 - Production object storage provider and bucket (any S3-compatible service; chapter 21.5).
 - Web app: the shared vendor bundle is 189 kB gzipped; screens already load on demand.
-- Web app: browser end-to-end tests (Playwright) once the first screens are in.
+- More browser tests as screens change: a monthly update from draft to approval, building a Board pack.
 - Prisma's query engine runs some relation loads concurrently inside its own per-query
-  transaction, which `pg` reports as deprecated (removed in pg 9). Our code no longer does
-  this; recheck on the next Prisma upgrade before moving to pg 9.
+  transaction, which `pg` reports as deprecated (removed in pg 9). Confirmed in
+  `@prisma/adapter-pg` 7.10.1 (it shows when seeding and starting the API); none of our
+  code does it. Recheck on the next Prisma upgrade, and stay on pg 8 until it is gone.
+- Dependencies: pin a patched `unzipper` for exceljs with an override; upgrade to Prisma 8
+  (clears the last advisories, chapter 8.8); turn on Dependabot (ignoring pg 9 for now)
+  and fail CI on high or critical advisories in production dependencies
+  (`npm audit --omit=dev --audit-level=high`).

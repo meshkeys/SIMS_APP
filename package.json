@@ -24,6 +24,7 @@
     "mail:test": "npm run mail:test -w @sims/server --",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:browser": "npm run build && playwright test",
     "build": "npm run build -w @sims/contracts && npm run build -w @sims/server && npm run build -w @sims/client",
     "docs:build": "node scripts/build-docs.mjs",
     "guide:build": "node scripts/build-user-guide.mjs",
@@ -39,6 +40,7 @@
     "prisma@7.10.1": true
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "marked": "^18.1.1"
   },
   "overrides": {

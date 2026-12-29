@@ -6,8 +6,9 @@ import { z } from 'zod';
 z.config({ customError: friendlyErrors });
 
 // Screens load on demand; under a full parallel run the first render of a
-// screen can take over a second, so allow findBy* queries up to 5 seconds.
-configure({ asyncUtilTimeout: 5000 });
+// screen can take several seconds on a busy machine, so allow findBy*
+// queries up to 10 seconds, inside each test's 15 (vite.config.ts).
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();

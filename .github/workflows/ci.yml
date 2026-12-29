@@ -47,6 +47,8 @@ jobs:
       - run: npm run lint
       - name: Typecheck the server, tests included
         run: npx tsc --noEmit -p apps/server/tsconfig.json
+      - name: Typecheck the browser tests
+        run: npx tsc -p e2e/tsconfig.json
       - name: Server unit tests
         run: npm run test -w @sims/server
       - name: Web app tests
@@ -55,9 +57,9 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: End-to-end tests
+    name: End-to-end and browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:16
@@ -101,6 +103,18 @@ jobs:
         env:
           DATABASE_ADMIN_URL: ${{ env.TEST_DATABASE_ADMIN_URL }}
         run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      # Builds everything, then drives the web app in Chrome (e2e/, chapter 8.6).
+      - name: Browser tests
+        run: npm run test:browser
+      - name: Keep the browser test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
 
   docs:
     name: Documentation and User Guide
