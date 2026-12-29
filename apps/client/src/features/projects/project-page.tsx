@@ -33,6 +33,7 @@ import { formatDate, formatPercent } from '@/lib/format';
 import { holderLabel, holderName, PROJECT_STATUS, TASK_STATUS } from './labels';
 import { ProjectMeetingsSection } from '../meetings/meetings';
 import { ProjectBudgetSection } from './project-budget';
+import { ApproverPicker } from './approver-picker';
 
 /** Keeps the page and the list in step after a change. */
 function useApplyProject(id: string) {
@@ -134,9 +135,13 @@ function Project({ project }: { project: ProjectDetail }) {
             )}
           </div>
         </div>
-        <dl className="mt-6 grid gap-4 border-t border-white/10 pt-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="mt-6 grid gap-4 border-t border-white/10 pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <Fact label="Owner" value={owner ?? 'Not given yet'} />
           <Fact label="Sponsor" value={project.sponsor?.name ?? 'None'} />
+          <Fact
+            label="Approver"
+            value={project.approver?.name ?? 'MD/CEO (none named)'}
+          />
           <Fact
             label="Created by"
             value={project.createdBy?.name ?? 'Not recorded'}
@@ -820,6 +825,9 @@ function EditProjectDialog({
   const [sponsor, setSponsor] = useState<string | null>(
     project.sponsor?.membershipId ?? null,
   );
+  const [approver, setApprover] = useState<string | null>(
+    project.approver?.membershipId ?? null,
+  );
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -837,6 +845,7 @@ function EditProjectDialog({
               ownerId: person.memberId,
               ownerInvitationId: person.invitationId,
               sponsorId: sponsor,
+              approverId: approver,
             }
           : {}),
       },
@@ -940,6 +949,11 @@ function EditProjectDialog({
               value={sponsor}
               onChange={setSponsor}
               initialPerson={project.sponsor}
+            />
+            <ApproverPicker
+              value={approver}
+              onChange={setApprover}
+              initialPerson={project.approver}
             />
           </>
         )}

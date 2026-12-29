@@ -11,7 +11,8 @@ exactly what management approved and never change afterwards.
      comments, for EXCO.
    - **Quarterly Board pack:** pillar health, delivery against value, the decisions
      for the Board, and the **matters arising**: the Board's questions and interventions
-     with management's answers. In a holding company, also the **group of companies**.
+     with management's answers, and the **quarterly review decisions**. In a holding
+     company, also the **group of companies**.
    - **Pillar deep dive:** one pillar with every objective, KPI and initiative.
 2. **Snapshot & audience:** which locked month or quarter to use, and who it is for.
    For the Board, **restricted** initiatives are summarised at pillar level, so no
@@ -27,6 +28,12 @@ generate the pack.
 > what about, the question and the answer. Open interventions come first. It is ticked in
 > the Quarterly Board pack and can be added to the Monthly management report. Months
 > locked before this was added have none.
+
+> **Quarterly review decisions** shows each quarterly review closed in the quarter (chapter
+> 3): how many initiatives continue, speed up, pause or stop, the review's summary, and
+> every decision that changed something, with the priority before and after and the
+> reason. For the Board, decisions on restricted initiatives are counted but not named. It
+> is ticked in the Quarterly Board pack and can be added to the Monthly management report.
 
 ## Group of companies in the Board pack {#group-board-pack}
 

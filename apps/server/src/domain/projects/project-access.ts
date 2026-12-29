@@ -20,6 +20,8 @@ export interface ProjectFacts {
   createdById: string;
   ownerId: string | null;
   sponsorId: string | null;
+  /** Approves its budget and resources (ADR-079); optional for older callers. */
+  approverId?: string | null;
   /** Workstream leads. */
   leadIds: readonly string[];
   /** People with a task in the project. */
@@ -41,6 +43,7 @@ export function canSeeProject(
   return (
     project.ownerId === me ||
     project.sponsorId === me ||
+    project.approverId === me ||
     project.createdById === me ||
     project.leadIds.includes(me) ||
     project.assigneeIds.includes(me)

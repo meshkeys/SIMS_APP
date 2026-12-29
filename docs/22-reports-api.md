@@ -36,6 +36,12 @@ pack needs:
 - the matters arising: board questions and interventions open, answered, or closed during
   the board period (the quarter by default; chapters 7.8 and 33.6; empty in snapshots taken
   before slice 56b2);
+- the **quarterly reviews** closed since the previous board period was locked, up to this
+  lock (slice 51h, ADR-078): each review's title, closing date, who closed it and its
+  summary, how many initiatives got each decision, and every decision but a plain continue
+  at the same priority (initiative, decision, priority before and after, reason, and
+  whether the initiative is sensitive). A review closed just after a quarter ends goes in
+  that quarter's pack, and in no other. Missing in snapshots taken before slice 51h;
 - in a holding company, the **group** (slice 56d2, ADR-077): for each subsidiary, what its
   own latest locked cycle reported when this one locked — the cycle and its lock time, the
   initiative totals by health, average verified and planned progress of its active
@@ -57,8 +63,8 @@ choices.
 
 | Template | Default audience | Sections (on by default unless noted) |
 |---|---|---|
-| Monthly management report | EXCO | Executive summary, pillar performance, delivery vs value, delayed & at-risk, decisions, benefits, full register; group of companies and matters arising optional |
-| Quarterly Board pack | Board | Executive summary, pillar performance, group of companies, delivery vs value, delayed & at-risk, decisions, matters arising (board questions), benefits; register optional |
+| Monthly management report | EXCO | Executive summary, pillar performance, delivery vs value, delayed & at-risk, decisions, benefits, full register; group of companies, quarterly review decisions and matters arising optional |
+| Quarterly Board pack | Board | Executive summary, pillar performance, group of companies, delivery vs value, delayed & at-risk, decisions, quarterly review decisions, matters arising (board questions), benefits; register optional |
 | Pillar deep dive | EXCO | Pillar overview and objectives, pillar KPIs, pillar initiatives; decisions optional. Needs a pillar |
 
 Sections always print in the template's order. A section the template does not offer, a
@@ -69,6 +75,13 @@ level*: they count in every total and pillar row but are never named (delayed & 
 the matrix, the register, their decisions, their matters arising). The pack reports how many were summarised.
 EXCO sees everything. For the Board the decisions section is titled "Decisions required from
 the Board", with the Board's own decisions first.
+
+**Quarterly review decisions** (slice 51h) opens with each review closed in the board
+period: when and by whom, how many initiatives continue, speed up, pause or stop, and its
+summary. Then every decision that changed something: the initiative, the decision, the
+priority before and after, and the reason. For the Board, decisions on sensitive
+initiatives stay in the counts but are not named, and the page says how many. With no
+review closed it says so.
 
 **Group of companies** (slice 56d2) is offered only from a snapshot with `group`. It lists
 the holding company (this snapshot's own figures) and then each subsidiary: the cycle its
@@ -85,7 +98,7 @@ organisation, the sections with their data, and the page count. The board pack b
 this, and the renderers (slice 12c) print exactly the same content, so a preview never
 differs from the file. Each section is one page, except lists: delayed & at-risk (8 rows a
 page), the register (20), pillar KPIs and pillar initiatives (12 each), matters arising
-(6), and group of companies (10 companies a page, then the group objectives, 12 a page). A cover page is added.
+(6), quarterly review decisions (10), and group of companies (10 companies a page, then the group objectives, 12 a page). A cover page is added.
 
 Default titles: "Q3 2026 Board pack" (or the month when it is not a quarter end),
 "September 2026 management report", "Operations deep dive, September 2026".

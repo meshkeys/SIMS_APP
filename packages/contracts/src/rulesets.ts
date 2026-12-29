@@ -332,6 +332,44 @@ export const DEFAULT_DECISION_RIGHTS: DecisionRights = {
 };
 
 // ---------------------------------------------------------------------------
+// Project decision rights — who approves a project's budget and resource
+// requests (slice 51i, ADR-079): the approver chosen for the project, a
+// manager below the MD/CEO picked by department, then the MD/CEO.
+// ---------------------------------------------------------------------------
+
+/** Who approves, lowest first. */
+export const PROJECT_DECISION_LEVELS = ['APPROVER', 'CEO'] as const;
+export type ProjectDecisionLevel = (typeof PROJECT_DECISION_LEVELS)[number];
+export const PROJECT_DECISION_LEVEL_LABELS: Record<
+  ProjectDecisionLevel,
+  string
+> = {
+  APPROVER: 'Project approver',
+  CEO: 'MD/CEO',
+};
+
+const projectRightsSchema = z.object({
+  /**
+   * The project's approver decides a request costing up to this % of the
+   * project's budget (null: no share limit)…
+   */
+  approverMaxPct: z.number().min(0).max(1000).nullable(),
+  /** …and up to this amount (null: no amount limit). Above goes to the MD/CEO. */
+  approverMaxAmount: amount,
+});
+export type ProjectRights = z.infer<typeof projectRightsSchema>;
+
+/**
+ * The default: the project's approver decides requests up to a tenth of the
+ * project's budget, the MD/CEO anything larger. No amount limit, since what
+ * is "large" depends on the organisation's size and currency.
+ */
+export const DEFAULT_PROJECT_RIGHTS: ProjectRights = {
+  approverMaxPct: 10,
+  approverMaxAmount: null,
+};
+
+// ---------------------------------------------------------------------------
 // Board oversight — how the Board reviews and how fast management answers it
 // (slice 56e, ADR-071)
 // ---------------------------------------------------------------------------
@@ -430,6 +468,8 @@ export const rulesetConfigSchema = z.object({
   oversight: oversightSchema.default(DEFAULT_OVERSIGHT),
   /** Added in slice 56e2: stored rulesets without it get the defaults. */
   reviewLine: reviewLineSchema.default(DEFAULT_REVIEW_LINE),
+  /** Added in slice 51i: stored rulesets without it get the defaults. */
+  projectRights: projectRightsSchema.default(DEFAULT_PROJECT_RIGHTS),
 });
 
 export type RulesetConfig = z.infer<typeof rulesetConfigSchema>;
@@ -509,4 +549,5 @@ export const DEFAULT_RULESET_CONFIG: RulesetConfig = {
   decisionRights: DEFAULT_DECISION_RIGHTS,
   oversight: DEFAULT_OVERSIGHT,
   reviewLine: DEFAULT_REVIEW_LINE,
+  projectRights: DEFAULT_PROJECT_RIGHTS,
 };

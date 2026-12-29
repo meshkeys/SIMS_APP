@@ -1902,3 +1902,68 @@ built only from a locked snapshot, so they always match what management approved
   gives the freshest pack.
 - Snapshots taken before slice 56d2 have no group, so their packs do not offer the section.
 - On managed databases the owner needs a read policy on `ReportSnapshot` (`owner_lookup`).
+
+## ADR-078 — Quarterly review decisions in the Board pack
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** The quarterly review (ADR-061) is where management realigns the portfolio:
+continue, speed up, pause or stop. The Board oversees the strategy (ADR-070) and should
+see those decisions in its quarterly pack, which is built only from a locked snapshot.
+
+**Decision.**
+
+- Locking a month or quarter freezes, in its snapshot, the reviews **closed after the
+  previous board period was locked** (its last locked month before the board period began;
+  the board period's first day when there is none) and up to this lock. A review closed
+  just after the quarter ends, before the quarter is locked, goes in that quarter's pack;
+  none appears in two packs.
+- Each review keeps its counts by decision and summary, and only the decisions that
+  changed something: a plain continue at the same priority is counted, not listed.
+- A new pack section, **Quarterly review decisions**, on by default in the Quarterly Board
+  pack and optional in the Monthly management report. For the Board, decisions on
+  sensitive initiatives stay in the counts but are not named, and the page says how many.
+
+**Consequences.**
+
+- The Strategy Office closes the review before locking the quarter's last month.
+- Snapshots taken before slice 51h hold no reviews: their packs say none was closed.
+- No new tables: the decisions already keep what they were at closing (chapter 30.4).
+
+## ADR-079 — Project approvers decide resource requests
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** Until now the Strategy Office approved every project resource request
+(ADR-048). The Strategy Office coordinates and checks; it does not hold a budget, and a
+request for a laptop should not need the same approver as one for a new branch. Change
+requests on initiatives already go up a ladder by size (ADR-063).
+
+**Decision.**
+
+- Each project may name an **approver**: a manager below the MD/CEO, picked by department
+  (for example the ED, Finance). Only the Strategy Office names or changes them, when
+  creating the project or in its settings. The approver sees the project.
+- New rules section `projectRights`, changed and approved like any rule: the approver
+  decides a request costing up to `approverMaxPct` of the project's budget **and** up to
+  `approverMaxAmount`; anything above goes to the **MD/CEO**. An empty limit means none.
+  The default is 10% of the budget and no amount limit. A request with no cost stays with
+  the approver; on a project with no budget yet only an amount limit can keep it there.
+- **Nobody decides their own request.** If the approver asked, or the project has none, or
+  they have left, the MD/CEO decides. If an MD/CEO asked and there is no other MD/CEO, the
+  approver decides, or else the Strategy Office.
+- Each request records **who decides it and why** (`deciderLevel`, `deciderId`,
+  `deciderReason`), worked out when it is sent. It is worked out again, and the new decider
+  alerted, when its cost, the project's budget or the approver changes, or the approver
+  leaves.
+- Whoever it goes to is alerted (new alert subject `PROJECT_RESOURCE`); whoever asked and
+  the project's owner are alerted of the decision.
+
+**Consequences.**
+
+- The Strategy Office still sees every request and decision but no longer decides them,
+  except requests sent before this slice, which stay with it.
+- `POST /project-resources/{id}/decision` is no longer limited by role: the service checks
+  the decider (`403` naming who decides).
+- Budget lines are still kept by the owner and the Strategy Office; only the spending
+  requests against them go up the ladder.

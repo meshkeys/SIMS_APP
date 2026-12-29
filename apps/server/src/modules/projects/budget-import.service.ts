@@ -31,6 +31,7 @@ import { toDate } from '../delivery/write-access.js';
 import type { IncomingFile } from '../documents/documents.service.js';
 import { cellValue } from '../strategy/plan-import-workbook.js';
 import { loadBudgetProject } from './project-budget.service.js';
+import { alertDeciders, routeResourceRequest } from './resource-routing.js';
 
 const SHEET = 'Budget and resources';
 const WIDTHS = [18, 26, 34, 16, 10, 22, 18, 16, 24, 44];
@@ -188,10 +189,23 @@ export class BudgetImportService {
             },
           });
         }
+        // Each request goes to whoever decides it at the new budget (ADR-079).
+        const budget =
+          project.budgetLines.reduce(
+            (sum, l) => sum + toNumber(l.budgeted),
+            0,
+          ) + operations.lines.reduce((sum, l) => sum + l.budgeted, 0);
         for (const r of operations.resources) {
+          const id = uuidv7();
+          const route = await routeResourceRequest(tx, {
+            approverId: project.approverId,
+            requestedById: caller.membershipId,
+            cost: r.estimatedCost,
+            budget,
+          });
           await tx.projectResource.create({
             data: {
-              id: uuidv7(),
+              id,
               organisationId,
               projectId,
               name: r.name,
@@ -207,8 +221,16 @@ export class BudgetImportService {
                   : newIds.get(r.budgetLine.newKey)!
                 : null,
               requestedById: caller.membershipId,
+              ...route,
             },
           });
+          await alertDeciders(
+            tx,
+            id,
+            route,
+            'asked for it',
+            caller.membershipId,
+          );
         }
         const counts = {
           lines: operations.lines.length,

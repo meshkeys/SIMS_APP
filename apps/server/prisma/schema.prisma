@@ -592,6 +592,8 @@ model Membership {
   realignmentDecisions    RealignmentDecision[]   @relation("RealignmentDecidedBy")
   ownedProjects           Project[]               @relation("ProjectOwner")
   sponsoredProjects       Project[]               @relation("ProjectSponsor")
+  approvedProjects        Project[]               @relation("ProjectApprover")
+  resourcesToDecide       ProjectResource[]       @relation("ResourceRoutedTo")
   ledWorkstreams          ProjectWorkstream[]     @relation("WorkstreamLead")
   projectTasks            ProjectTask[]           @relation("ProjectTaskAssignee")
   requestedResources      ProjectResource[]       @relation("ResourceRequester")
@@ -1913,6 +1915,8 @@ model Project {
   /// Given to someone invited who has not joined yet (never with ownerId).
   ownerInvitationId String?       @db.Uuid
   sponsorId         String?       @db.Uuid
+  /// Approves its budget and resource requests up to the rules' limit (slice 51i).
+  approverId        String?       @db.Uuid
   startDate         DateTime?     @db.Date
   endDate           DateTime?     @db.Date
   status            ProjectStatus @default(PLANNING)
@@ -1924,6 +1928,7 @@ model Project {
   owner           Membership?         @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   ownerInvitation Invitation?         @relation("ProjectOwnerInvitee", fields: [ownerInvitationId], references: [id], onDelete: SetNull)
   sponsor         Membership?         @relation("ProjectSponsor", fields: [sponsorId], references: [id], onDelete: SetNull)
+  approver        Membership?         @relation("ProjectApprover", fields: [approverId], references: [id], onDelete: SetNull)
   workstreams     ProjectWorkstream[]
   tasks           ProjectTask[]
   budgetLines     ProjectBudgetLine[]
@@ -1934,6 +1939,7 @@ model Project {
   @@unique([id, organisationId])
   @@index([organisationId, status])
   @@index([ownerId])
+  @@index([approverId])
   @@index([ownerInvitationId])
 }
 
@@ -2049,6 +2055,12 @@ model ProjectResource {
   decidedAt      DateTime?
   decisionNote   String?
   securedAt      DateTime?
+  /// Who decides it (slice 51i): APPROVER (deciderId), CEO (any MD/CEO but
+  /// the requester), or STRATEGY_OFFICE for requests sent before then.
+  deciderLevel   String         @default("STRATEGY_OFFICE")
+  deciderId      String?        @db.Uuid
+  /// Why it went there: "It costs ₦4m (8% of the project's budget), within…".
+  deciderReason  String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
@@ -2058,11 +2070,13 @@ model ProjectResource {
   budgetLine   ProjectBudgetLine? @relation(fields: [budgetLineId], references: [id], onDelete: SetNull)
   requestedBy  Membership         @relation("ResourceRequester", fields: [requestedById], references: [id], onDelete: NoAction)
   decidedBy    Membership?        @relation("ResourceDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  routedTo     Membership?        @relation("ResourceRoutedTo", fields: [deciderId], references: [id], onDelete: SetNull)
 
   @@index([projectId])
   @@index([organisationId, status])
   @@index([workstreamId])
   @@index([budgetLineId])
+  @@index([deciderId])
 }
 
 /// A meeting anyone in SIMS can call (ADR-049): a committee, a project

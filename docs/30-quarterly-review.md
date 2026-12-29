@@ -101,8 +101,15 @@ reason, who decided and when; at closing also the priority and status before, th
 after and the signals). Both have row-level security; CHECK constraints keep the status,
 decision and priority (1–5) valid, and an open review has no closing date.
 
-## 30.8 Not yet
+## 30.8 In the Board pack
 
-- The review's decisions are not yet a section of the quarterly Board pack. They will
-  come with the pack's next snapshot version.
+When a month or quarter is locked, its snapshot keeps every review closed since the
+previous board period was locked (slice 51h, ADR-078). The Quarterly Board pack's
+**Quarterly review decisions** section, on by default, shows each review's counts and
+summary and the decisions that changed something; for the Board, sensitive initiatives are
+counted but not named (chapter 22.3). Close the review before locking the quarter's last
+month, so its decisions go in that quarter's pack.
+
+## 30.9 Not yet
+
 - Quarters are calendar quarters, whatever the organisation's financial year.

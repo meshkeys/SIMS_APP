@@ -305,6 +305,42 @@ export function assemblePack(
           matters,
         };
       }
+      case 'quarterly_review': {
+        // Slice 51h (ADR-078): the reviews closed in the board period; the
+        // Board does not see sensitive initiatives, which stay in the counts.
+        const reviews = data.reviews ?? [];
+        const all = reviews.flatMap((r) =>
+          r.changes.map((c) => ({ review: r.title, ...c })),
+        );
+        const shown = all.filter((c) => !(hideSensitive && c.isSensitive));
+        return {
+          key,
+          title,
+          pages: pagesFor(shown.length, PACK_ROWS_PER_PAGE.reviewChanges),
+          reviews: reviews.map((r) => ({
+            title: r.title,
+            closedOn: r.closedOn,
+            closedBy: r.closedBy,
+            summary: r.summary,
+            counts: {
+              continue: r.counts.CONTINUE,
+              speedUp: r.counts.SPEED_UP,
+              pause: r.counts.PAUSE,
+              stop: r.counts.STOP,
+            },
+          })),
+          changes: shown.map((c) => ({
+            review: c.review,
+            code: c.code,
+            title: c.title,
+            decision: c.decision,
+            priorityBefore: c.priorityBefore,
+            priority: c.priority,
+            reason: c.reason,
+          })),
+          sensitiveLeftOut: all.length - shown.length,
+        };
+      }
       case 'benefits':
         return {
           key,

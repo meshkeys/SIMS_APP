@@ -141,3 +141,61 @@ describe('renderPackHtml: group of companies (slice 56d2)', () => {
     );
   });
 });
+
+describe('renderPackHtml: quarterly review decisions (slice 51h)', () => {
+  const review = (changes: number, reviews = 1): PackContent => ({
+    ...PACK,
+    pageCount: 1 + Math.max(1, Math.ceil(changes / 10)),
+    sections: [
+      {
+        key: 'quarterly_review',
+        title: 'Quarterly review decisions',
+        pages: Math.max(1, Math.ceil(changes / 10)),
+        reviews: Array.from({ length: reviews }, (_, i) => ({
+          title: `Q${3 + i} 2026 review`,
+          closedOn: '2026-10-02',
+          closedBy: 'Amara Bello',
+          summary: i === 0 ? 'Pause <OPS> to fund digital.' : null,
+          counts: { continue: 20, speedUp: 1, pause: 1, stop: 0 },
+        })),
+        changes: Array.from({ length: changes }, (_, i) => ({
+          review: 'Q3 2026 review',
+          code: `DIG-${String(i + 1).padStart(3, '0')}`,
+          title: `Initiative ${i + 1}`,
+          decision: i === 0 ? 'SPEED_UP' : 'PAUSE',
+          priorityBefore: 2,
+          priority: i === 0 ? 1 : 2,
+          reason: 'Funding moved',
+        })),
+        sensitiveLeftOut: 1,
+      },
+    ],
+  });
+
+  it('opens with each review and its counts, then the decisions, paged', () => {
+    const html = renderPackHtml(review(12));
+    expect(html.match(/<section class="page">/g)).toHaveLength(3);
+    expect(html).toContain(
+      'Q3 2026 review, closed 2 Oct 2026 by Amara Bello: 20 continue, 1 speed up, 1 pause, 0 stop.',
+    );
+    // The opening lines are on the first page only.
+    expect(html.match(/20 continue/g)).toHaveLength(1);
+    expect(html).toContain('Pause &lt;OPS&gt; to fund digital.');
+    expect(html).toContain('<td>Speed up</td><td>2 → 1</td>');
+    expect(html).toContain(
+      '1 decision on sensitive initiatives is not named for this audience.',
+    );
+    expect(html).not.toContain('<th>Review</th>');
+  });
+
+  it('adds a review column for several reviews, and says when none closed or nothing changed', () => {
+    expect(renderPackHtml(review(1, 2))).toContain('<th>Review</th>');
+    expect(renderPackHtml(review(0))).toContain(
+      'Every initiative continues at the same priority.',
+    );
+    const none = review(0, 0);
+    expect(renderPackHtml(none)).toContain(
+      'No quarterly review was closed in this period.',
+    );
+  });
+});

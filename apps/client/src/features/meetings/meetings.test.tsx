@@ -36,6 +36,7 @@ const PROJECT: ProjectDetail = {
   owner: person(2, 'Hassan Musa'),
   ownerInvitee: null,
   sponsor: null,
+  approver: null,
   startDate: null,
   endDate: null,
   tasks: { total: 0, done: 0, overdue: 0, blocked: 0 },

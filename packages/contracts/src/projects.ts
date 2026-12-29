@@ -33,6 +33,11 @@ export const createProjectSchema = z
     /** Someone invited, not joined yet: they are emailed and get it on joining. */
     ownerInvitationId: z.uuid().nullable().default(null),
     sponsorId: z.uuid().nullable().default(null),
+    /**
+     * Who approves its budget and resource requests up to the limit in the
+     * rules (slice 51i): a manager below the MD/CEO, picked by department.
+     */
+    approverId: z.uuid().nullable().default(null),
     startDate: isoDate.nullable().default(null),
     endDate: isoDate.nullable().default(null),
   })
@@ -50,6 +55,7 @@ export const updateProjectSchema = z
     ownerId: z.uuid().nullable(),
     ownerInvitationId: z.uuid().nullable(),
     sponsorId: z.uuid().nullable(),
+    approverId: z.uuid().nullable(),
     startDate: isoDate.nullable(),
     endDate: isoDate.nullable(),
     status: z.enum(ProjectStatus),
@@ -180,6 +186,8 @@ export const projectSummarySchema = z.object({
   owner: personRefSchema.nullable(),
   ownerInvitee: inviteeRefSchema.nullable(),
   sponsor: personRefSchema.nullable(),
+  /** Approves its budget and resource requests up to the limit (slice 51i). */
+  approver: personRefSchema.nullable().default(null),
   startDate: isoDate.nullable(),
   endDate: isoDate.nullable(),
   tasks: taskCountsSchema,
@@ -193,7 +201,7 @@ export const projectSummarySchema = z.object({
       overBudget: z.boolean(),
     })
     .nullable(),
-  /** Resource requests waiting for the Strategy Office. */
+  /** Resource requests waiting for a decision. */
   resourcesWaiting: z.int().min(0),
   /** The next key milestone not done yet. */
   nextMilestone: z
@@ -260,7 +268,7 @@ export const projectDetailSchema = projectSummarySchema.extend({
   can: z.object({
     /** Name, description, dates and status. */
     edit: z.boolean(),
-    /** Change the owner and sponsor (the Strategy Office). */
+    /** Change the owner, sponsor and approver (the Strategy Office). */
     assign: z.boolean(),
     /** Add workstreams and tasks, and upload them in bulk. */
     plan: z.boolean(),

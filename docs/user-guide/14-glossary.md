@@ -4,6 +4,7 @@
 |---|---|
 | **Action item** | A job agreed in a meeting, given to a person with a due date. |
 | **Amber** | Health colour: somewhat behind plan, or with a problem that needs watching. |
+| **Approver (project)** | The manager, picked by the Strategy Office, who decides a project's resource requests up to the limit in the rules; the MD/CEO decides larger ones. |
 | **Assumption** | Something outside the organisation an initiative depends on, such as an exchange rate, tied to a market indicator. |
 | **Audit trail** | The permanent record of who changed what, and when. |
 | **Baseline** | The original approved plan: dates, budget and milestone weights. Locked once delivery starts. |
@@ -16,7 +17,7 @@
 | **Change request** | A request to change the locked dates, milestones, budget or scope of an active initiative. |
 | **Command Centre** | The home page: the whole plan at a glance, Oversight and the quarterly review. |
 | **Cycle** | One reporting period, usually a month (or two weeks, or a quarter, as set in Administration → Reporting cycles): the window when updates are sent, reviewed and locked into the report. The Strategy Office decides how long each runs; several may be open at once. |
-| **Decision rights** | The rules for who approves a change request, by its size. |
+| **Decision rights** | The rules for who approves a change request, or a project's resource request, by its size. |
 | **Dependency** | Another initiative this one waits on. |
 | **Early warning** | A sign that green or amber work is slipping, before it turns red. |
 | **Escalation** | A problem passed up to someone with more authority to decide. |

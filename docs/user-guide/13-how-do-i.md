@@ -110,6 +110,18 @@ figures are fetched automatically each day. (Chapter 7)
 **Reports**: choose the **Quarterly Board pack**, the locked quarter and the Board as the
 audience, tick the sections, write the narrative and generate it. (Chapter 9)
 
+## …choose who approves a project's resource requests?
+
+Open the project and press **Edit** (Strategy Office). Under **Approver**, pick the
+department, then the person. They decide requests up to the limit in **Administration →
+Decision rights → Project resource requests**; the MD/CEO decides larger ones. (Chapters
+10 and 12)
+
+## …approve a resource request for a project?
+
+Open the alert, or the project's **Budget & resources**. A request that **goes to** you has
+a **Decide** button: approve it, or decline it with a note. (Chapter 10)
+
 ## …update a project task given to me?
 
 **My work → Your project tasks**: change the status in the box, or **Add a response**.
@@ -178,6 +190,12 @@ presses **Link to the group…**, picks the group objective and presses **Save**
 In the holding company, open **Group of companies** in the menu. Each company has a row with
 its initiatives' health, progress against plan, risks and issues, budget and its last locked
 cycle. Press **Open** on a subsidiary to see its detail. (Chapter 3)
+
+## …show the Board what the quarterly review decided?
+
+Close the review on **Command Centre → Quarterly review** before you lock the quarter's
+last month. Then, in **Reports**, the **Quarterly Board pack** has **Quarterly review
+decisions** ticked. (Chapters 3 and 9)
 
 ## …show the Board how each company of the group is doing?
 

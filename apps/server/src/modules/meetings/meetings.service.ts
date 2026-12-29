@@ -932,6 +932,7 @@ export class MeetingsService {
         status: true,
         ownerId: true,
         sponsorId: true,
+        approverId: true,
         createdById: true,
         workstreams: { select: { leadId: true } },
         tasks: { select: { assigneeId: true } },

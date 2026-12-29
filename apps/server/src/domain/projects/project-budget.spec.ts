@@ -2,6 +2,7 @@ import { budgetImport } from './budget-import.js';
 import {
   budgetTotals,
   canRequestFor,
+  decidesResource,
   lineTotals,
   resourcePermissions,
 } from './project-budget.js';
@@ -60,19 +61,26 @@ describe('project budget', () => {
     ).toBe(false);
   });
 
-  it('lets only the Strategy Office decide, and the requester secure once approved', () => {
-    const waiting = { status: 'REQUESTED' as const, requestedById: 'lead' };
+  it('lets whoever the request went to decide, and the requester secure once approved', () => {
+    const waiting = {
+      status: 'REQUESTED' as const,
+      requestedById: 'lead',
+      deciderLevel: 'APPROVER',
+      deciderId: 'fin',
+    };
     expect(resourcePermissions(as('lead'), project, waiting)).toEqual({
       edit: true,
       remove: true,
       decide: false,
       secure: false,
     });
+    expect(resourcePermissions(as('fin'), project, waiting).decide).toBe(true);
+    // The Strategy Office sees it but no longer decides it.
     expect(
       resourcePermissions(as('x', ['STRATEGY_OFFICE']), project, waiting)
         .decide,
-    ).toBe(true);
-    const approved = { status: 'APPROVED' as const, requestedById: 'lead' };
+    ).toBe(false);
+    const approved = { ...waiting, status: 'APPROVED' as const };
     expect(resourcePermissions(as('lead'), project, approved)).toEqual({
       edit: false,
       remove: false,
@@ -82,6 +90,24 @@ describe('project budget', () => {
     expect(resourcePermissions(as('other'), project, approved).secure).toBe(
       false,
     );
+  });
+
+  it('sends the MD/CEO level to any MD/CEO but whoever asked', () => {
+    const ceoLevel = {
+      requestedById: 'lead',
+      deciderLevel: 'CEO',
+      deciderId: null,
+    };
+    expect(decidesResource(as('md', ['CEO']), ceoLevel)).toBe(true);
+    expect(decidesResource(as('fin'), ceoLevel)).toBe(false);
+    expect(decidesResource(as('lead', ['CEO']), ceoLevel)).toBe(false);
+    // An approver removed from the organisation leaves it with the MD/CEO.
+    const orphan = { ...ceoLevel, deciderLevel: 'APPROVER' };
+    expect(decidesResource(as('md', ['CEO']), orphan)).toBe(true);
+    // Requests from before approvers stay with the Strategy Office.
+    const legacy = { ...ceoLevel, deciderLevel: 'STRATEGY_OFFICE' };
+    expect(decidesResource(as('so', ['STRATEGY_OFFICE']), legacy)).toBe(true);
+    expect(decidesResource(as('md', ['CEO']), legacy)).toBe(false);
   });
 });
 

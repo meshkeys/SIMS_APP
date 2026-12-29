@@ -3,6 +3,8 @@ import {
   DECISION_LEVEL_WORDS,
   type DecisionLevel,
   type DecisionRights,
+  type ProjectDecisionLevel,
+  type ProjectRights,
 } from './rulesets.js';
 
 /** What a change request alters, measured for the decision rights. */
@@ -159,4 +161,56 @@ export function decisionRightsWords(
     }`,
     scope: DECISION_LEVEL_LABELS[rights.scope],
   };
+}
+
+/**
+ * Who approves a project's resource request (slice 51i, ADR-079): the
+ * project's approver while its cost stays within both the amount and the
+ * share of the project's budget, else the MD/CEO. A request with no cost
+ * stays with the approver; on a project with no budget a share cannot be
+ * measured, so only an amount limit can keep it with the approver.
+ */
+export function routeResource(
+  rights: ProjectRights,
+  measure: { cost: number | null; budget: number },
+  money: (value: number) => string,
+): { level: ProjectDecisionLevel; reason: string } {
+  const { cost, budget } = measure;
+  if (cost === null || cost <= 0)
+    return { level: 'APPROVER', reason: 'No cost is given' };
+  const share = budget > 0 ? (cost / budget) * 100 : null;
+  const costs =
+    share === null
+      ? `It costs ${money(cost)} and the project has no budget yet, so only an amount limit applies`
+      : `It costs ${money(cost)} (${pct(share)} of the project’s budget)`;
+  const { approverMaxPct: maxPct, approverMaxAmount: maxAmount } = rights;
+  const pctOk =
+    maxPct === null || (share === null ? maxAmount !== null : share <= maxPct);
+  const limit = limitWords(maxPct, maxAmount, money);
+  if (pctOk && (maxAmount === null || cost <= maxAmount))
+    return {
+      level: 'APPROVER',
+      reason: limit
+        ? `${costs}, within the approver’s limit of ${limit}`
+        : costs,
+    };
+  return {
+    level: 'CEO',
+    reason: `${costs}, above the approver’s limit of ${limit}`,
+  };
+}
+
+/** The project rights in a sentence, for Administration and rule changes. */
+export function projectRightsWords(
+  rights: ProjectRights,
+  money: (value: number) => string,
+): string {
+  const limit = limitWords(
+    rights.approverMaxPct,
+    rights.approverMaxAmount,
+    money,
+  );
+  return limit
+    ? `Project approver up to ${limit} of the project’s budget; MD/CEO above`
+    : 'Project approver decides every request';
 }

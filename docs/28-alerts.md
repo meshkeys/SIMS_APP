@@ -16,12 +16,14 @@ own: the bell is the way in (ADR-062).
 | An initiative | Its owner, sponsor and benefits owner, and whoever holds its open tasks |
 | A project task | Whoever holds it, its part's lead, and the project's owner and sponsor |
 | A meeting action item | Whoever holds it, the meeting's chair and whoever scheduled it |
+| A project resource request (slice 51i) | Whoever decides it, when it is sent or comes to them ("asked for it; it is yours to decide", "sent it on; it is yours to decide"); whoever asked and the project's owner when it is decided ("approved it", "declined it (note)") |
 
 - If a change takes the work from someone (a new holder, a new owner or sponsor, a task
   moved to another part), they are told as well.
 - Only people still active in the organisation are told. People invited who have not
   joined get their work-request email instead (chapter 5.6).
-- Bulk uploads (chapters 12.8, 26.4, 27.5) raise no alerts.
+- Bulk uploads (chapters 12.8, 26.4, 27.5) raise no alerts, except that resource requests
+  in an uploaded budget sheet go to whoever decides them, like any request (chapter 26.5).
 
 ## 28.2 What raises an alert
 

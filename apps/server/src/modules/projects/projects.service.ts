@@ -73,6 +73,7 @@ import {
   toPersonRef,
   toLatestResponse,
 } from '../people/person.js';
+import { rerouteAndAlert } from './resource-routing.js';
 
 const projectNotFound = () =>
   new NotFoundException({
@@ -93,6 +94,7 @@ const projectInclude = {
   owner: personSelect,
   ownerInvitation: inviteeSelect,
   sponsor: personSelect,
+  approver: personSelect,
   workstreams: {
     orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     include: {
@@ -126,6 +128,7 @@ const summaryInclude = {
   owner: personSelect,
   ownerInvitation: inviteeSelect,
   sponsor: personSelect,
+  approver: personSelect,
   _count: { select: { workstreams: true } },
   tasks: {
     select: { title: true, status: true, dueDate: true, isMilestone: true },
@@ -210,6 +213,7 @@ export class ProjectsService {
             OR: [
               { ownerId: me },
               { sponsorId: me },
+              { approverId: me },
               { createdById: me },
               { workstreams: { some: { leadId: me } } },
               { tasks: { some: { assigneeId: me } } },
@@ -249,6 +253,7 @@ export class ProjectsService {
       createdById: project.createdById,
       ownerId: project.ownerId,
       sponsorId: project.sponsorId,
+      approverId: project.approverId,
       leadIds: project.workstreams.flatMap((w) => (w.leadId ? [w.leadId] : [])),
       assigneeIds: project.workstreams.flatMap((w) =>
         w.tasks.flatMap((t) => (t.assigneeId ? [t.assigneeId] : [])),
@@ -268,6 +273,7 @@ export class ProjectsService {
       | 'owner'
       | 'ownerInvitation'
       | 'sponsor'
+      | 'approver'
       | 'budgetLines'
       | 'resources'
     >,
@@ -292,6 +298,7 @@ export class ProjectsService {
       owner: toPersonRef(project.owner),
       ownerInvitee: toInviteeRef(project.ownerInvitation, this.clock.now()),
       sponsor: toPersonRef(project.sponsor),
+      approver: toPersonRef(project.approver),
       startDate: toIsoDate(project.startDate),
       endDate,
       tasks: counts,
@@ -385,6 +392,10 @@ export class ProjectsService {
         throw notAllowed(
           'Your role may not create projects. The Strategy Office chooses who can (Administration → Projects).',
         );
+      if (input.approverId && !isProjectOffice(caller))
+        throw notAllowed(
+          'Only the Strategy Office names who approves a project’s resources.',
+        );
       // Someone other than the Strategy Office owns what they create,
       // unless they name an owner.
       const ownerId =
@@ -395,6 +406,7 @@ export class ProjectsService {
       await assertActiveMembers(tx, {
         ownerId,
         sponsorId: input.sponsorId,
+        approverId: input.approverId,
       });
       await assertPendingInvitations(tx, {
         ownerInvitationId: input.ownerInvitationId,
@@ -410,6 +422,7 @@ export class ProjectsService {
           ownerId,
           ownerInvitationId: input.ownerInvitationId,
           sponsorId: input.sponsorId,
+          approverId: input.approverId,
           startDate: toDate(input.startDate),
           endDate: toDate(input.endDate),
           createdById: caller.membershipId,
@@ -497,16 +510,20 @@ export class ProjectsService {
         throw notAllowed(
           'Only the Strategy Office and the project’s owner can change it.',
         );
-      const assigning = ['ownerId', 'ownerInvitationId', 'sponsorId'].some(
-        (key) => key in input,
-      );
+      const assigning = [
+        'ownerId',
+        'ownerInvitationId',
+        'sponsorId',
+        'approverId',
+      ].some((key) => key in input);
       if (assigning && !can.assign)
         throw notAllowed(
-          'Only the Strategy Office changes the owner and sponsor.',
+          'Only the Strategy Office changes the owner, sponsor and approver.',
         );
       await assertActiveMembers(tx, {
         ownerId: input.ownerId,
         sponsorId: input.sponsorId,
+        approverId: input.approverId,
       });
       await assertPendingInvitations(tx, {
         ownerInvitationId: input.ownerInvitationId,
@@ -552,6 +569,12 @@ export class ProjectsService {
         ),
         after: input,
       });
+      // Waiting resource requests go to the new approver (ADR-079).
+      if (
+        input.approverId !== undefined &&
+        input.approverId !== project.approverId
+      )
+        await rerouteAndAlert(tx, id);
     });
     if (requested) await this.requestOwnership(caller, id);
     return this.detail(caller, id);

@@ -27,6 +27,14 @@ import {
   GROUP_NOTE,
   NO_CONTRIBUTIONS,
 } from './group-rows.js';
+import {
+  changeHeadings,
+  changeRows,
+  NO_CHANGES,
+  NO_REVIEW,
+  reviewLine,
+  sensitiveLine,
+} from './review-rows.js';
 
 type Section<K extends PackSection['key']> = Extract<PackSection, { key: K }>;
 
@@ -189,6 +197,31 @@ function renderSection(section: PackSection, pack: PackContent): string[] {
                 )
           }`,
       );
+    case 'quarterly_review': {
+      if (!section.reviews.length) return [`${h()}${empty(NO_REVIEW)}`];
+      const sensitive = sensitiveLine(section.sensitiveLeftOut);
+      const intro = `${section.reviews
+        .map(
+          (r) =>
+            `<p>${e(reviewLine(r))}</p>${r.summary ? `<p class="narrative">${e(r.summary)}</p>` : ''}`,
+        )
+        .join(
+          '',
+        )}${sensitive ? `<p class="muted small">${e(sensitive)}</p>` : ''}`;
+      return paged(
+        section.changes,
+        PACK_ROWS_PER_PAGE.reviewChanges,
+        (rows, more) =>
+          `${h(more)}${rows.length === 0 || rows[0] === section.changes[0] ? intro : ''}${
+            rows.length
+              ? table(
+                  changeHeadings(section),
+                  changeRows(section, rows).map((cells) => cells.map(e)),
+                )
+              : empty(NO_CHANGES)
+          }`,
+      );
+    }
     case 'benefits':
       return [`${h()}${benefits(section)}`];
     case 'register':

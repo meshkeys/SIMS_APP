@@ -29,6 +29,7 @@ import {
   personSelect,
   toPersonRef,
 } from '../people/person.js';
+import { rerouteAndAlert } from '../projects/resource-routing.js';
 import type {
   MemberAdmin,
   MemberAdminPage,
@@ -202,6 +203,12 @@ export class MembersAdminService {
           // Leaving ends any group role too (ADR-069).
           data: { status: 'DEACTIVATED', groupRole: null },
         });
+        // Resource requests waiting on them go to whoever decides now (ADR-079).
+        const approving = await tx.project.findMany({
+          where: { approverId: membershipId },
+          select: { id: true },
+        });
+        for (const project of approving) await rerouteAndAlert(tx, project.id);
         await recordAudit(tx, {
           action: 'MEMBER_DEACTIVATED',
           entityType: 'Membership',

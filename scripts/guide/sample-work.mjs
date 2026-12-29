@@ -70,6 +70,8 @@ const leadIt = await person("Hassan Danjuma");
 const leadOps = await person("Adaeze Okafor");
 const staff = await person("Victor Ekpo");
 const staff2 = await person("Sade Adewale");
+// Decides its resource requests up to the rules' limit (slice 51i).
+const approver = await person("Ibrahim Musa");
 
 const project = await call("POST", "/projects", {
   name: "Lagos Island flagship branch",
@@ -77,6 +79,7 @@ const project = await call("POST", "/projects", {
     "Open a flagship branch on Lagos Island with a digital banking lounge, ready for customers by March 2027.",
   ownerId: owner,
   sponsorId: sponsor,
+  approverId: approver,
   startDate: "2026-09-01",
   endDate: "2027-03-31",
 });
@@ -158,7 +161,7 @@ const budget = await call("POST", `/projects/${id}/budget-lines`, {
   budgeted: 180_000_000,
   spent: 126_000_000,
 });
-await call("POST", `/projects/${id}/budget-lines`, {
+const budgetAll = await call("POST", `/projects/${id}/budget-lines`, {
   category: "Technology",
   description: "Network, ATMs and lounge tablets",
   budgeted: 95_000_000,
@@ -173,6 +176,17 @@ await call("POST", `/projects/${id}/resources`, {
   justification: "Staff the digital lounge from opening day.",
   workstreamId: ws1.id,
   budgetLineId: budget.lines.find((l) => l.category === "Fit-out").id,
+}).catch((e) => console.warn(" ", e.message));
+// Above the approver's limit (10% of the budget), so it goes to the MD/CEO.
+await call("POST", `/projects/${id}/resources`, {
+  name: "Two drive-through ATMs",
+  type: "EQUIPMENT",
+  quantity: 2,
+  estimatedCost: 42_000_000,
+  neededBy: "2027-02-28",
+  justification: "Serve customers outside banking hours from opening day.",
+  workstreamId: ws2.id,
+  budgetLineId: budgetAll.lines.find((l) => l.category === "Technology").id,
 }).catch((e) => console.warn(" ", e.message));
 
 const review = await call("POST", "/meetings", {

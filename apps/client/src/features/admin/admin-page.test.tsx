@@ -257,6 +257,26 @@ describe('Administration: ladder, cycle and versions', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('sets how much a project approver decides before the MD/CEO', async () => {
+    const { user } = renderAdmin({ path: '/admin?section=rights' });
+    expect(
+      await screen.findByText(
+        /^Project approver up to 10% of the project’s budget; MD\/CEO above\./,
+      ),
+    ).toBeVisible();
+    const pct = screen.getByRole('spinbutton', {
+      name: 'Approver: up to (% of the project’s budget)',
+    });
+    await user.clear(pct);
+    await user.type(pct, '15');
+    const panel = screen.getByRole('region', { name: 'Proposed changes' });
+    expect(
+      within(panel).getByText(
+        'Project resource requests: Project approver up to 10% of the project’s budget; MD/CEO above → Project approver up to 15% of the project’s budget; MD/CEO above',
+      ),
+    ).toBeVisible();
+  });
+
   it('sets how the Board reviews and how fast management answers it', async () => {
     const { user, container } = renderAdmin({
       path: '/admin?section=oversight',

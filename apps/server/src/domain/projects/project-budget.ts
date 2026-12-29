@@ -86,10 +86,36 @@ export function canRequestFor(
   return workstream !== null && workstream.leadId === viewer.membershipId;
 }
 
+/** Where a request waits for a decision (ADR-079). */
+export interface ResourceDecider {
+  /** APPROVER: deciderId; CEO: any MD/CEO but whoever asked; STRATEGY_OFFICE: requests sent before approvers. */
+  deciderLevel: string;
+  deciderId: string | null;
+}
+
+/**
+ * Whether the viewer decides a waiting request. Nobody decides their own;
+ * an approver's request whose approver was removed falls to the MD/CEO.
+ */
+export function decidesResource(
+  viewer: ProjectViewer,
+  resource: ResourceDecider & { requestedById: string },
+): boolean {
+  if (resource.requestedById === viewer.membershipId) return false;
+  if (resource.deciderLevel === 'APPROVER' && resource.deciderId !== null)
+    return resource.deciderId === viewer.membershipId;
+  if (resource.deciderLevel === 'STRATEGY_OFFICE')
+    return isProjectOffice(viewer);
+  return viewer.roles.includes('CEO');
+}
+
 export function resourcePermissions(
   viewer: ProjectViewer,
   project: ProjectRef,
-  resource: { status: ResourceStatus; requestedById: string },
+  resource: ResourceDecider & {
+    status: ResourceStatus;
+    requestedById: string;
+  },
 ) {
   const open = !isClosed(project.status);
   const mine =
@@ -101,7 +127,10 @@ export function resourcePermissions(
       open &&
       mine &&
       (resource.status === 'REQUESTED' || resource.status === 'DECLINED'),
-    decide: open && isProjectOffice(viewer) && resource.status === 'REQUESTED',
+    decide:
+      open &&
+      resource.status === 'REQUESTED' &&
+      decidesResource(viewer, resource),
     secure: open && mine && resource.status === 'APPROVED',
   };
 }

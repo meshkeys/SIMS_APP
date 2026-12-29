@@ -12,14 +12,15 @@ Administration → Departments) or any team. Each workstream has a **lead** and 
 
 | Who | Can |
 |---|---|
-| Strategy Office, administrators | Create projects (numbered PRJ-001, PRJ-002…), give them an owner and sponsor, change anything, delete; choose who else may create projects |
+| Strategy Office, administrators | Create projects (numbered PRJ-001, PRJ-002…), give them an owner, sponsor and approver, change anything, delete; choose who else may create projects |
 | Roles the Strategy Office ticks | Create projects. They own what they create unless they name an owner, and always keep sight of it |
 | The project's owner | Edit name, description, dates and stage; add, rename and remove workstreams; manage every task; upload the plan in bulk |
 | A workstream's lead | Add, edit and remove that workstream's tasks |
 | The person a task is given to | Change its status (To do, In progress, Done, Blocked) |
+| The project's approver | See the project; decide its resource requests within the rules' limit (26.5) |
 | MD/CEO | See every project |
 | Whoever created a project | See it |
-| Everyone else | See the projects they own, sponsor, lead a workstream in or have a task in |
+| Everyone else | See the projects they own, sponsor, approve, lead a workstream in or have a task in |
 
 **Who can create projects** is set in Administration → **Projects** (ADR-047): a tick per
 role. The Strategy Office and administrators are always ticked. The Strategy Office sees
@@ -99,8 +100,9 @@ Each project has a **Budget & resources** section below its workstreams (ADR-048
   the budget line that pays for it and why it is needed. The owner and the Strategy Office
   request for any workstream or the whole project; a **workstream lead** requests for their
   own workstream.
-- The **Strategy Office approves or declines** each request, with an optional note. Whoever
-  requested it (or the owner) then **marks it secured** once it is in hand. A request can be
+- The project's **approver** or the **MD/CEO** approves or declines each request, with an
+  optional note (26.5.1). Whoever requested it (or the owner) then **marks it secured** once
+  it is in hand. A request can be
   changed or withdrawn only while it waits; a declined one can be removed.
 - **Totals**: budgeted, spent, **committed** (approved, not yet secured), **remaining**
   (budgeted − spent − committed) and the cost waiting for a decision. A line or the project is
@@ -119,15 +121,37 @@ Nothing can be changed once the project is completed or cancelled (`409 PROJECT_
 | `PATCH` / `DELETE /api/v1/budget-lines/{id}` | owner, Strategy Office | Change amounts or record spend; removing a line keeps its resources, unlinked |
 | `POST /api/v1/projects/{id}/resources` | owner, Strategy Office, a lead for their workstream | Request a resource |
 | `PATCH` / `DELETE /api/v1/project-resources/{id}` | the requester, owner, Strategy Office | Change while waiting (`409 RESOURCE_DECIDED` after); withdraw while waiting or after a decline |
-| `POST /api/v1/project-resources/{id}/decision` | Strategy Office, Admin | `{ "decision": "APPROVED" \| "DECLINED", "note" }` |
+| `POST /api/v1/project-resources/{id}/decision` | whoever it goes to (26.5.1), never its requester | `{ "decision": "APPROVED" \| "DECLINED", "note" }`; `403` names who decides it |
 | `POST /api/v1/project-resources/{id}/secure` | the requester, owner, Strategy Office | Mark an approved resource secured |
 | `GET /api/v1/projects/{id}/budget/import/template` | owner, Strategy Office | The one-sheet Excel template, the project's budget lines filled in |
 | `POST /api/v1/projects/{id}/budget/import/preview` | owner, Strategy Office | Check a filled-in sheet; changes nothing |
 | `POST /api/v1/projects/{id}/budget/import` | owner, Strategy Office | Add every row at once, or nothing (`422 IMPORT_HAS_ERRORS`) |
 
 Audited as `BUDGET_LINE_ADDED`/`CHANGED`/`REMOVED`, `BUDGET_SPEND_RECORDED`,
-`RESOURCE_REQUESTED`/`CHANGED`/`WITHDRAWN`/`APPROVED`/`DECLINED`/`SECURED` and
+`RESOURCE_REQUESTED`/`CHANGED`/`WITHDRAWN`/`APPROVED`/`DECLINED`/`SECURED`/`REROUTED` and
 `BUDGET_IMPORTED`.
+
+### 26.5.1 Who decides a request (slice 51i)
+
+Each project may name an **approver** (ADR-079): a manager below the MD/CEO, picked by
+department, such as the ED, Finance. The Strategy Office names them when it creates the
+project or under **Edit**; `approverId` on `POST` / `PATCH /api/v1/projects`. With none, the
+MD/CEO decides every request.
+
+The limit is in the rules, **Administration → Decision rights → Project resource requests**
+(chapter 7.11): by default the approver decides a request costing up to 10% of the project's
+budget, and the MD/CEO anything larger.
+
+- **Nobody decides their own request.** If the approver asked, has left, or there is none,
+  the MD/CEO decides. If an MD/CEO asked and there is no other, the approver decides, or
+  else the Strategy Office.
+- Each request shows **Goes to …** and why, for example "It costs ₦4,000,000 (8% of the
+  project's budget), within the approver's limit of 10%" (`decider` in the budget view).
+- A waiting request is **sent on** when its cost, the project's budget or the approver
+  changes, or the approver leaves; the new decider is alerted (chapter 28) and it is
+  audited as `RESOURCE_REROUTED`.
+- The Strategy Office still sees every request and decision. Requests sent before slice 51i
+  stay with it.
 
 ### Budget upload from one sheet
 
@@ -149,8 +173,8 @@ sheet with example rows and the project's workstreams. One row per budget line o
 | Notes | The line's notes | Why it is needed |
 
 A budget category or resource already in the project (same name) is shown as **Already
-there** and left as it is. Uploaded resources wait for the Strategy Office like any other
-request.
+there** and left as it is. Each uploaded resource goes to whoever decides it at the new
+budget, like any other request.
 
 ## 26.6 Meetings
 
@@ -169,6 +193,8 @@ its workstreams in place, unlinked.
 `ProjectBudgetLine` and `ProjectResource` (migration `…_project_budget_resources`) are
 tenant tables with row-level security. The database refuses negative amounts, a quantity
 below 1, and a decision date on a request still waiting (or none on one decided).
+`Project.approverId` and who decides each request (`ProjectResource.deciderLevel`,
+`deciderId`, `deciderReason`) come with migration `…_project_approvers` (ADR-079).
 
 ## 26.8 Coming next
 

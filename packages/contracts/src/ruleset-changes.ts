@@ -1,4 +1,4 @@
-import { decisionRightsWords } from './decision-rights.js';
+import { decisionRightsWords, projectRightsWords } from './decision-rights.js';
 import { ROLE_LABELS } from './roles.js';
 import {
   BOARD_RHYTHM_LABELS,
@@ -129,6 +129,11 @@ export function describeRulesetChanges(
   add('Budget changes', rights(before).budget, rights(after).budget);
   add('Date changes', rights(before).dates, rights(after).dates);
   add('Scope changes', rights(before).scope, rights(after).scope);
+  add(
+    'Project resource requests',
+    projectRightsWords(before.projectRights, plain),
+    projectRightsWords(after.projectRights, plain),
+  );
 
   const o = (c: RulesetConfig) => c.oversight;
   add(

@@ -326,6 +326,39 @@ export async function alertProjectTask(
 }
 
 /**
+ * A project's resource request (ADR-079): whoever decides it hears when it
+ * is sent or comes to them; whoever asked and the project's owner hear the
+ * decision. The caller names who.
+ */
+export async function alertResource(
+  tx: TenantTransactionClient,
+  resourceId: string,
+  change: string,
+  people: (string | null | undefined)[],
+): Promise<number> {
+  const resource = await tx.projectResource.findUnique({
+    where: { id: resourceId },
+    select: {
+      name: true,
+      project: { select: { id: true, code: true, name: true } },
+    },
+  });
+  if (!resource) return 0;
+  return write(
+    tx,
+    {
+      subject: 'PROJECT_RESOURCE',
+      subjectId: resourceId,
+      title: resource.name,
+      context: `${resource.project.code} · ${resource.project.name} · Budget and resources`,
+      link: `/projects/${resource.project.id}`,
+      people,
+    },
+    change,
+  );
+}
+
+/**
  * A meeting's action item changed: its holder, the chair and whoever
  * scheduled the meeting hear.
  */

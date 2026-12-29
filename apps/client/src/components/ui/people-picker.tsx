@@ -14,6 +14,7 @@ export function PeoplePicker({
   value,
   onChange,
   onlyRole,
+  departmentId,
   hint,
   error,
   required,
@@ -31,6 +32,8 @@ export function PeoplePicker({
   onChange: (value: string | null) => void;
   /** Only offer people holding this role (e.g. sponsors). */
   onlyRole?: Role;
+  /** Only offer people in this department. */
+  departmentId?: string;
   hint?: string;
   error?: string;
   required?: boolean;
@@ -49,7 +52,9 @@ export function PeoplePicker({
   const q = useDebounced(text, 250);
   const members = useApiQuery(
     'listMembers',
-    { query: { q: q || undefined, role: onlyRole, pageSize: 8 } },
+    {
+      query: { q: q || undefined, role: onlyRole, departmentId, pageSize: 8 },
+    },
     { placeholderData: (previous) => previous },
   );
   const invitees = useApiQuery(

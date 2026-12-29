@@ -189,6 +189,10 @@ until the review is closed, so you can change your mind until then.
 > **Note:** After the review closes, each initiative's page shows the decision at the top,
 > for example "Q4 2026 review: speed up, priority 1", with the reason.
 
+**In the Board pack.** The quarter's Board pack lists the review's decisions (chapter 9).
+Close the review **before** you lock the quarter's last month, so they go in that
+quarter's pack.
+
 ## Group of companies: every company side by side {#group-overview}
 
 In a **holding company**, **Group of companies** in the menu shows how each company of the

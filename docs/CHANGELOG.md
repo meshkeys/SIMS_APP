@@ -2,6 +2,33 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-29 — Project approvers (slice 51i)
+
+- **Who approves a resource request** (ADR-079). Each project may name an **approver**, a
+  manager picked by department (for example the ED, Finance), when it is created or in its
+  settings. Only the Strategy Office names them.
+- **Administration → Decision rights** gains **Project resource requests**: the approver
+  decides a request up to a share of the project's budget (10% by default) and, if wanted,
+  an amount; the MD/CEO decides anything larger. Changed and approved like any rule.
+- Nobody decides their own request: when the approver asks, or the project has none, the
+  MD/CEO decides. Each request says who it goes to and why, and moves, with an alert, when
+  its cost, the budget or the approver changes, or the approver leaves.
+- Whoever decides is alerted; whoever asked and the project's owner hear the decision. The
+  Strategy Office still sees every request; those sent before this stay with it.
+- **User Guide:** budget and resources, decision rights and how-do-I steps.
+
+## 2026-12-29 — Quarterly review decisions in the Board pack (slice 51h)
+
+- **Quarterly review decisions** (ADR-078). The Quarterly Board pack gains a section, on
+  by default and optional in the Monthly management report: each quarterly review closed
+  in the board period, with how many initiatives continue, speed up, pause or stop and its
+  summary, then each decision that changed something with the priority before and after
+  and the reason. In PDF, PowerPoint and Excel.
+- Locking a month or quarter keeps the reviews closed since the previous board period was
+  locked, so a review closed just after the quarter ends still goes in that quarter's pack.
+- For the Board, decisions on sensitive initiatives are counted but not named.
+- **User Guide:** the section in Reports and in the quarterly review; how-do-I steps.
+
 ## 2026-12-29 — Group Board packs (slice 56d2)
 
 - **Group of companies in the Board pack** (ADR-077). In a holding company, the Quarterly

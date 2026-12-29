@@ -2820,8 +2820,9 @@ export const API_ROUTES = {
     method: 'post',
     path: '/project-resources/{id}/decision',
     tag: TAGS.projects,
-    summary: 'Approve or decline a resource request',
-    access: STRATEGY_EDITOR_ROLES,
+    summary:
+      'Approve or decline a resource request (whoever it goes to: the project approver or the MD/CEO)',
+    access: 'member',
     body: decideResourceSchema,
     status: 200,
     response: projectBudgetSchema,

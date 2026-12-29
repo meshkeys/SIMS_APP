@@ -3,6 +3,7 @@ import {
   DECISION_LEVELS,
   type DecisionLevel,
   decisionRightsWords,
+  projectRightsWords,
 } from '@sims/contracts';
 import { useId, useState } from 'react';
 import { useSession } from '@/auth/use-auth';
@@ -15,7 +16,8 @@ import type { RulesSectionProps } from './rules-draft';
 /**
  * Decision rights (ADR-063): who approves a change to an initiative in
  * delivery. The sponsor decides small changes, the MD/CEO larger ones and
- * the Board anything beyond the MD/CEO's limits.
+ * the Board anything beyond the MD/CEO's limits. Project resource requests
+ * go to the project's approver, then the MD/CEO (ADR-079).
  */
 export function DecisionRightsRules({
   draft,
@@ -29,6 +31,8 @@ export function DecisionRightsRules({
   const words = decisionRightsWords(rights, (v) => formatMoney(v, currency));
   const scopeId = useId();
   const error = (path: string) => errors.get(`decisionRights.${path}`);
+  const project = draft.projectRights;
+  const projectError = (path: string) => errors.get(`projectRights.${path}`);
 
   return (
     <div className="flex flex-col gap-6">
@@ -164,6 +168,42 @@ export function DecisionRightsRules({
         decides; when the only MD/CEO asks, the Board does. The Board cannot see
         sensitive initiatives, so their changes stay with the MD/CEO.
       </p>
+
+      <Card aria-labelledby="rights-project-title">
+        <CardHeader
+          titleId="rights-project-title"
+          title="Project resource requests"
+          description="Each project names an approver in its settings, picked by department. The approver decides a request within both limits; the MD/CEO decides above them. Leave a limit empty for no limit."
+        />
+        <CardBody className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <AmountSetting
+              label="Approver: up to (% of the project’s budget)"
+              value={project.approverMaxPct}
+              disabled={!editable}
+              error={projectError('approverMaxPct')}
+              onChange={(v) =>
+                onChange((c) => (c.projectRights.approverMaxPct = v))
+              }
+            />
+            <AmountSetting
+              label={`Approver: and up to (${currency})`}
+              value={project.approverMaxAmount}
+              disabled={!editable}
+              error={projectError('approverMaxAmount')}
+              onChange={(v) =>
+                onChange((c) => (c.projectRights.approverMaxAmount = v))
+              }
+            />
+          </div>
+          <p className="text-sm text-ink-muted">
+            {projectRightsWords(project, (v) => formatMoney(v, currency))}.
+            Nobody decides their own request: when the approver asks, or the
+            project has none, the MD/CEO decides. The Strategy Office sees every
+            request and decision.
+          </p>
+        </CardBody>
+      </Card>
     </div>
   );
 }

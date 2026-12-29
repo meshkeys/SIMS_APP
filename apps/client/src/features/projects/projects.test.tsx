@@ -32,6 +32,7 @@ const DETAIL: ProjectDetail = {
   owner: person(2, 'Hassan Musa'),
   ownerInvitee: null,
   sponsor: null,
+  approver: person(4, 'Tunde Bakare'),
   startDate: '2027-01-01',
   endDate: '2027-12-31',
   tasks: counts,
@@ -157,6 +158,12 @@ const BUDGET: ProjectBudget = {
       decisionNote: null,
       securedAt: null,
       late: true,
+      decider: {
+        level: 'APPROVER',
+        label: 'Tunde Bakare (ED, Business)',
+        reason:
+          'It costs ₦8m (8% of the project’s budget), within the approver’s limit of 10%',
+      },
       can: { edit: true, remove: true, decide: true, secure: false },
     },
   ],
@@ -172,6 +179,7 @@ function renderAt(
   setSession(null);
   window.history.replaceState(null, '', path);
   const sent: { path: string; body: unknown }[] = [];
+  const memberQueries: URLSearchParams[] = [];
   const record = (path: string) => (init: RequestInit) => {
     sent.push({ path, body: JSON.parse(String(init.body)) });
     if (path.startsWith('POST decision')) return json(200, budget);
@@ -187,9 +195,44 @@ function renderAt(
         record('POST decision'),
       'POST /api/v1/projects': record('POST /projects'),
       [`PATCH /api/v1/project-tasks/${id(20)}`]: record('PATCH task'),
+      [`PATCH /api/v1/projects/${id(1)}`]: record('PATCH project'),
+      'GET /api/v1/departments': () =>
+        json(200, [
+          {
+            id: id(70),
+            name: 'Finance',
+            code: null,
+            parentId: null,
+            memberCount: 2,
+          },
+        ]),
+      'GET /api/v1/members': (_init, url) => {
+        memberQueries.push(url.searchParams);
+        return json(200, {
+          items: [
+            {
+              membershipId: id(4),
+              name: 'Tunde Bakare',
+              email: 'tunde@example.com',
+              jobTitle: 'ED, Business',
+              department: { id: id(70), name: 'Finance' },
+              roles: ['EXECUTIVE_SPONSOR'],
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 8,
+        });
+      },
     },
   });
-  return { ...api, sent, ...render(<App />), user: userEvent.setup() };
+  return {
+    ...api,
+    sent,
+    memberQueries,
+    ...render(<App />),
+    user: userEvent.setup(),
+  };
 }
 
 describe('Projects', () => {
@@ -288,7 +331,7 @@ describe('Projects', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 
-  it('shows the budget and resources, and lets the Strategy Office decide', async () => {
+  it('shows the budget and resources, who each request goes to, and lets its decider decide', async () => {
     const { user, sent, container } = renderAt(`/projects/${id(1)}`);
     const section = await screen.findByRole('region', {
       name: 'Budget & resources',
@@ -301,6 +344,12 @@ describe('Projects', () => {
     ).toBeVisible();
     expect(
       within(section).getByText('Waiting for approval', { selector: 'span' }),
+    ).toBeVisible();
+    expect(
+      within(section).getByText('Goes to Tunde Bakare (ED, Business)'),
+    ).toBeVisible();
+    expect(
+      within(section).getByText(/within the approver’s limit of 10%/),
     ).toBeVisible();
     expect(
       within(section).getByRole('link', { name: /Upload budget sheet/ }),
@@ -321,6 +370,37 @@ describe('Projects', () => {
         {
           path: 'POST decision',
           body: { decision: 'APPROVED', note: 'Fine.' },
+        },
+      ]),
+    );
+  });
+
+  it('lets the Strategy Office pick the approver by department', async () => {
+    const { user, sent, memberQueries } = renderAt(`/projects/${id(1)}`);
+    expect(await screen.findByText('Approver')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit PRJ-001' });
+    await user.selectOptions(
+      await within(dialog).findByRole('combobox', {
+        name: 'Approver’s department',
+      }),
+      within(dialog).getByRole('option', { name: 'Finance' }),
+    );
+    const approver = within(dialog).getByRole('combobox', { name: 'Approver' });
+    await user.clear(approver);
+    await user.type(approver, 'tun');
+    await user.click(
+      await screen.findByRole('option', { name: /Tunde Bakare/ }),
+    );
+    expect(memberQueries.some((q) => q.get('departmentId') === id(70))).toBe(
+      true,
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          path: 'PATCH project',
+          body: expect.objectContaining({ approverId: id(4) }),
         },
       ]),
     );

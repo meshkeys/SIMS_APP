@@ -13,6 +13,8 @@ export const ALERT_SUBJECTS = [
   'INITIATIVE',
   /** A board question, intervention or comment, and replies to it (slice 56b). */
   'QUESTION',
+  /** A project's resource request: sent to its decider, then decided (slice 51i). */
+  'PROJECT_RESOURCE',
 ] as const;
 export const alertSubjectSchema = z.enum(ALERT_SUBJECTS);
 export type AlertSubject = z.infer<typeof alertSubjectSchema>;

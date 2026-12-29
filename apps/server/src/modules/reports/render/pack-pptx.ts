@@ -28,6 +28,14 @@ import {
   NO_CONTRIBUTIONS,
 } from './group-rows.js';
 import { MATTER_KIND, MATTER_STATUS } from './pack-html.js';
+import {
+  changeHeadings,
+  changeRows,
+  NO_CHANGES,
+  NO_REVIEW,
+  reviewLine,
+  sensitiveLine,
+} from './review-rows.js';
 
 const FONT = 'Calibri';
 
@@ -482,6 +490,41 @@ function addSection(pptx: Pptx, section: PackSection, pack: PackContent) {
           );
       });
       return;
+    case 'quarterly_review': {
+      if (!section.reviews.length) {
+        emptyNote(titled(pptx, section.title, pack), NO_REVIEW);
+        return;
+      }
+      const sensitive = sensitiveLine(section.sensitiveLeftOut);
+      paged(
+        section.changes,
+        PACK_ROWS_PER_PAGE.reviewChanges,
+        (rows, suffix) => {
+          const slide = titled(pptx, section.title + suffix, pack);
+          if (rows.length)
+            addTable(slide, changeHeadings(section), changeRows(section, rows));
+          else emptyNote(slide, NO_CHANGES);
+          slide.addText(
+            [
+              ...section.reviews.map(
+                (r) => `${reviewLine(r)}${r.summary ? ` ${r.summary}` : ''}`,
+              ),
+              ...(sensitive ? [sensitive] : []),
+            ].join('\n'),
+            {
+              x: 0.5,
+              y: 6.1,
+              w: 12.3,
+              h: 0.8,
+              fontFace: FONT,
+              fontSize: 10,
+              color: COLOURS.muted,
+            },
+          );
+        },
+      );
+      return;
+    }
     case 'benefits': {
       const slide = titled(pptx, section.title, pack);
       slide.addText(

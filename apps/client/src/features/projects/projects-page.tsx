@@ -30,6 +30,7 @@ import { useApiMutation, useApiQuery } from '@/lib/api/query';
 import { splitPerson } from '@/lib/assignee';
 import { formatDate, formatPercent } from '@/lib/format';
 import { holderName, PROJECT_STATUS } from './labels';
+import { ApproverPicker } from './approver-picker';
 
 /**
  * Projects (ADR-046): work delivered outside the strategic plan, such as a
@@ -262,6 +263,7 @@ function NewProjectDialog({
   const [description, setDescription] = useState('');
   const [owner, setOwner] = useState<string | null>(null);
   const [sponsor, setSponsor] = useState<string | null>(null);
+  const [approver, setApprover] = useState<string | null>(null);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const create = useApiMutation('createProject', {
@@ -281,6 +283,7 @@ function NewProjectDialog({
         ownerId: person.memberId,
         ownerInvitationId: person.invitationId,
         sponsorId: sponsor,
+        approverId: office ? approver : null,
         startDate: startDate || null,
         endDate: endDate || null,
       },
@@ -344,6 +347,7 @@ function NewProjectDialog({
           onChange={setOwner}
         />
         <PeoplePicker label="Sponsor" value={sponsor} onChange={setSponsor} />
+        {office && <ApproverPicker value={approver} onChange={setApprover} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Starts">
             {(c) => (

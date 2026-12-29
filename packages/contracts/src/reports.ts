@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isoDate, isoDateTime, personRefSchema } from './common.js';
 import { Health, Role, Trajectory } from './enums.js';
+import { REALIGNMENT_DECISIONS } from './realignment.js';
 
 // ---------------------------------------------------------------------------
 // Catalogue: templates, sections and audiences
@@ -14,6 +15,7 @@ export const REPORT_SECTIONS = {
   exceptions: 'Delayed & at-risk initiatives',
   decisions: 'Decisions required',
   matters_arising: 'Matters arising: board questions',
+  quarterly_review: 'Quarterly review decisions',
   benefits: 'Benefits realisation',
   register: 'Full initiative register (appendix)',
   pillar_overview: 'Pillar overview and objectives',
@@ -67,6 +69,7 @@ export const REPORT_TEMPLATES: Record<
       { key: 'delivery_vs_value', checked: true },
       { key: 'exceptions', checked: true },
       { key: 'decisions', checked: true },
+      { key: 'quarterly_review', checked: false },
       { key: 'matters_arising', checked: false },
       { key: 'benefits', checked: true },
       { key: 'register', checked: true },
@@ -84,6 +87,7 @@ export const REPORT_TEMPLATES: Record<
       { key: 'delivery_vs_value', checked: true },
       { key: 'exceptions', checked: true },
       { key: 'decisions', checked: true },
+      { key: 'quarterly_review', checked: true },
       { key: 'matters_arising', checked: true },
       { key: 'benefits', checked: true },
       { key: 'register', checked: false },
@@ -113,6 +117,7 @@ export const PACK_ROWS_PER_PAGE = {
   kpis: 12,
   initiatives: 12,
   matters: 6,
+  reviewChanges: 10,
   companies: 10,
   contributions: 12,
 } as const;
@@ -367,6 +372,40 @@ export const packSectionSchema = z.discriminatedUnion('key', [
     }),
     /** Interventions first, then open, answered and closed, oldest first. */
     matters: z.array(matterRow),
+  }),
+  z.object({
+    key: z.literal('quarterly_review'),
+    title: z.string(),
+    pages: z.int().min(1),
+    /** Reviews closed in the board period, oldest first. */
+    reviews: z.array(
+      z.object({
+        title: z.string(),
+        closedOn: isoDate,
+        closedBy: z.string().nullable(),
+        summary: z.string().nullable(),
+        counts: z.object({
+          continue: z.int().min(0),
+          speedUp: z.int().min(0),
+          pause: z.int().min(0),
+          stop: z.int().min(0),
+        }),
+      }),
+    ),
+    /** Every decision but a plain continue at the same priority, by review then code. */
+    changes: z.array(
+      z.object({
+        review: z.string(),
+        code: z.string(),
+        title: z.string(),
+        decision: z.enum(REALIGNMENT_DECISIONS),
+        priorityBefore: z.int().nullable(),
+        priority: z.int(),
+        reason: z.string().nullable(),
+      }),
+    ),
+    /** Changes on sensitive initiatives left out for this audience (still counted). */
+    sensitiveLeftOut: z.int().min(0),
   }),
   z.object({
     key: z.literal('benefits'),

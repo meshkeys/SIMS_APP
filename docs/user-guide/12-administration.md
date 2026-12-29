@@ -60,6 +60,16 @@ Who approves a **change request** (chapter 5), by size:
 - **Date changes:** how many days later the end date may move for the sponsor and for the
   MD/CEO.
 - **Scope changes:** who approves a change to what the initiative will deliver.
+- **Project resource requests:** how large a request a project's approver may decide, as
+  a share of the project's budget and, if wanted, as an amount. Anything larger goes to the
+  MD/CEO. Each project names its approver (chapter 10).
+
+![Project resource requests](images/admin-project-rights.jpg)
+
+1. **Approver: up to (% of the project's budget):** the largest request the project's
+   approver decides, as a share of the project's total budget (sample limit: 10%).
+2. **Approver: and up to:** an amount limit as well, if wanted. Empty means no limit. A
+   request above either limit goes to the MD/CEO.
 
 ## Board oversight {#board-oversight-rules}
 

@@ -410,6 +410,86 @@ describe('group of companies (slice 56d2)', () => {
   });
 });
 
+describe('quarterly review decisions (slice 51h)', () => {
+  const change = (
+    code: string,
+    decision: 'CONTINUE' | 'SPEED_UP' | 'PAUSE' | 'STOP',
+    over: { isSensitive?: boolean; priorityBefore?: number } = {},
+  ) => ({
+    initiativeId: `id-${code}`,
+    code,
+    title: `${code} title`,
+    isSensitive: over.isSensitive ?? false,
+    decision,
+    priorityBefore: over.priorityBefore ?? 2,
+    priority: decision === 'SPEED_UP' ? 1 : 2,
+    reason: decision === 'CONTINUE' ? null : 'Funding moved',
+  });
+  const REVIEWS: NonNullable<SnapshotDataV2['reviews']> = [
+    {
+      title: 'Q3 2026 review',
+      closedOn: '2026-09-28',
+      closedBy: 'Amara Bello',
+      summary: 'Two pauses to fund digital.',
+      counts: { CONTINUE: 20, SPEED_UP: 1, PAUSE: 1, STOP: 1 },
+      changes: [
+        change('DIG-004', 'SPEED_UP'),
+        change('OPS-002', 'PAUSE', { isSensitive: true }),
+        change('REV-007', 'STOP'),
+      ],
+    },
+  ];
+  const build = (audience: 'BOARD' | 'EXCO', reviews = REVIEWS) => {
+    const pack = assemblePack(
+      { ...DATA, reviews },
+      { ...ALL_BOARD, audience, sections: ['quarterly_review'] },
+      context,
+    );
+    const section = pack.sections[0]!;
+    if (section.key !== 'quarterly_review') throw new Error(section.key);
+    return section;
+  };
+
+  it('lists the decisions that changed something, hiding sensitive ones from the Board', () => {
+    const board = build('BOARD');
+    expect(board.reviews).toEqual([
+      {
+        title: 'Q3 2026 review',
+        closedOn: '2026-09-28',
+        closedBy: 'Amara Bello',
+        summary: 'Two pauses to fund digital.',
+        counts: { continue: 20, speedUp: 1, pause: 1, stop: 1 },
+      },
+    ]);
+    expect(board.changes.map((c) => [c.code, c.decision])).toEqual([
+      ['DIG-004', 'SPEED_UP'],
+      ['REV-007', 'STOP'],
+    ]);
+    expect(board.changes[0]).toMatchObject({
+      review: 'Q3 2026 review',
+      priorityBefore: 2,
+      priority: 1,
+    });
+    expect(board.sensitiveLeftOut).toBe(1);
+    expect(board.pages).toBe(1);
+
+    const exco = build('EXCO');
+    expect(exco.changes).toHaveLength(3);
+    expect(exco.sensitiveLeftOut).toBe(0);
+  });
+
+  it('is one page saying so when no review closed, or in older snapshots', () => {
+    const none = build('BOARD', []);
+    expect(none).toMatchObject({ reviews: [], changes: [], pages: 1 });
+    const older = assemblePack(
+      DATA,
+      { ...ALL_BOARD, sections: ['quarterly_review'] },
+      context,
+    ).sections[0]!;
+    expect(older).toMatchObject({ reviews: [], pages: 1 });
+  });
+});
+
 describe('pack names and versions', () => {
   it('lists board questions as matters arising, interventions first, hiding sensitive ones from the Board', () => {
     const matter = (

@@ -20,7 +20,6 @@ import { uuidv7 } from '../../common/ids/uuidv7.js';
 import {
   canSeeProject,
   isClosed,
-  isProjectOffice,
 } from '../../domain/projects/project-access.js';
 import {
   budgetTotals,
@@ -38,7 +37,13 @@ import {
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { AuthContext } from '../auth/index.js';
 import { toDate } from '../delivery/write-access.js';
+import { alertResource } from '../alerts/raise-alerts.js';
 import { personSelect, toPersonRef } from '../people/person.js';
+import {
+  alertDeciders,
+  rerouteAndAlert,
+  routeResourceRequest,
+} from './resource-routing.js';
 
 const budgetInclude = {
   workstreams: {
@@ -54,6 +59,7 @@ const budgetInclude = {
       budgetLine: { select: { id: true, category: true } },
       requestedBy: personSelect,
       decidedBy: personSelect,
+      routedTo: personSelect,
     },
   },
 } satisfies Prisma.ProjectInclude;
@@ -87,6 +93,7 @@ export async function loadBudgetProject(
       createdById: project.createdById,
       ownerId: project.ownerId,
       sponsorId: project.sponsorId,
+      approverId: project.approverId,
       leadIds: project.workstreams.flatMap((w) => (w.leadId ? [w.leadId] : [])),
       assigneeIds: project.tasks.flatMap((t) =>
         t.assigneeId ? [t.assigneeId] : [],
@@ -103,7 +110,7 @@ export async function loadBudgetProject(
 /**
  * A project's budget lines and the resources it needs (ADR-048). The owner
  * keeps the budget; the owner and workstream leads request resources; the
- * Strategy Office approves or declines them.
+ * project's approver or the MD/CEO decides them (ADR-079).
  */
 @Injectable()
 export class ProjectBudgetService {
@@ -180,6 +187,7 @@ export class ProjectBudgetService {
             neededBy < today &&
             r.status !== 'SECURED' &&
             r.status !== 'DECLINED',
+          decider: deciderView(r),
           can: resourcePermissions(caller, project, r),
         };
       }),
@@ -191,7 +199,9 @@ export class ProjectBudgetService {
         request:
           canRequestFor(caller, project, null) ||
           project.workstreams.some((w) => canRequestFor(caller, project, w)),
-        decide: isProjectOffice(caller) && !isClosed(project.status),
+        decide: project.resources.some(
+          (r) => resourcePermissions(caller, project, r).decide,
+        ),
       },
     };
   }
@@ -231,6 +241,7 @@ export class ProjectBudgetService {
         entityId: id,
         after: { project: project.code, ...input },
       });
+      await this.reroute(tx, project.id);
     });
     return this.budget(caller, projectId);
   }
@@ -266,6 +277,7 @@ export class ProjectBudgetService {
         },
         after: input,
       });
+      if (input.budgeted !== undefined) await this.reroute(tx, project.id);
       return project.id;
     });
     return this.budget(caller, projectId);
@@ -288,9 +300,15 @@ export class ProjectBudgetService {
           budgeted: line.budgeted.toString(),
         },
       });
+      await this.reroute(tx, project.id);
       return project.id;
     });
     return this.budget(caller, projectId);
+  }
+
+  /** Waiting requests follow the project's budget and cost to whoever decides them now. */
+  private async reroute(tx: TenantTransactionClient, projectId: string) {
+    await rerouteAndAlert(tx, projectId);
   }
 
   private assertBudget(caller: AuthContext, project: BudgetProject) {
@@ -318,6 +336,12 @@ export class ProjectBudgetService {
           'Only the project’s owner, the Strategy Office and workstream leads (for their own workstream) request resources.',
         );
       const id = uuidv7();
+      const route = await routeResourceRequest(tx, {
+        approverId: project.approverId,
+        requestedById: caller.membershipId,
+        cost: input.estimatedCost,
+        budget: budgetOf(project),
+      });
       await tx.projectResource.create({
         data: {
           id,
@@ -332,14 +356,16 @@ export class ProjectBudgetService {
           workstreamId: input.workstreamId,
           budgetLineId: input.budgetLineId,
           requestedById: caller.membershipId,
+          ...route,
         },
       });
       await recordAudit(tx, {
         action: 'RESOURCE_REQUESTED',
         entityType: 'ProjectResource',
         entityId: id,
-        after: { project: project.code, ...input },
+        after: { project: project.code, ...input, ...route },
       });
+      await alertDeciders(tx, id, route, 'asked for it', caller.membershipId);
     });
     return this.budget(caller, projectId);
   }
@@ -389,6 +415,8 @@ export class ProjectBudgetService {
         entityId: id,
         after: input,
       });
+      // A new cost may take it past the approver's limit, or back within it.
+      if (input.estimatedCost !== undefined) await this.reroute(tx, project.id);
       return project.id;
     });
     return this.budget(caller, projectId);
@@ -430,11 +458,17 @@ export class ProjectBudgetService {
     const projectId = await this.db.transaction(async (tx) => {
       const { project, resource } = await this.findResource(tx, caller, id);
       if (isClosed(project.status)) throw projectClosed();
-      if (!resourcePermissions(caller, project, resource).decide)
+      if (resource.status !== 'REQUESTED')
         throw new ConflictException({
           code: 'RESOURCE_DECIDED',
           message: 'This request has already been decided.',
         });
+      if (!resourcePermissions(caller, project, resource).decide)
+        throw notAllowed(
+          resource.requestedById === caller.membershipId
+            ? 'You asked for this, so someone else decides it.'
+            : `This request goes to ${deciderView(resource).label}.`,
+        );
       await tx.projectResource.update({
         where: { id },
         data: {
@@ -453,6 +487,14 @@ export class ProjectBudgetService {
         entityId: id,
         after: { project: project.code, name: resource.name, note: input.note },
       });
+      await alertResource(
+        tx,
+        id,
+        input.decision === 'APPROVED'
+          ? 'approved it'
+          : `declined it${input.note ? ` (${input.note.slice(0, 120)})` : ''}`,
+        [resource.requestedById, project.ownerId],
+      );
       return project.id;
     });
     return this.budget(caller, projectId);
@@ -534,3 +576,36 @@ const lineTaken = (category: string) =>
     code: 'BUDGET_LINE_EXISTS',
     message: `This project already has a budget line for ${category}.`,
   });
+
+const budgetOf = (project: BudgetProject) =>
+  project.budgetLines.reduce((sum, l) => sum + toNumber(l.budgeted), 0);
+
+const LEVEL_LABEL = {
+  CEO: 'MD/CEO',
+  STRATEGY_OFFICE: 'Strategy Office',
+} as const;
+
+/** Who a request waits on, in words: "Ada Obi (ED Finance)", "MD/CEO". */
+function deciderView(resource: {
+  deciderLevel: string;
+  deciderReason: string | null;
+  routedTo: { jobTitle: string | null; user: { name: string } } | null;
+}) {
+  const level =
+    resource.deciderLevel === 'APPROVER' && resource.routedTo
+      ? ('APPROVER' as const)
+      : resource.deciderLevel === 'STRATEGY_OFFICE'
+        ? ('STRATEGY_OFFICE' as const)
+        : ('CEO' as const);
+  const person = resource.routedTo;
+  return {
+    level,
+    label:
+      level === 'APPROVER' && person
+        ? person.jobTitle
+          ? `${person.user.name} (${person.jobTitle})`
+          : person.user.name
+        : LEVEL_LABEL[level === 'APPROVER' ? 'CEO' : level],
+    reason: resource.deciderReason,
+  };
+}

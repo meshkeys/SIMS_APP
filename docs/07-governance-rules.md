@@ -33,6 +33,7 @@ enforced by the database.
 | | `answerQuestionsWithinDays` / `answerInterventionsWithinDays` — calendar days management has to answer before a question is overdue and goes to the MD/CEO | 14 / 7 |
 | `reviewLine` | `lineManagerFirst` — the owner's line manager checks a monthly update before the Strategy Office verifies it — see 7.9 | No |
 | | `sponsorConfirms` — the sponsor confirms a verified update; off, verification approves it | Yes |
+| `projectRights` | `approverMaxPct`, `approverMaxAmount` — a project's approver decides a resource request up to this share of the project's budget and this amount; above goes to the MD/CEO. Empty means no limit — see 7.11 | 10% / no amount |
 
 ## 7.2 Escalation ladder
 
@@ -264,3 +265,17 @@ reviews every two weeks or monthly; the Board reviews less often (7.8).
   before the one before it (`A stage cannot start before the one before it`), and the
   report is issued on or after the last day of sponsor review.
 - A period records the cadence it opened with, so a change applies from the next cycle.
+
+## 7.11 Project resource requests (slice 51i)
+
+Who decides a project's resource request (chapter 26.5.1, ADR-079). Set in
+Administration → Decision rights, under **Project resource requests**.
+
+- Each project names an **approver** in its settings. The approver decides a request whose
+  cost is within **both** limits: `approverMaxPct` of the project's total budget and
+  `approverMaxAmount`. Anything above goes to the **MD/CEO**. An empty limit is no limit;
+  both empty, the approver decides every request.
+- A request with no cost stays with the approver. On a project with no budget yet a share
+  cannot be measured, so only an amount limit keeps a request with the approver.
+- Nobody decides their own request; the fallbacks are in chapter 26.5.1.
+- Stored rulesets from before the section get the default: 10% of the budget, no amount.

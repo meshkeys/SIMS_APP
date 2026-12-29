@@ -118,8 +118,9 @@ describe('Board pack builder', () => {
       screen.getByRole('checkbox', { name: /Full initiative register/ }),
     ).not.toBeChecked();
 
-    // Cover, summary, pillars, matrix, two exception pages, decisions, benefits.
-    expect(screen.getByText('Page 1 of 8')).toBeVisible();
+    // Cover, summary, pillars, matrix, two exception pages, decisions,
+    // quarterly review, benefits.
+    expect(screen.getByText('Page 1 of 9')).toBeVisible();
     expect(sent[0]).toMatchObject({
       route: 'preview',
       body: {
@@ -163,6 +164,28 @@ describe('Board pack builder', () => {
     ).toBeVisible();
   });
 
+  it('previews the quarterly review decisions (slice 51h)', async () => {
+    const { user } = renderReports();
+    const review = await screen.findByRole('checkbox', {
+      name: /Quarterly review decisions/,
+    });
+    expect(review).toBeChecked();
+    await screen.findByText('Page 1 of 9');
+    // Cover, summary, pillars, matrix, two exception pages, decisions, then the review.
+    for (let i = 0; i < 7; i++)
+      await user.click(screen.getByRole('button', { name: 'Next page' }));
+    const page = screen.getByRole('figure', {
+      name: /Quarterly review decisions/,
+    });
+    expect(
+      within(page).getByText(/Q3 2026 review: 28 continue, 1 speed up/),
+    ).toBeVisible();
+    expect(
+      within(page).getByText('DIG-004 Launch Digital Investment Platform'),
+    ).toBeVisible();
+    expect(within(page).getByText('2 → 1')).toBeVisible();
+  });
+
   it('leaves Group of companies out for a company with no subsidiaries', async () => {
     const { sent } = renderReports();
     expect(
@@ -178,7 +201,7 @@ describe('Board pack builder', () => {
 
   it('pages through the preview, showing the narrative as it is typed', async () => {
     const { user } = renderReports();
-    await screen.findByText('Page 1 of 8');
+    await screen.findByText('Page 1 of 9');
     await user.type(
       screen.getByRole('textbox', { name: /Executive narrative/ }),
       'Execution is broadly on plan.',
@@ -191,7 +214,7 @@ describe('Board pack builder', () => {
     expect(
       within(page).getByText('Execution is broadly on plan.'),
     ).toBeVisible();
-    expect(screen.getByText('Page 2 of 8')).toBeVisible();
+    expect(screen.getByText('Page 2 of 9')).toBeVisible();
     for (let i = 0; i < 3; i++)
       await user.click(screen.getByRole('button', { name: 'Next page' }));
     expect(
@@ -203,20 +226,20 @@ describe('Board pack builder', () => {
 
   it('updates the page count as sections are ticked', async () => {
     const { user } = renderReports();
-    await screen.findByText('Page 1 of 8');
+    await screen.findByText('Page 1 of 9');
     await user.click(
       screen.getByRole('checkbox', { name: /Full initiative register/ }),
     );
-    expect(screen.getByText('Page 1 of 10')).toBeVisible();
+    expect(screen.getByText('Page 1 of 11')).toBeVisible();
     await user.click(
       screen.getByRole('checkbox', { name: /Benefits realisation/ }),
     );
-    expect(screen.getByText('Page 1 of 9')).toBeVisible();
+    expect(screen.getByText('Page 1 of 10')).toBeVisible();
   });
 
   it('switches template, audience and default sections together', async () => {
     const { user, sent } = renderReports();
-    await screen.findByText('Page 1 of 8');
+    await screen.findByText('Page 1 of 9');
     await user.click(
       screen.getByRole('radio', { name: /Monthly management report/ }),
     );
@@ -242,7 +265,7 @@ describe('Board pack builder', () => {
 
   it('generates the pack in the chosen formats', async () => {
     const { user, sent } = renderReports();
-    await screen.findByText('Page 1 of 8');
+    await screen.findByText('Page 1 of 9');
     await user.type(
       screen.getByRole('textbox', { name: /Executive narrative/ }),
       'Digital delivery is slipping.',
@@ -274,6 +297,7 @@ describe('Board pack builder', () => {
           'delivery_vs_value',
           'exceptions',
           'decisions',
+          'quarterly_review',
           'matters_arising',
           'benefits',
         ],

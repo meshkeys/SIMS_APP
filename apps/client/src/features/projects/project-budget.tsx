@@ -49,8 +49,8 @@ const amount = (text: string) =>
 /**
  * The project's budget lines and the resources it needs (ADR-048): the owner
  * keeps the budget and records spend; the owner and workstream leads request
- * resources; the Strategy Office approves them; the requester marks them
- * secured.
+ * resources; the project's approver or the MD/CEO decides them (ADR-079);
+ * the requester marks them secured.
  */
 export function ProjectBudgetSection({ projectId }: { projectId: string }) {
   const budget = useApiQuery('getProjectBudget', {
@@ -103,7 +103,8 @@ function Budget({ budget }: { budget: ProjectBudget }) {
           </h2>
           <p className="text-sm text-ink-muted">
             What the project may spend, what it has spent, and what it still
-            needs. The Strategy Office approves each resource.
+            needs. The project’s approver decides each resource request, or the
+            MD/CEO above the approver’s limit.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -263,7 +264,7 @@ function Budget({ budget }: { budget: ProjectBudget }) {
               title="No resources requested"
               description={
                 can.request
-                  ? 'Request the people, equipment, software, funding or space the project needs. The Strategy Office approves each one.'
+                  ? 'Request the people, equipment, software, funding or space the project needs. The project’s approver decides each one, or the MD/CEO above the approver’s limit.'
                   : 'The project’s owner and workstream leads request what the project needs.'
               }
             />
@@ -386,10 +387,17 @@ function ResourceRow({
         {resource.justification && (
           <p className="mt-1 text-sm text-ink">{resource.justification}</p>
         )}
+        {resource.status === 'REQUESTED' && (
+          <p className="mt-1 text-xs text-ink-muted">
+            <span className="font-medium text-ink">
+              Goes to {resource.decider.label}
+            </span>
+            {resource.decider.reason ? ` · ${resource.decider.reason}` : ''}
+          </p>
+        )}
         {resource.decisionNote && (
           <p className="mt-1 text-sm text-ink-muted italic">
-            {resource.decidedBy?.name ?? 'Strategy Office'}:{' '}
-            {resource.decisionNote}
+            {resource.decidedBy?.name ?? 'Decided'}: {resource.decisionNote}
           </p>
         )}
         {secure.error && (
@@ -641,7 +649,7 @@ function ResourceDialog({
       description={
         resource && !editable
           ? 'This request has been decided, so it can no longer be changed.'
-          : 'The Strategy Office approves or declines each request.'
+          : 'The project’s approver decides it, or the MD/CEO above the approver’s limit.'
       }
       footer={
         <>

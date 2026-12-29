@@ -8,6 +8,7 @@ import type { RulesetConfig } from '../../domain/rulesets/ruleset-config.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { Health } from '../../generated/prisma/enums.js';
 import { captureMatters } from '../questions/matters-arising.js';
+import { captureReviews } from '../realignment/review-decisions.js';
 import { captureGroup } from './group-snapshot.js';
 
 /** Business cases that count for benefits (as on the performance page). */
@@ -158,6 +159,26 @@ export async function captureReportSnapshot(
     boardStart < period.startDate ? boardStart : period.startDate,
   );
 
+  // Quarterly reviews (slice 51h): those closed since the board period
+  // before this one was locked, so a review closed just after a quarter
+  // ends goes in that quarter's pack and in no other.
+  const previous = await tx.reportingPeriod.findFirst({
+    where: {
+      organisationId: input.organisationId,
+      status: 'LOCKED',
+      endDate: { lt: boardStart },
+      lockedAt: { not: null },
+    },
+    orderBy: { endDate: 'desc' },
+    select: { lockedAt: true },
+  });
+  const reviews = await captureReviews(
+    tx,
+    input.organisationId,
+    previous?.lockedAt ?? boardStart,
+    now,
+  );
+
   // A holding company's pack shows its subsidiaries' own locked figures.
   const group = await captureGroup(tx, input.organisationId, now);
 
@@ -245,6 +266,7 @@ export async function captureReportSnapshot(
     })),
     matters,
     group,
+    reviews,
     escalations: {
       byLevel: rules.escalation.levels.map((l) => ({
         level: l.level,

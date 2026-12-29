@@ -116,6 +116,17 @@ export const resourceViewSchema = z.object({
   decidedAt: isoDateTime.nullable(),
   decisionNote: z.string().nullable(),
   securedAt: isoDateTime.nullable(),
+  /**
+   * Who decides it and why (slice 51i, ADR-079): the project's approver or
+   * the MD/CEO, by its cost. Requests sent before then went to the Strategy
+   * Office and keep it.
+   */
+  decider: z.object({
+    level: z.enum(['APPROVER', 'CEO', 'STRATEGY_OFFICE']),
+    /** "Ngozi Eze (Executive Director, Finance)", "MD/CEO", "Strategy Office". */
+    label: z.string(),
+    reason: z.string().nullable(),
+  }),
   /** Needed-by date passed and not secured yet. */
   late: z.boolean(),
   can: z.object({
@@ -123,7 +134,7 @@ export const resourceViewSchema = z.object({
     edit: z.boolean(),
     /** Withdraw it (waiting, or declined). */
     remove: z.boolean(),
-    /** Approve or decline (the Strategy Office). */
+    /** Approve or decline: whoever it went to, never its requester. */
     decide: z.boolean(),
     /** Mark it secured, once approved. */
     secure: z.boolean(),
@@ -149,7 +160,7 @@ export const projectBudgetSchema = z.object({
     editBudget: z.boolean(),
     /** Request resources (the owner, the Strategy Office, workstream leads). */
     request: z.boolean(),
-    /** Approve or decline requests. */
+    /** Decide at least one waiting request. */
     decide: z.boolean(),
   }),
 });

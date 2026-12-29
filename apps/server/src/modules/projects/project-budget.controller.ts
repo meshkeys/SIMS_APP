@@ -24,7 +24,6 @@ import {
   decideResourceSchema,
   idSchema,
   type ProjectBudget,
-  STRATEGY_EDITOR_ROLES,
   type UpdateBudgetLineInput,
   updateBudgetLineSchema,
   type UpdateResourceInput,
@@ -33,7 +32,7 @@ import {
 } from '@sims/contracts';
 import type { Response } from 'express';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
-import { type AuthContext, CurrentAuth, Roles } from '../auth/index.js';
+import { type AuthContext, CurrentAuth } from '../auth/index.js';
 import { attachment } from '../documents/documents.controller.js';
 import type { IncomingFile } from '../documents/documents.service.js';
 import { SingleFileUploadInterceptor } from '../documents/single-file-upload.interceptor.js';
@@ -114,8 +113,8 @@ export class ProjectBudgetController {
     return this.budgets.remove(caller, resourceId);
   }
 
+  /** Whoever the request went to decides (ADR-079): checked in the service. */
   @Post('project-resources/:id/decision')
-  @Roles(...STRATEGY_EDITOR_ROLES)
   @HttpCode(HttpStatus.OK)
   decide(
     @CurrentAuth() caller: AuthContext,

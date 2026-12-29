@@ -8,7 +8,8 @@ import { createAdminPool } from '../setup/admin-db.js';
 import { createTestApp } from '../setup/create-app.js';
 import { loadDemo, signInAs } from '../setup/demo.js';
 
-const AMARA = emailFor('strategyHead'); // Strategy Office: approves resources
+const AMARA = emailFor('strategyHead'); // Strategy Office: sees requests
+const CEO = emailFor('ceo'); // decides when the project has no approver
 const HASSAN = emailFor('headDigital'); // owns the project, keeps the budget
 const FINANCE = emailFor('headFinance'); // leads the Finance workstream
 const HR = emailFor('headHR'); // leads the HR workstream
@@ -215,10 +216,19 @@ describe('Project budget and resources (e2e)', () => {
     });
   });
 
-  it('lets only the Strategy Office decide, then the requester secures it', async () => {
+  it('sends a request with no project approver to the MD/CEO, then the requester secures it', async () => {
     const office = await call(AMARA, 'get', `/projects/${projectId}/budget`);
-    expect(office.body.can.decide).toBe(true);
-    expect(office.body.resources[0].can.decide).toBe(true);
+    expect(office.body.can.decide).toBe(false);
+    expect(office.body.resources[0].decider).toMatchObject({
+      level: 'CEO',
+      label: 'MD/CEO',
+    });
+    expect(office.body.resources[0].decider.reason).toContain(
+      'above the approver’s limit of 10%',
+    );
+    const ceo = await call(CEO, 'get', `/projects/${projectId}/budget`);
+    expect(ceo.body.can.decide).toBe(true);
+    expect(ceo.body.resources[0].can.decide).toBe(true);
 
     expect(
       (
@@ -232,8 +242,15 @@ describe('Project budget and resources (e2e)', () => {
         .status,
     ).toBe(409);
 
+    expect(
+      (
+        await call(AMARA, 'post', `/project-resources/${laptops}/decision`, {
+          decision: 'APPROVED',
+        })
+      ).status,
+    ).toBe(403);
     const approved = await call(
-      AMARA,
+      CEO,
       'post',
       `/project-resources/${laptops}/decision`,
       { decision: 'APPROVED', note: 'Within the technology budget.' },
@@ -241,7 +258,7 @@ describe('Project budget and resources (e2e)', () => {
     expect(approved.status).toBe(200);
     expect(approved.body.resources[0]).toMatchObject({
       status: 'APPROVED',
-      decidedBy: { membershipId: member[AMARA] },
+      decidedBy: { membershipId: member[CEO] },
       decisionNote: 'Within the technology budget.',
     });
     expect(approved.body.totals).toMatchObject({
@@ -355,7 +372,7 @@ describe('Project budget and resources (e2e)', () => {
 
   it('withdraws, removes lines, freezes when closed, and keeps an audit trail', async () => {
     const declined = await call(
-      AMARA,
+      CEO,
       'post',
       `/project-resources/${analysts}/decision`,
       { decision: 'DECLINED', note: 'Hire after opening.' },

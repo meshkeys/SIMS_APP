@@ -39,6 +39,11 @@ export interface SnapshotDataV2 {
    * subsidiaries; missing on snapshots taken before it.
    */
   group?: SnapshotGroupCompany[];
+  /**
+   * Quarterly reviews closed since the board period before this one was
+   * locked (slice 51h). Missing on snapshots taken before it: none.
+   */
+  reviews?: SnapshotReview[];
   escalations: { byLevel: { level: number; name: string; open: number }[] };
   benefits: { currency: string; year: number } & Pick<
     BenefitYear,
@@ -120,6 +125,26 @@ export interface SnapshotMatter {
   answer: string | null;
   answeredBy: string | null;
   closedOn: string | null;
+}
+
+export interface SnapshotReview {
+  title: string;
+  closedOn: string;
+  closedBy: string | null;
+  summary: string | null;
+  /** How many initiatives got each decision. */
+  counts: Record<'CONTINUE' | 'SPEED_UP' | 'PAUSE' | 'STOP', number>;
+  /** Decisions other than a plain continue at the same priority. */
+  changes: {
+    initiativeId: string;
+    code: string;
+    title: string;
+    isSensitive: boolean;
+    decision: 'CONTINUE' | 'SPEED_UP' | 'PAUSE' | 'STOP';
+    priorityBefore: number | null;
+    priority: number;
+    reason: string | null;
+  }[];
 }
 
 export interface SnapshotGroupCompany {

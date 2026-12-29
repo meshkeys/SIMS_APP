@@ -2,6 +2,7 @@ import {
   PACK_ROWS_PER_PAGE,
   type PackContent,
   type PackSection,
+  REALIGNMENT_DECISION_LABELS,
   ROLE_LABELS,
 } from '@sims/contracts';
 import type { ReactNode } from 'react';
@@ -286,6 +287,44 @@ function sectionPages(section: PackSection, currency: string): PreviewPage[] {
               No board questions are open, and none were closed this period.
             </p>
           ),
+      );
+    case 'quarterly_review':
+      if (section.reviews.length === 0)
+        return [
+          {
+            title,
+            body: <p>No quarterly review was closed in this period.</p>,
+          },
+        ];
+      return paged(
+        title,
+        section.changes,
+        PACK_ROWS_PER_PAGE.reviewChanges,
+        (rows) => (
+          <>
+            {(rows.length === 0 || rows[0] === section.changes[0]) &&
+              section.reviews.map((r) => (
+                <p key={r.title} className="mb-1 text-[0.6rem] text-ink-muted">
+                  {r.title}: {r.counts.continue} continue, {r.counts.speedUp}{' '}
+                  speed up, {r.counts.pause} pause, {r.counts.stop} stop
+                </p>
+              ))}
+            {rows.length ? (
+              <MiniTable
+                headings={['Initiative', 'Decision', 'Priority']}
+                rows={rows.map((c) => [
+                  `${c.code} ${c.title}`,
+                  REALIGNMENT_DECISION_LABELS[c.decision],
+                  c.priorityBefore !== null && c.priorityBefore !== c.priority
+                    ? `${c.priorityBefore} → ${c.priority}`
+                    : String(c.priority),
+                ])}
+              />
+            ) : (
+              <p>Every initiative continues at the same priority.</p>
+            )}
+          </>
+        ),
       );
     case 'benefits': {
       const max = Math.max(

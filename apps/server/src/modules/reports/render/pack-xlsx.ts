@@ -1,6 +1,7 @@
 import {
   type PackContent,
   type PackInitiativeRow,
+  REALIGNMENT_DECISION_LABELS,
   REPORT_AUDIENCES,
   ROLE_LABELS,
 } from '@sims/contracts';
@@ -12,6 +13,7 @@ import {
   TRAJECTORY_LABEL,
 } from './formatting.js';
 import { GROUP_NOTE } from './group-rows.js';
+import { NO_REVIEW } from './review-rows.js';
 import { MATTER_KIND, MATTER_STATUS } from './pack-html.js';
 
 /** Excel fill colours need an alpha byte. */
@@ -255,6 +257,52 @@ export async function renderPackXlsx(pack: PackContent): Promise<Buffer> {
             answer: m.answer ?? '',
             answeredBy: m.answeredBy ?? '',
             closedOn: m.closedOn ? new Date(`${m.closedOn}T00:00:00Z`) : null,
+          });
+        break;
+      }
+      case 'quarterly_review': {
+        const reviews = sheetWith(workbook, 'Quarterly reviews', [
+          { header: 'Review', key: 'title', width: 22 },
+          {
+            header: 'Closed on',
+            key: 'closedOn',
+            width: 13,
+            style: { numFmt: 'dd mmm yyyy' },
+          },
+          { header: 'Closed by', key: 'closedBy', width: 24 },
+          { header: 'Continue', key: 'continue', width: 10 },
+          { header: 'Speed up', key: 'speedUp', width: 10 },
+          { header: 'Pause', key: 'pause', width: 9 },
+          { header: 'Stop', key: 'stop', width: 9 },
+          { header: 'Summary', key: 'summary', width: 70 },
+        ]);
+        for (const r of section.reviews)
+          reviews.addRow({
+            title: r.title,
+            closedOn: new Date(`${r.closedOn}T00:00:00Z`),
+            closedBy: r.closedBy ?? '',
+            ...r.counts,
+            summary: r.summary ?? '',
+          });
+        if (!section.reviews.length) reviews.addRow({ title: NO_REVIEW });
+        const changes = sheetWith(workbook, 'Review decisions', [
+          { header: 'Review', key: 'review', width: 22 },
+          { header: 'Code', key: 'code', width: 10 },
+          { header: 'Initiative', key: 'title', width: 44 },
+          { header: 'Decision', key: 'decision', width: 12 },
+          { header: 'Priority before', key: 'before', width: 15 },
+          { header: 'Priority', key: 'priority', width: 10 },
+          { header: 'Reason', key: 'reason', width: 70 },
+        ]);
+        for (const c of section.changes)
+          changes.addRow({
+            review: c.review,
+            code: c.code,
+            title: c.title,
+            decision: REALIGNMENT_DECISION_LABELS[c.decision],
+            before: c.priorityBefore,
+            priority: c.priority,
+            reason: c.reason ?? '',
           });
         break;
       }

@@ -828,7 +828,7 @@ screen(["projects", "project-page", "project-budget"], async (b) => {
     area: "main",
     from: { text: "Budget & resources", exact: true },
     scrollTo: { text: "Budget & resources", exact: true },
-    height: 760,
+    height: 1000,
   });
 });
 
@@ -903,6 +903,20 @@ screen(
     await shot(p, OUT, "admin-reminders", { height: 820 });
   },
 );
+
+// Project resource requests (slice 51i): only its card.
+screen("admin-project-rights", async (b) => {
+  const p = await signIn(b, STRATEGY_OFFICE);
+  await open(p, "/admin?section=rights");
+  await shot(p, OUT, "admin-project-rights", {
+    area: { selector: 'section[aria-labelledby="rights-project-title"]' },
+    scrollTo: { selector: 'section[aria-labelledby="rights-project-title"]' },
+    marks: [
+      { n: 1, text: "Approver: up to (% of the project’s budget)", at: "right" },
+      { n: 2, text: "Approver: and up to", at: "right" },
+    ],
+  });
+});
 
 // The reporting line (slice 56e2): only its card, so the side menu stays out.
 screen("admin-review-line", async (b) => {

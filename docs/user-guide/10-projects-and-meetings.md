@@ -18,7 +18,8 @@ figures.
 ![The projects page](images/projects.jpg)
 
 1. **New project** (people allowed by the Strategy Office): give it a name, an owner, a
-   sponsor and dates.
+   sponsor and dates. The Strategy Office also picks its **approver** (see Budget &
+   resources).
 2. **A project card:** its status and health (here **Delayed**), the share of tasks done,
    the owner and end date, how many tasks are done or overdue, the next key milestone, how
    much of the budget is used and any resources waiting for approval. Click it to open it.
@@ -47,8 +48,16 @@ missed), the overdue tasks and the projects completed.
   approval**. The gold bar shows the share spent.
 - **Budget lines:** the budget split by category (for example Fit-out, Technology), each
   with its own figures. Type a new spent figure with the pencil.
-- **Resources needed:** people, equipment or money the project asks for. The Strategy
-  Office presses **Decide** to approve or decline each request.
+- **Resources needed:** people, equipment or money the project asks for. Each request says
+  who it **goes to** and why. The project's **approver** decides it while its cost is within
+  the limit in Administration → Decision rights (by default a tenth of the budget); the
+  **MD/CEO** decides anything larger. Whoever it goes to gets an alert and presses
+  **Decide** to approve or decline it; whoever asked hears the answer.
+
+**The approver** is chosen by the Strategy Office when it creates the project, or with
+**Edit**: pick a department, then the person, for example Finance, then the ED, Finance.
+The navy header shows who it is. With no approver, the MD/CEO decides every request.
+Nobody decides their own request: when the approver asks, the MD/CEO decides.
 
 ## Meetings (MMO) {#meetings}
 

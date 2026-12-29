@@ -109,9 +109,9 @@ with its tests and documentation.
 | 56c | Group objectives: a subsidiary may link its objectives to the group's (optional), and the group sees how each is doing across companies | Done |
 | 56d | Group oversight: a Group of companies page comparing every company's health, progress, risks and budget, opening any of them | Done |
 | 56d2 | Group Board packs: the holding company's Board pack shows each company's own locked figures and the group objectives across the companies | Done |
-| 51h | Quarterly review decisions in the Board pack | Next |
+| 51h | Quarterly review decisions in the Board pack: each review closed in the board period, its counts and summary, and the decisions that changed something, sensitive ones counted but not named for the Board | Done |
 | — | Reserved matters (optional, off by default): a group may require its own approval for a few named decisions in its subsidiaries. Management still runs each company | Later |
-| 51i | Decision rights for project budgets and resource requests (today the Strategy Office approves them) | Planned |
+| 51i | Decision rights for project resource requests: each project names an approver, picked by department, who decides requests within the rules' limit; the MD/CEO decides above it, and nobody decides their own | Done |
 | 11 | Scheduled jobs and reminder emails | Done |
 
 ## 10.3 Known follow-ups

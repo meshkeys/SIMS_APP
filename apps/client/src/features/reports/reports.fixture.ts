@@ -167,6 +167,32 @@ const SECTIONS: Record<string, PackSection> = {
       },
     ],
   },
+  quarterly_review: {
+    key: 'quarterly_review',
+    title: 'Quarterly review decisions',
+    pages: 1,
+    reviews: [
+      {
+        title: 'Q3 2026 review',
+        closedOn: '2026-09-28',
+        closedBy: 'Amara Bello',
+        summary: 'Speed up digital; hold the regulated work.',
+        counts: { continue: 28, speedUp: 1, pause: 1, stop: 0 },
+      },
+    ],
+    changes: [
+      {
+        review: 'Q3 2026 review',
+        code: 'DIG-004',
+        title: 'Launch Digital Investment Platform',
+        decision: 'SPEED_UP',
+        priorityBefore: 2,
+        priority: 1,
+        reason: 'The Board wants the platform before the year end',
+      },
+    ],
+    sensitiveLeftOut: 1,
+  },
   group_companies: {
     key: 'group_companies',
     title: 'Group of companies',
