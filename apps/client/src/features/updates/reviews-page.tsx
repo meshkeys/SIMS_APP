@@ -11,7 +11,11 @@ import { useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
 import { formatInstantDate, formatPercent } from '@/lib/format';
 import { ReviewPanel } from './review-panel';
-import { REVIEW_STAGES, type ReviewStage } from './review-stages';
+import {
+  REVIEW_STAGE_KEYS,
+  REVIEW_STAGES,
+  type ReviewStage,
+} from './review-stages';
 
 const route = getRouteApi('/app/reviews');
 
@@ -23,16 +27,22 @@ const STATUS: Record<UpdateStatus, { label: string; tone: Tone }> = {
   APPROVED: { label: 'Approved', tone: 'success' },
 };
 
+/** The status a row shows: a submitted update may still be with the line manager. */
+function statusOf(u: UpdateListItem) {
+  return u.awaitingLineManager
+    ? { label: 'With line manager', tone: 'neutral' as Tone }
+    : STATUS[u.status];
+}
+
 /**
- * Reviewing this cycle's updates: the Strategy Office verifies or challenges
- * submitted ones; sponsors confirm verified ones for their initiatives.
+ * Reviewing this cycle's updates: line managers check their people's updates
+ * first when the cycle asks for it; the Strategy Office verifies or
+ * challenges; sponsors confirm verified ones for their initiatives.
  */
 export function ReviewsPage() {
   const session = useSession();
   const isOffice = hasAnyRole(session, ['STRATEGY_OFFICE', 'SYSTEM_ADMIN']);
   const search = route.useSearch();
-  const stage: ReviewStage =
-    search.stage ?? (isOffice ? 'to-verify' : 'with-sponsor');
   const navigate = useNavigate();
   const go = (next: { stage?: ReviewStage; initiative?: string }) =>
     void navigate({
@@ -49,6 +59,18 @@ export function ReviewsPage() {
     { enabled: !!period.data },
   );
 
+  const me = session.membership.id;
+  const toCheck = (updates.data ?? []).filter(
+    (u) => u.awaitingLineManager && u.lineManager?.membershipId === me,
+  ).length;
+  const stage: ReviewStage =
+    search.stage ??
+    (isOffice
+      ? 'to-verify'
+      : toCheck > 0
+        ? 'with-line-manager'
+        : 'with-sponsor');
+
   const header = (
     <PageHeader
       eyebrow={
@@ -58,7 +80,9 @@ export function ReviewsPage() {
       description={
         isOffice
           ? 'Verify the figures owners claimed, or send them back with a challenge.'
-          : 'Confirm the verified status of the initiatives you sponsor.'
+          : toCheck > 0
+            ? 'Check the updates of the people who report to you before the Strategy Office verifies them.'
+            : 'Confirm the verified status of the initiatives you sponsor.'
       }
     />
   );
@@ -103,10 +127,14 @@ export function ReviewsPage() {
   }
 
   const all = updates.data ?? [];
-  const wanted = REVIEW_STAGES[stage].status;
-  const items = wanted
-    ? all.filter((u) => u.status === wanted)
-    : all.filter((u) => u.status !== 'DRAFT');
+  const items = all.filter(REVIEW_STAGES[stage].shows);
+  // The line manager's tab only when the cycle has that step.
+  const stages = REVIEW_STAGE_KEYS.filter(
+    (key) =>
+      key !== 'with-line-manager' ||
+      period.data?.reviewLine.lineManagerFirst ||
+      all.some((u) => u.awaitingLineManager),
+  );
   const selected = all.find((u) => u.initiativeId === search.initiative);
 
   return (
@@ -114,11 +142,8 @@ export function ReviewsPage() {
       {header}
       <fieldset className="m-0 flex min-w-0 gap-1 overflow-x-auto border-0 border-b border-border p-0">
         <legend className="sr-only">Stage</legend>
-        {(Object.keys(REVIEW_STAGES) as ReviewStage[]).map((key) => {
-          const status = REVIEW_STAGES[key].status;
-          const count = status
-            ? all.filter((u) => u.status === status).length
-            : all.filter((u) => u.status !== 'DRAFT').length;
+        {stages.map((key) => {
+          const count = all.filter(REVIEW_STAGES[key].shows).length;
           return (
             <button
               key={key}
@@ -132,7 +157,7 @@ export function ReviewsPage() {
                   : 'border-transparent text-ink-muted hover:text-ink',
               )}
             >
-              {key === 'with-sponsor' && !isOffice
+              {key === 'with-sponsor' && !isOffice && toCheck === 0
                 ? 'Waiting for you'
                 : REVIEW_STAGES[key].label}{' '}
               · {count}
@@ -146,11 +171,13 @@ export function ReviewsPage() {
           <EmptyState
             title="Nothing here"
             description={
-              stage === 'to-verify'
-                ? 'No updates are waiting for verification.'
-                : stage === 'with-sponsor'
-                  ? 'No verified updates are waiting for confirmation.'
-                  : 'No updates at this stage.'
+              stage === 'with-line-manager'
+                ? 'No updates are waiting for a line manager.'
+                : stage === 'to-verify'
+                  ? 'No updates are waiting for verification.'
+                  : stage === 'with-sponsor'
+                    ? 'No verified updates are waiting for confirmation.'
+                    : 'No updates at this stage.'
             }
           />
         ) : (
@@ -246,9 +273,7 @@ function Queue({
                   {u.owner?.jobTitle ?? u.owner?.name ?? '—'}
                 </td>
                 <td className="px-3 py-3">
-                  <Badge tone={STATUS[u.status].tone}>
-                    {STATUS[u.status].label}
-                  </Badge>
+                  <Badge tone={statusOf(u).tone}>{statusOf(u).label}</Badge>
                 </td>
                 <td
                   className={cn('tabular px-3 py-3', behind && 'text-danger')}

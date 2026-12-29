@@ -9,6 +9,7 @@ export const REV_005 = id(5);
 export const ADA = id(900);
 
 export const MY_UPDATES: MyUpdates = {
+  toCheck: 0,
   period: {
     id: PERIOD_ID,
     name: 'October 2026',
@@ -90,6 +91,7 @@ export const FORM: UpdateForm = {
     status: 'OWNER_SUBMISSION',
     submissionDueAt: '2026-10-17T16:00:00.000Z',
     locked: false,
+    reviewLine: { lineManagerFirst: false, sponsorConfirms: true },
   },
   initiative: {
     id: DIG_004,
@@ -110,6 +112,9 @@ export const FORM: UpdateForm = {
     submittedAt: null,
     reviewedAt: null,
     approvedAt: null,
+    lineManager: null,
+    endorsedAt: null,
+    awaitingLineManager: false,
     claimedProgress: 0,
     verifiedProgress: null,
     progressNarrative: null,
@@ -154,6 +159,7 @@ export const FORM: UpdateForm = {
   can: {
     edit: true,
     submit: true,
+    endorse: false,
     verify: false,
     challenge: false,
     approve: false,

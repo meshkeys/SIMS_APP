@@ -31,6 +31,8 @@ enforced by the database.
 | `oversight` | `boardReview` — how often the Board reviews: `MONTHLY`, `QUARTERLY`, `HALF_YEARLY`. Matters arising in a Board pack cover the whole board period — see 7.8 | Quarterly |
 | | `groupExecutivesMayIntervene` — a group executive looking in from the parent may raise interventions (the Board always may) | Yes |
 | | `answerQuestionsWithinDays` / `answerInterventionsWithinDays` — calendar days management has to answer before a question is overdue and goes to the MD/CEO | 14 / 7 |
+| `reviewLine` | `lineManagerFirst` — the owner's line manager checks a monthly update before the Strategy Office verifies it — see 7.9 | No |
+| | `sponsorConfirms` — the sponsor confirms a verified update; off, verification approves it | Yes |
 
 ## 7.2 Escalation ladder
 
@@ -220,3 +222,27 @@ section get the defaults; changing it is proposed and approved like any rule.
   asked. Still waiting after that, it is **overdue**: the daily run (chapter 25) tells the
   MD/CEO, the Strategy Office and the people on the subject, once (`Comment.escalatedAt`).
   A changed answer time applies to every waiting question from the next run.
+
+## 7.9 The reporting line (slice 56e2)
+
+Who checks a monthly update, and in what order (chapter 14, ADR-072). Set in
+Administration → Reporting cycles, under **Who checks an update**.
+
+```
+Owner submits ─▶ [line manager checks] ─▶ Strategy Office verifies ─▶ [sponsor confirms] ─▶ locked
+```
+
+- **The Strategy Office always verifies.** It is the independent check: the figures it
+  verifies are what progress and health are measured on, so it cannot be switched off or
+  moved.
+- **Line manager first** (`lineManagerFirst`, off by default). The owner's line manager —
+  their manager on the people list (`Membership.managerId`) — checks the update first:
+  they mark it checked or send it back with a reason. An owner with no active line manager
+  goes straight to the Strategy Office. The Strategy Office may check it for them, which
+  is recorded, as it may confirm for a sponsor.
+- **Sponsor confirms** (`sponsorConfirms`, on by default). Off, the Strategy Office's
+  verification approves the update.
+- A cycle **keeps the line it opened with**: both choices are copied onto the period when it
+  opens, like its deadlines, so a rule change applies from the next cycle.
+- Stored rulesets from before the section get the defaults: Strategy Office, then sponsor —
+  the order every cycle had before.

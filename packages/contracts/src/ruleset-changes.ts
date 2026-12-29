@@ -147,5 +147,17 @@ export function describeRulesetChanges(
     days(o(before).answerInterventionsWithinDays),
     days(o(after).answerInterventionsWithinDays),
   );
+
+  const yesNo = (b: boolean) => (b ? 'yes' : 'no');
+  add(
+    'Line manager checks an update first',
+    yesNo(before.reviewLine.lineManagerFirst),
+    yesNo(after.reviewLine.lineManagerFirst),
+  );
+  add(
+    'Sponsor confirms an update',
+    yesNo(before.reviewLine.sponsorConfirms),
+    yesNo(after.reviewLine.sponsorConfirms),
+  );
   return lines;
 }

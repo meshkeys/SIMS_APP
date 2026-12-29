@@ -8,17 +8,22 @@ Strategy Office's review queue.
 ## 14.1 The loop
 
 ```
-Strategy Office opens the period (deadlines from the ruleset)
+Strategy Office opens the period (deadlines and reporting line from the ruleset)
   ▼
-Owner: draft → submit ───────────────▶ Strategy Office: verify ──▶ Sponsor: confirm
-            ▲                                   │                        │
-            └──── challenge (with a reason) ◀───┴────────────────────────┘
+Owner: draft → submit ──▶ [Line manager: check] ──▶ Strategy Office: verify ──▶ [Sponsor: confirm]
+            ▲                    │                           │                        │
+            └──── challenge (with a reason) ◀────────────────┴────────────────────────┘
   ▼
 Strategy Office: advance stages → lock → snapshots; unreported initiatives turn Unknown
 ```
 
 Update statuses: `DRAFT → SUBMITTED → REVIEWED → APPROVED`, with `CHALLENGED` sending it back
 to the owner. Owners edit only drafts and challenged updates; approved updates are final.
+
+The steps in brackets are the **reporting line** (chapter 7.9, slice 56e2), copied onto the
+period when it opens (`reviewLine` on the period). With the line manager step, a submitted
+update waits for the owner's line manager (`awaitingLineManager`) before the Strategy Office
+may verify it. Without the sponsor step, verifying approves it.
 
 ## 14.2 Endpoints
 
@@ -35,8 +40,9 @@ to the owner. Owners edit only drafts and challenged updates; approved updates a
 | `GET /api/v1/periods/:p/updates/:initiativeId` | owner, sponsor, Office, oversight roles | The update form |
 | `PUT /api/v1/periods/:p/updates/:initiativeId` | owner, Office | Save draft |
 | `POST …/submit` | owner, Office | Submit (optionally with final changes) |
-| `POST …/verify` | Office | Verify figures per milestone |
-| `POST …/challenge` | Office; sponsor once verified | Send back with a reason |
+| `POST …/endorse` | the owner's line manager; Office on their behalf | Check it before verification, when the period has that step |
+| `POST …/verify` | Office | Verify figures per milestone (refused while it waits for the line manager: `409 AWAITING_LINE_MANAGER`) |
+| `POST …/challenge` | Office; the line manager while it waits for them; sponsor once verified | Send back with a reason |
 | `POST …/approve` | sponsor (Office on their behalf) | Confirm |
 | `POST …/comments` | owner, sponsor, Office | Comment; an owner writing on a challenged update is recorded as a response |
 
@@ -48,8 +54,10 @@ to the owner. Owners edit only drafts and challenged updates; approved updates a
   period, so a later rule change never moves a cycle in progress.
 - Only one period per plan may be in progress (`PERIOD_IN_PROGRESS`); names are unique.
 - The tracker returns `cycleDay` ("Day 6 of 8") and counts: `owed`, `in` (submitted in any
-  form), `outstanding`, `drafts`, `awaitingVerification`, `challenged`, `awaitingSponsor`,
-  `approved`.
+  form), `outstanding`, `drafts`, `awaitingLineManager`, `awaitingVerification`,
+  `challenged`, `awaitingSponsor`, `approved`.
+- **My updates** also returns `toCheck`: updates from people who report to the caller,
+  waiting for their check. The review queue lists those updates for their line manager.
 - **Who owes an update:** active initiatives that were active before the deadline and had
   started by the period's end (chapter 7.4).
 
@@ -86,10 +94,16 @@ One response carries everything the screen needs:
   verified figures become the milestones' verified completion — what progress and health are
   measured on — and a milestone at 100% is marked complete with today's date.
 - **Challenge** requires a reason (10+ characters), stored as a `CHALLENGE` comment.
+- **Endorse** is the line manager's check (an optional note). The line manager is the owner's
+  active manager on the people list, fixed at submission; an owner without one skips the
+  step. Resubmitting starts the line again. The line manager is alerted when an update
+  waits for them, and may see it even when the initiative is sensitive.
+- With no sponsor step, **verify** also approves: it stamps `approvedAt` and
+  `lastVerifiedUpdateAt`.
 - **Approve** is the sponsor's confirmation; the Strategy Office may confirm on their behalf
   (recorded as such). Approval stamps `lastVerifiedUpdateAt`.
-- Audit events: `UPDATE_SUBMITTED`, `UPDATE_RESUBMITTED`, `UPDATE_VERIFIED`,
-  `UPDATE_CHALLENGED`, `UPDATE_APPROVED`.
+- Audit events: `UPDATE_SUBMITTED`, `UPDATE_RESUBMITTED`, `UPDATE_ENDORSED`
+  (`onBehalfOfLineManager`), `UPDATE_VERIFIED`, `UPDATE_CHALLENGED`, `UPDATE_APPROVED`.
 
 ## 14.6 Locking
 

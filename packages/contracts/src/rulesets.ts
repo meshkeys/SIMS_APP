@@ -376,6 +376,30 @@ export function boardPeriodStart(
 }
 
 // ---------------------------------------------------------------------------
+// The reporting line — who checks a monthly update, in order (slice 56e2,
+// ADR-072). The Strategy Office always verifies the figures; the owner's line
+// manager may check first, and the sponsor may confirm after.
+// ---------------------------------------------------------------------------
+
+const reviewLineSchema = z.object({
+  /**
+   * The owner's line manager (their manager on the people list) checks the
+   * update before the Strategy Office verifies it. Owners without a line
+   * manager go straight to the Strategy Office.
+   */
+  lineManagerFirst: z.boolean(),
+  /** The sponsor confirms after verification; off, verification approves. */
+  sponsorConfirms: z.boolean(),
+});
+export type ReviewLine = z.infer<typeof reviewLineSchema>;
+
+/** The defaults: Strategy Office, then the sponsor, as before slice 56e2. */
+export const DEFAULT_REVIEW_LINE: ReviewLine = {
+  lineManagerFirst: false,
+  sponsorConfirms: true,
+};
+
+// ---------------------------------------------------------------------------
 
 export const rulesetConfigSchema = z.object({
   schemaVersion: z.literal(1),
@@ -389,6 +413,8 @@ export const rulesetConfigSchema = z.object({
   decisionRights: decisionRightsSchema.default(DEFAULT_DECISION_RIGHTS),
   /** Added in slice 56e: stored rulesets without it get the defaults. */
   oversight: oversightSchema.default(DEFAULT_OVERSIGHT),
+  /** Added in slice 56e2: stored rulesets without it get the defaults. */
+  reviewLine: reviewLineSchema.default(DEFAULT_REVIEW_LINE),
 });
 
 export type RulesetConfig = z.infer<typeof rulesetConfigSchema>;
@@ -467,4 +493,5 @@ export const DEFAULT_RULESET_CONFIG: RulesetConfig = {
   },
   decisionRights: DEFAULT_DECISION_RIGHTS,
   oversight: DEFAULT_OVERSIGHT,
+  reviewLine: DEFAULT_REVIEW_LINE,
 };

@@ -119,8 +119,8 @@ have no matters: the section prints empty.
 
 ## 33.7 Not yet
 
-- Choosing the order an update is checked in (the reporting line) in set-up (56e2), and
-  reporting cycles shorter than a month (56f).
+- Reporting cycles shorter than a month (56f). The order an update is checked in (the
+  reporting line) is now set in the rules (chapter 7.9).
 - An overdue question goes one step, to the MD/CEO and the Strategy Office; it does not
   climb the escalation ladder to the Board.
 - A Questions button on tasks in the Plan page's Tasks tab: for now, tasks are asked about

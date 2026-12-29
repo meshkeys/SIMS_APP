@@ -130,6 +130,9 @@ export class PeriodsService {
             endDate: new Date(`${input.endDate}T00:00:00Z`),
             status: 'OWNER_SUBMISSION',
             ...deadlines,
+            // Who checks the cycle's updates, fixed for its life (slice 56e2).
+            lineManagerFirst: rules.config.reviewLine.lineManagerFirst,
+            sponsorConfirms: rules.config.reviewLine.sponsorConfirms,
           },
         });
         await recordAudit(tx, {
@@ -219,6 +222,8 @@ export class PeriodsService {
           select: {
             id: true,
             status: true,
+            lineManagerId: true,
+            endorsedAt: true,
             initiative: { select: { code: true } },
           },
         });
@@ -232,7 +237,10 @@ export class PeriodsService {
               'Some updates are not finished. Verify, resolve challenges, or approve awaiting sponsor confirmation.',
             errors: unresolved.map((u) => ({
               path: u.initiative.code,
-              message: STATUS_WORDS[u.status],
+              message:
+                u.status === 'SUBMITTED' && u.lineManagerId && !u.endorsedAt
+                  ? 'Submitted, awaiting the owner’s line manager'
+                  : STATUS_WORDS[u.status],
               code: u.status,
             })),
           });
@@ -362,6 +370,8 @@ export class PeriodsService {
       strategyReviewDueAt: Date | null;
       sponsorReviewDueAt: Date | null;
       reportIssueDueAt: Date | null;
+      lineManagerFirst: boolean;
+      sponsorConfirms: boolean;
       lockedAt: Date | null;
     },
   ): Promise<PeriodSummary> {
@@ -382,6 +392,14 @@ export class PeriodsService {
       by: ['status'],
       where: { periodId: period.id },
       _count: { _all: true },
+    });
+    const awaitingLineManager = await tx.statusUpdate.count({
+      where: {
+        periodId: period.id,
+        status: 'SUBMITTED',
+        lineManagerId: { not: null },
+        endorsedAt: null,
+      },
     });
     const rules = await this.recalculation.loadActiveRules(tx);
     const organisation = await tx.organisation.findFirstOrThrow({
@@ -416,6 +434,10 @@ export class PeriodsService {
         reportIssueDueAt: period.reportIssueDueAt?.toISOString() ?? null,
       },
       lockedAt: period.lockedAt?.toISOString() ?? null,
+      reviewLine: {
+        lineManagerFirst: period.lineManagerFirst,
+        sponsorConfirms: period.sponsorConfirms,
+      },
       cycleDay:
         period.status !== 'LOCKED' && period.submissionOpensAt
           ? {
@@ -433,7 +455,8 @@ export class PeriodsService {
         in: submittedIn,
         outstanding: Math.max(0, owed - submittedIn),
         drafts: count('DRAFT'),
-        awaitingVerification: count('SUBMITTED'),
+        awaitingLineManager,
+        awaitingVerification: count('SUBMITTED') - awaitingLineManager,
         challenged: count('CHALLENGED'),
         awaitingSponsor: count('REVIEWED'),
         approved: count('APPROVED'),

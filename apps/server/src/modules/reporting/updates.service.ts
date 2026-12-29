@@ -101,7 +101,15 @@ export class UpdatesService {
       where: { planId, status: { not: 'LOCKED' } },
       orderBy: { startDate: 'desc' },
     });
-    if (!period) return { period: null, items: [] };
+    if (!period) return { period: null, toCheck: 0, items: [] };
+    const toCheck = await db.statusUpdate.count({
+      where: {
+        periodId: period.id,
+        status: 'SUBMITTED',
+        lineManagerId: caller.membershipId,
+        endorsedAt: null,
+      },
+    });
 
     const initiatives = await db.initiative.findMany({
       where: {
@@ -158,6 +166,7 @@ export class UpdatesService {
         status: period.status,
         submissionDueAt: period.submissionDueAt?.toISOString() ?? null,
       },
+      toCheck,
       items,
     };
   }
@@ -174,7 +183,7 @@ export class UpdatesService {
     });
     if (!period) throw periodNotFound();
     const scope = seesAllInitiatives(caller)
-      ? {}
+      ? undefined
       : discusses(caller)
         ? visibleInitiativeWhere(caller)
         : {
@@ -187,13 +196,22 @@ export class UpdatesService {
       where: {
         periodId,
         ...(query.status ? { status: query.status } : {}),
-        initiative: scope,
+        // A line manager also sees the updates they check (slice 56e2).
+        ...(seesAllInitiatives(caller)
+          ? {}
+          : {
+              OR: [
+                { initiative: scope },
+                { lineManagerId: caller.membershipId },
+              ],
+            }),
       },
       orderBy: [{ submittedAt: 'asc' }],
       include: {
         initiative: {
           select: { id: true, code: true, title: true, owner: personSelect },
         },
+        lineManager: personSelect,
         lines: {
           select: {
             milestoneId: true,
@@ -232,6 +250,8 @@ export class UpdatesService {
       verifiedProgress: toNumber(u.verifiedProgress),
       plannedProgress: toNumber(u.plannedProgress),
       submittedAt: u.submittedAt?.toISOString() ?? null,
+      lineManager: toPersonRef(u.lineManager),
+      awaitingLineManager: awaitsLineManager(u),
       evidenceFlags: u.lines.filter(
         (l) =>
           l.milestone.evidenceRequired &&
@@ -297,11 +317,20 @@ export class UpdatesService {
 
       const now = this.clock.now();
       const resubmission = update.status === 'CHALLENGED';
+      const lineManagerId = await this.lineManagerFor(
+        tx,
+        periodId,
+        initiativeId,
+      );
       await tx.statusUpdate.update({
         where: { id: update.id },
         data: {
           status: 'SUBMITTED',
           submittedAt: now,
+          // A resubmission is checked again from the start of the line.
+          lineManagerId,
+          endorsedAt: null,
+          endorsedById: null,
           claimedProgress: form.evaluation.claimedCompletion,
           plannedProgress: form.evaluation.plannedCompletion,
           healthAtSubmission: form.evaluation.healthPreview ?? 'UNKNOWN',
@@ -348,7 +377,54 @@ export class UpdatesService {
           dueDate: period.sponsorReviewDueAt,
         });
       }
+      if (lineManagerId)
+        await this.tellLineManager(tx, lineManagerId, form, resubmission);
       await this.recalculation.recalculateIn(tx, [initiativeId]);
+      return this.buildForm(tx, caller, periodId, initiativeId);
+    });
+  }
+
+  /**
+   * The owner's line manager checks a submitted update before the Strategy
+   * Office verifies it (slice 56e2). The Office may check it for them, as it
+   * may confirm for a sponsor; that is recorded.
+   */
+  async endorse(
+    caller: AuthContext,
+    periodId: string,
+    initiativeId: string,
+    input: ApproveInput,
+  ): Promise<UpdateForm> {
+    return this.db.transaction(async (tx) => {
+      const { update, relation } = await this.context(
+        tx,
+        caller,
+        periodId,
+        initiativeId,
+      );
+      const isLineManager = update.lineManagerId === caller.membershipId;
+      if (!isLineManager && relation !== 'OFFICE') {
+        throw new ForbiddenException({
+          code: 'LINE_MANAGER_ONLY',
+          message:
+            'Only the owner’s line manager (or the Strategy Office) can check this update first.',
+        });
+      }
+      if (!awaitsLineManager(update))
+        throw wrongStatus(update.status, 'checked by a line manager now');
+      const now = this.clock.now();
+      await tx.statusUpdate.update({
+        where: { id: update.id },
+        data: { endorsedAt: now, endorsedById: caller.membershipId },
+      });
+      if (input.comment)
+        await this.addComment(tx, caller, update.id, input.comment, 'COMMENT');
+      await recordAudit(tx, {
+        action: 'UPDATE_ENDORSED',
+        entityType: 'Initiative',
+        entityId: initiativeId,
+        after: { onBehalfOfLineManager: !isLineManager },
+      });
       return this.buildForm(tx, caller, periodId, initiativeId);
     });
   }
@@ -374,6 +450,17 @@ export class UpdatesService {
       if (relation !== 'OFFICE') throw officeOnly('verify updates');
       if (!canPerform('VERIFY', update.status))
         throw wrongStatus(update.status, 'verified');
+      if (awaitsLineManager(update)) {
+        throw new ConflictException({
+          code: 'AWAITING_LINE_MANAGER',
+          message:
+            'The owner’s line manager checks this update first. Check it for them, or wait.',
+        });
+      }
+      const { sponsorConfirms } = await tx.reportingPeriod.findUniqueOrThrow({
+        where: { id: periodId },
+        select: { sponsorConfirms: true },
+      });
 
       const lines = await tx.statusUpdateLine.findMany({
         where: { updateId: update.id },
@@ -447,10 +534,23 @@ export class UpdatesService {
           baselineDate: now,
         })),
       );
+      // Without a sponsor step, verification is the final check.
       await tx.statusUpdate.update({
         where: { id: update.id },
-        data: { status: 'REVIEWED', verifiedProgress, reviewedAt: now },
+        data: sponsorConfirms
+          ? { status: 'REVIEWED', verifiedProgress, reviewedAt: now }
+          : {
+              status: 'APPROVED',
+              verifiedProgress,
+              reviewedAt: now,
+              approvedAt: now,
+            },
       });
+      if (!sponsorConfirms)
+        await tx.initiative.update({
+          where: { id: initiativeId },
+          data: { lastVerifiedUpdateAt: now },
+        });
       // The evidence behind the verified figures is now part of the record.
       const period = await tx.reportingPeriod.findUniqueOrThrow({
         where: { id: periodId },
@@ -475,6 +575,7 @@ export class UpdatesService {
         after: {
           claimedProgress: toNumber(update.claimedProgress),
           verifiedProgress,
+          ...(sponsorConfirms ? {} : { approved: true }),
         },
       });
       await this.recalculation.recalculateIn(tx, [initiativeId]);
@@ -496,11 +597,13 @@ export class UpdatesService {
         periodId,
         initiativeId,
       );
+      const isLineManager = update.lineManagerId === caller.membershipId;
       const allowed =
         (relation === 'OFFICE' && canPerform('CHALLENGE', update.status)) ||
-        (relation === 'SPONSOR' && update.status === 'REVIEWED');
+        (relation === 'SPONSOR' && update.status === 'REVIEWED') ||
+        (isLineManager && awaitsLineManager(update));
       if (!allowed) {
-        if (relation === 'OFFICE' || relation === 'SPONSOR')
+        if (relation === 'OFFICE' || relation === 'SPONSOR' || isLineManager)
           throw wrongStatus(update.status, 'challenged');
         throw officeOnly('challenge updates');
       }
@@ -577,11 +680,15 @@ export class UpdatesService {
         periodId,
         initiativeId,
       );
-      if (relation === 'NONE' && !discusses(caller)) {
+      if (
+        relation === 'NONE' &&
+        !discusses(caller) &&
+        update.lineManagerId !== caller.membershipId
+      ) {
         throw new ForbiddenException({
           code: 'NOT_ACCOUNTABLE',
           message:
-            'Only the owner, the sponsor, the Strategy Office, the MD/CEO and the Board can comment on this update.',
+            'Only the owner, their line manager, the sponsor, the Strategy Office, the MD/CEO and the Board can comment on this update.',
         });
       }
       if (input.parentId) {
@@ -752,10 +859,22 @@ export class UpdatesService {
       where: { id: periodId },
     });
     if (!period) throw periodNotFound();
-    const initiative = await this.visibleInitiative(tx, caller, initiativeId);
+    const initiative = await this.visibleInitiative(
+      tx,
+      caller,
+      initiativeId,
+      periodId,
+    );
     const relation = relationTo(caller, initiative);
+    const isLineManager = await this.checksAsLineManager(
+      tx,
+      caller,
+      initiativeId,
+      periodId,
+    );
     if (
       relation === 'NONE' &&
+      !isLineManager &&
       !seesAllInitiatives(caller) &&
       !discusses(caller)
     ) {
@@ -783,7 +902,11 @@ export class UpdatesService {
     });
     const update = await tx.statusUpdate.findUnique({
       where: { initiativeId_periodId: { initiativeId, periodId } },
-      include: { lines: true, submittedBy: personSelect },
+      include: {
+        lines: true,
+        submittedBy: personSelect,
+        lineManager: personSelect,
+      },
     });
     const rules = await this.recalculation.loadActiveRules(tx);
     const milestoneIds = details.milestones.map((m) => m.id);
@@ -860,6 +983,7 @@ export class UpdatesService {
     const status = update?.status;
     const ownerOrOffice = relation === 'OWNER' || relation === 'OFFICE';
     const open = period.status !== 'LOCKED';
+    const withLineManager = !!update && awaitsLineManager(update);
 
     return {
       period: {
@@ -868,6 +992,10 @@ export class UpdatesService {
         status: period.status,
         submissionDueAt: period.submissionDueAt?.toISOString() ?? null,
         locked: !open,
+        reviewLine: {
+          lineManagerFirst: period.lineManagerFirst,
+          sponsorConfirms: period.sponsorConfirms,
+        },
       },
       initiative: {
         id: initiative.id,
@@ -885,6 +1013,9 @@ export class UpdatesService {
             submittedAt: update.submittedAt?.toISOString() ?? null,
             reviewedAt: update.reviewedAt?.toISOString() ?? null,
             approvedAt: update.approvedAt?.toISOString() ?? null,
+            lineManager: toPersonRef(update.lineManager),
+            endorsedAt: update.endorsedAt?.toISOString() ?? null,
+            awaitingLineManager: awaitsLineManager(update),
             claimedProgress: toNumber(update.claimedProgress),
             verifiedProgress: toNumber(update.verifiedProgress),
             progressNarrative: update.progressNarrative,
@@ -935,23 +1066,28 @@ export class UpdatesService {
           ownerOrOffice &&
           (!status || canPerform('SUBMIT', status)) &&
           evaluation.canSubmit,
+        endorse:
+          open && withLineManager && (isLineManager || relation === 'OFFICE'),
         verify:
           open &&
           relation === 'OFFICE' &&
           status !== undefined &&
-          canPerform('VERIFY', status),
+          canPerform('VERIFY', status) &&
+          !withLineManager,
         challenge:
           open &&
           status !== undefined &&
           ((relation === 'OFFICE' && canPerform('CHALLENGE', status)) ||
-            (relation === 'SPONSOR' && status === 'REVIEWED')),
+            (relation === 'SPONSOR' && status === 'REVIEWED') ||
+            (isLineManager && withLineManager)),
         approve:
           open &&
           (relation === 'SPONSOR' || relation === 'OFFICE') &&
           status !== undefined &&
           canPerform('APPROVE', status as UpdateStatus),
         comment:
-          (relation !== 'NONE' || discusses(caller)) && status !== undefined,
+          (relation !== 'NONE' || isLineManager || discusses(caller)) &&
+          status !== undefined,
       },
     };
   }
@@ -973,7 +1109,12 @@ export class UpdatesService {
         message: `${period.name} is locked.`,
       });
     }
-    const initiative = await this.visibleInitiative(tx, caller, initiativeId);
+    const initiative = await this.visibleInitiative(
+      tx,
+      caller,
+      initiativeId,
+      periodId,
+    );
     const update = await tx.statusUpdate.findUnique({
       where: { initiativeId_periodId: { initiativeId, periodId } },
     });
@@ -981,10 +1122,15 @@ export class UpdatesService {
     return { update, relation: relationTo(caller, initiative) };
   }
 
+  /**
+   * The initiative, if the caller may see it. The line manager checking its
+   * update in `periodId` may, even when it is sensitive (slice 56e2).
+   */
   private async visibleInitiative(
     tx: TenantTransactionClient,
     caller: AuthContext,
     initiativeId: string,
+    periodId?: string,
   ) {
     const initiative = await tx.initiative.findUnique({
       where: { id: initiativeId },
@@ -999,13 +1145,92 @@ export class UpdatesService {
         benefitsOwnerId: true,
       },
     });
-    if (!initiative || !canSeeInitiative(caller, initiative)) {
+    if (
+      !initiative ||
+      (!canSeeInitiative(caller, initiative) &&
+        !(
+          periodId &&
+          (await this.checksAsLineManager(tx, caller, initiativeId, periodId))
+        ))
+    ) {
       throw new NotFoundException({
         code: 'INITIATIVE_NOT_FOUND',
         message: 'Initiative not found.',
       });
     }
     return initiative;
+  }
+
+  /** Whether the caller is the line manager on this initiative's update. */
+  private async checksAsLineManager(
+    tx: TenantTransactionClient,
+    caller: AuthContext,
+    initiativeId: string,
+    periodId: string,
+  ): Promise<boolean> {
+    const row = await tx.statusUpdate.findFirst({
+      where: { initiativeId, periodId, lineManagerId: caller.membershipId },
+      select: { id: true },
+    });
+    return !!row;
+  }
+
+  /**
+   * Who checks an update before the Strategy Office: the owner's line manager,
+   * when the period asks for that step, they are active and are not the owner.
+   */
+  private async lineManagerFor(
+    tx: TenantTransactionClient,
+    periodId: string,
+    initiativeId: string,
+  ): Promise<string | null> {
+    const period = await tx.reportingPeriod.findUniqueOrThrow({
+      where: { id: periodId },
+      select: { lineManagerFirst: true },
+    });
+    if (!period.lineManagerFirst) return null;
+    const initiative = await tx.initiative.findUniqueOrThrow({
+      where: { id: initiativeId },
+      select: {
+        ownerId: true,
+        owner: {
+          select: { manager: { select: { id: true, status: true } } },
+        },
+      },
+    });
+    const manager = initiative.owner?.manager;
+    return manager &&
+      manager.status === 'ACTIVE' &&
+      manager.id !== initiative.ownerId
+      ? manager.id
+      : null;
+  }
+
+  /** The line manager hears that an update waits for their check. */
+  private async tellLineManager(
+    tx: TenantTransactionClient,
+    lineManagerId: string,
+    form: UpdateForm,
+    resubmission: boolean,
+  ): Promise<void> {
+    const context = TenantContext.require();
+    if (lineManagerId === context.membershipId) return;
+    await tx.alert.create({
+      data: {
+        id: uuidv7(),
+        organisationId: context.organisationId,
+        membershipId: lineManagerId,
+        actorId: context.membershipId ?? null,
+        subject: 'INITIATIVE',
+        subjectId: form.initiative.id,
+        title: `${form.initiative.code} · ${form.initiative.title}`,
+        context: form.period.name,
+        change: resubmission
+          ? 'resubmitted the monthly update for you to check'
+          : 'submitted the monthly update for you to check',
+        link: `/reviews?stage=with-line-manager&initiative=${form.initiative.id}`,
+      },
+    });
   }
 
   private addComment(
@@ -1029,6 +1254,19 @@ export class UpdatesService {
       },
     });
   }
+}
+
+/** Submitted, with a line manager who has not checked it yet. */
+function awaitsLineManager(update: {
+  status: UpdateStatus;
+  lineManagerId: string | null;
+  endorsedAt: Date | null;
+}): boolean {
+  return (
+    update.status === 'SUBMITTED' &&
+    !!update.lineManagerId &&
+    !update.endorsedAt
+  );
 }
 
 /** The MD/CEO and the Board read and comment on any update they can see. */

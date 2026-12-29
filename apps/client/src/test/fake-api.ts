@@ -32,6 +32,7 @@ export const SESSION: SessionResponse = {
 
 const MY_UPDATES: MyUpdates = {
   period: null,
+  toCheck: 0,
   items: [true, true, false].map((actionNeeded, i) => ({
     initiativeId: `0192a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a6${i}`,
     code: `DIG-00${i}`,

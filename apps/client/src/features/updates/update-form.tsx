@@ -580,7 +580,13 @@ function StatusBanner({ form, timeZone }: { form: Form; timeZone: string }) {
       return (
         <Alert
           tone="info"
-          title="Submitted — waiting for the Strategy Office to verify"
+          title={
+            update.awaitingLineManager
+              ? `Submitted — waiting for ${update.lineManager?.name ?? 'your line manager'}, your line manager, to check`
+              : update.endorsedAt
+                ? `Checked by ${update.lineManager?.name ?? 'your line manager'} — waiting for the Strategy Office to verify`
+                : 'Submitted — waiting for the Strategy Office to verify'
+          }
         >
           {update.submittedAt &&
             `Sent ${formatInstantDate(update.submittedAt, timeZone)}.`}
@@ -593,7 +599,7 @@ function StatusBanner({ form, timeZone }: { form: Form; timeZone: string }) {
       return (
         <Alert
           tone="warning"
-          title="The Strategy Office challenged this update"
+          title={`${challenge?.author?.name ?? 'The Strategy Office'} challenged this update`}
         >
           {challenge ? `“${challenge.body}” ` : ''}Change it and submit again.
         </Alert>
@@ -610,7 +616,14 @@ function StatusBanner({ form, timeZone }: { form: Form; timeZone: string }) {
       );
     case 'APPROVED':
       return (
-        <Alert tone="success" title="Approved">
+        <Alert
+          tone="success"
+          title={
+            form.period.reviewLine.sponsorConfirms
+              ? 'Approved'
+              : 'Verified and approved'
+          }
+        >
           Verified completion {formatPercent(update.verifiedProgress)}
           {update.approvedAt &&
             `, confirmed ${formatInstantDate(update.approvedAt, timeZone)}`}

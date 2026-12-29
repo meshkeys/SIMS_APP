@@ -1290,6 +1290,16 @@ export const API_ROUTES = {
     status: 200,
     response: updateFormSchema,
   }),
+  endorseUpdate: route({
+    method: 'post',
+    path: '/periods/{periodId}/updates/{initiativeId}/endorse',
+    tag: TAGS.reporting,
+    summary: 'Check the update as the owner’s line manager, before verification',
+    access: 'member',
+    body: approveSchema,
+    status: 200,
+    response: updateFormSchema,
+  }),
   verifyUpdate: route({
     method: 'post',
     path: '/periods/{periodId}/updates/{initiativeId}/verify',

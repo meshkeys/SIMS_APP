@@ -1692,3 +1692,39 @@ The customer asked to choose these at set-up.
 - The reporting line (which checks an update passes, in what order) follows in 56e2, and
   cycles shorter than a month in 56f.
 
+## ADR-072 — The reporting line: who checks a monthly update, in what order
+
+**Status:** Accepted · 2026-12-28
+
+**Context.** Every update went owner → Strategy Office → sponsor. Companies differ: in many,
+a head of unit or line manager signs off their people's reports before anything goes to
+the centre; in some, the sponsor's confirmation adds little once the Strategy Office has
+verified. The customer asked to set the reporting line at set-up. Good practice keeps one
+independent check of the figures that is never skipped.
+
+**Decision.**
+
+- A new `reviewLine` section of the **versioned rules** (chapter 7.9) with two choices around
+  the fixed Strategy Office verification: `lineManagerFirst` (off) and `sponsorConfirms`
+  (on). Stored rulesets get the old order. The steps cannot be reordered: verification sets
+  the figures the sponsor confirms, and a line manager's check is only useful before it.
+- The **line manager is the owner's manager on the people list** (`Membership.managerId`),
+  not a new "head of unit" field: the reporting line is already kept there. Departments have
+  no head of their own.
+- The choices are **copied onto the period at opening**, as deadlines are, so a live cycle
+  never changes its rules.
+- **No new update status.** A `SUBMITTED` update with a `lineManagerId` and no `endorsedAt`
+  waits for the line manager. The line manager is fixed at submission and cleared on
+  resubmission, so a changed manager applies to the next submission. Without a sponsor step,
+  verification sets `APPROVED` directly.
+- The line manager may check, send back and comment, and sees the update even if the
+  initiative is sensitive. The Strategy Office may check for them; the audit records
+  `onBehalfOfLineManager`.
+
+**Consequences.**
+
+- Line managers without a reviewing role do not see the To review tab; they reach the queue
+  from My updates, their alert, or the side menu when they owe no updates themselves.
+- There is no deadline of its own for the line manager's check: it falls inside the owner
+  submission and Strategy Office review windows.
+- Cycles shorter than a month follow in 56f.

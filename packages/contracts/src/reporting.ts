@@ -118,6 +118,15 @@ export type UpdatesQuery = z.output<typeof updatesQuerySchema>;
 
 const count = z.int().min(0);
 
+/**
+ * Who checks this cycle's updates, in order (slice 56e2): copied from the
+ * rules when the period opens, so a rule change never alters a live cycle.
+ */
+export const reviewLineViewSchema = z.object({
+  lineManagerFirst: z.boolean(),
+  sponsorConfirms: z.boolean(),
+});
+
 export const periodSummarySchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -132,6 +141,7 @@ export const periodSummarySchema = z.object({
     reportIssueDueAt: isoDateTime.nullable(),
   }),
   lockedAt: isoDateTime.nullable(),
+  reviewLine: reviewLineViewSchema,
   /** "Day 6 of 8" while the cycle runs. */
   cycleDay: z.object({ day: z.int(), of: z.int() }).nullable(),
   /** The cycle tracker: "29 of 32 in · 6 challenged · 3 pending". */
@@ -140,6 +150,8 @@ export const periodSummarySchema = z.object({
     in: count,
     outstanding: count,
     drafts: count,
+    /** Submitted, waiting for the owner's line manager to check. */
+    awaitingLineManager: count,
     awaitingVerification: count,
     challenged: count,
     awaitingSponsor: count,
@@ -164,6 +176,8 @@ const periodHeader = z.object({
 
 export const myUpdatesSchema = z.object({
   period: periodHeader.nullable(),
+  /** Updates from people who report to the caller, waiting for their check. */
+  toCheck: count,
   items: z.array(
     z.object({
       initiativeId: z.uuid(),
@@ -198,7 +212,10 @@ export const checklistItemSchema = z.object({
 export type ChecklistItem = z.infer<typeof checklistItemSchema>;
 
 export const updateFormSchema = z.object({
-  period: periodHeader.extend({ locked: z.boolean() }),
+  period: periodHeader.extend({
+    locked: z.boolean(),
+    reviewLine: reviewLineViewSchema,
+  }),
   initiative: z.object({
     id: z.uuid(),
     code: z.string(),
@@ -215,6 +232,12 @@ export const updateFormSchema = z.object({
       submittedAt: isoDateTime.nullable(),
       reviewedAt: isoDateTime.nullable(),
       approvedAt: isoDateTime.nullable(),
+      /** Who checks it before the Strategy Office (null: no such step). */
+      lineManager: personRefSchema.nullable(),
+      /** When the line manager (or the Office for them) checked it. */
+      endorsedAt: isoDateTime.nullable(),
+      /** Submitted and still waiting for the line manager. */
+      awaitingLineManager: z.boolean(),
       claimedProgress: z.number(),
       verifiedProgress: z.number().nullable(),
       progressNarrative: z.string().nullable(),
@@ -278,6 +301,8 @@ export const updateFormSchema = z.object({
   can: z.object({
     edit: z.boolean(),
     submit: z.boolean(),
+    /** Check it as the owner's line manager (or the Office for them). */
+    endorse: z.boolean(),
     verify: z.boolean(),
     challenge: z.boolean(),
     approve: z.boolean(),
@@ -298,6 +323,9 @@ export const updateListItemSchema = z.object({
   verifiedProgress: z.number().nullable(),
   plannedProgress: z.number().nullable(),
   submittedAt: isoDateTime.nullable(),
+  /** Submitted and waiting for this line manager to check it first. */
+  lineManager: personRefSchema.nullable(),
+  awaitingLineManager: z.boolean(),
   /** Milestone lines claiming progress without the evidence they need. */
   evidenceFlags: count,
 });

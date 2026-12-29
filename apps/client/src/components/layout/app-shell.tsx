@@ -116,10 +116,11 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const myUpdates = useApiQuery('getMyUpdates', {});
   const due = myUpdates.data?.items.filter((i) => i.actionNeeded).length ?? 0;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  // A reviewer with no updates of their own goes straight to the reviews.
+  // A reviewer (or a line manager with updates to check) with no updates of
+  // their own goes straight to the reviews.
   const updatesTo =
     myUpdates.data?.items.length === 0 &&
-    hasAnyRole(session, UPDATE_REVIEWER_ROLES)
+    (hasAnyRole(session, UPDATE_REVIEWER_ROLES) || myUpdates.data.toCheck > 0)
       ? '/reviews'
       : '/my-updates';
 

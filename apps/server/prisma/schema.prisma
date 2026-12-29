@@ -574,6 +574,7 @@ model Membership {
   decisionsToMake         Decision[]              @relation("DecisionRequiredFrom")
   decisionsMade           Decision[]              @relation("DecisionDecidedBy")
   submittedUpdates        StatusUpdate[]          @relation("UpdateSubmitter")
+  updatesToCheck          StatusUpdate[]          @relation("UpdateLineManager")
   comments                Comment[]
   commentsResolved        Comment[]               @relation("CommentResolvedBy")
   requestedApprovals      Approval[]              @relation("ApprovalRequester")
@@ -1330,6 +1331,10 @@ model ReportingPeriod {
   strategyReviewDueAt DateTime?
   sponsorReviewDueAt  DateTime?
   reportIssueDueAt    DateTime?
+  /// The reporting line, copied from the rules at opening (slice 56e2):
+  /// the owner's line manager checks first; the sponsor confirms last.
+  lineManagerFirst    Boolean      @default(false)
+  sponsorConfirms     Boolean      @default(true)
   lockedAt            DateTime?
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
@@ -1366,12 +1371,19 @@ model StatusUpdate {
   needsDecision       Boolean      @default(false)
   status              UpdateStatus @default(DRAFT)
   submittedAt         DateTime?
+  /// Who checks it before the Strategy Office: the owner's line manager at
+  /// submission, when the period asks for it (slice 56e2). Null: no such step.
+  lineManagerId       String?      @db.Uuid
+  /// When the line manager, or the Strategy Office for them, checked it.
+  endorsedAt          DateTime?
+  endorsedById        String?      @db.Uuid
   reviewedAt          DateTime?
   approvedAt          DateTime?
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 
   organisation Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  lineManager  Membership?        @relation("UpdateLineManager", fields: [lineManagerId], references: [id], onDelete: SetNull)
   initiative   Initiative         @relation(fields: [initiativeId, organisationId], references: [id, organisationId], onDelete: Cascade)
   period       ReportingPeriod    @relation(fields: [periodId, organisationId], references: [id, organisationId], onDelete: NoAction)
   submittedBy  Membership         @relation("UpdateSubmitter", fields: [submittedById, organisationId], references: [id, organisationId], onDelete: NoAction)
@@ -1381,6 +1393,7 @@ model StatusUpdate {
   @@unique([id, organisationId])
   @@index([organisationId, periodId, status])
   @@index([submittedById])
+  @@index([lineManagerId])
 }
 
 /// Per-milestone figures inside an update: what the owner claimed this month,

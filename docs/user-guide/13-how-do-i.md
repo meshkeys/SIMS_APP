@@ -41,6 +41,19 @@ Open the **Command Centre**. The banner gives the overall health; the matrix sho
 Open **Monthly updates → To review**, press **Review** on a row, check the evidence, then
 **Verify** / **Confirm and approve**, or **Challenge** with a comment. (Chapter 6)
 
+## …check an update from someone who reports to me?
+
+If your organisation asks line managers to check updates first, you get an alert when one
+arrives, and **My updates** says how many are waiting. Open **Monthly updates → To review →
+With line manager**, press **Review**, then **Checked — pass to the Strategy Office**, or
+**Challenge** with a comment. (Chapter 6)
+
+## …choose who checks monthly updates, and in what order?
+
+The Strategy Office opens **Administration → Reporting cycles**, and under **Who checks an
+update** switches line managers' checks on or sponsors' confirmation off, then proposes the
+change. Once the MD/CEO approves it, it applies from the next cycle. (Chapter 12)
+
 ## …add a new initiative?
 
 **Initiatives → Add initiative**. Fill the four sections and press **Add initiative**.

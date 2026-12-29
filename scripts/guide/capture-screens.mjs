@@ -801,6 +801,21 @@ screen(
   },
 );
 
+// The reporting line (slice 56e2): only its card, so the side menu stays out.
+screen("admin-review-line", async (b) => {
+  const p = await signIn(b, STRATEGY_OFFICE);
+  await open(p, "/admin?section=cycle");
+  await shot(p, OUT, "admin-review-line", {
+    area: { selector: 'section[aria-labelledby="review-line-title"]' },
+    scrollTo: { selector: 'section[aria-labelledby="review-line-title"]' },
+    marks: [
+      { n: 1, text: "Line managers check their people’s updates first", at: "right" },
+      { n: 2, text: "The Strategy Office verifies (always)", at: "right" },
+      { n: 3, text: "Sponsors confirm verified updates", at: "right" },
+    ],
+  });
+});
+
 screen("admin-licence", async (b) => {
   const p = await signIn(b, STRATEGY_OFFICE);
   await open(p, "/admin?section=licence");

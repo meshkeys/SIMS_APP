@@ -308,7 +308,8 @@ describe('Monthly progress update', () => {
       },
     });
     expect(
-      await screen.findByText('The Strategy Office challenged this update'),
+      // Named: a line manager may challenge as well as the Strategy Office.
+      await screen.findByText('Amara Bello challenged this update'),
     ).toBeVisible();
     expect(
       screen.getAllByText(/not supported by the test report/).length,

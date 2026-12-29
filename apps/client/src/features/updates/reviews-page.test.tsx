@@ -25,12 +25,14 @@ const PERIOD: PeriodSummary = {
     reportIssueDueAt: null,
   },
   lockedAt: null,
+  reviewLine: { lineManagerFirst: false, sponsorConfirms: true },
   cycleDay: { day: 4, of: 8 },
   counts: {
     owed: 2,
     in: 2,
     outstanding: 0,
     drafts: 0,
+    awaitingLineManager: 0,
     awaitingVerification: 1,
     challenged: 0,
     awaitingSponsor: 1,
@@ -58,6 +60,8 @@ const listItem = (
   verifiedProgress: status === 'REVIEWED' ? 60 : null,
   plannedProgress: 74,
   submittedAt: '2026-10-09T15:00:00.000Z',
+  lineManager: null,
+  awaitingLineManager: false,
   evidenceFlags: status === 'SUBMITTED' ? 1 : 0,
 });
 
@@ -90,6 +94,7 @@ const SUBMITTED: UpdateForm = {
   can: {
     edit: false,
     submit: false,
+    endorse: false,
     verify: true,
     challenge: true,
     approve: false,
@@ -100,7 +105,13 @@ const SUBMITTED: UpdateForm = {
 type Role = (typeof SESSION.session.membership.roles)[number];
 
 function renderReviews(
-  options: { roles?: Role[]; form?: UpdateForm; path?: string } = {},
+  options: {
+    roles?: Role[];
+    form?: UpdateForm;
+    path?: string;
+    queue?: UpdateListItem[];
+    period?: PeriodSummary;
+  } = {},
 ) {
   window.history.replaceState(null, '', options.path ?? '/reviews');
   const sent: { route: string; body: unknown }[] = [];
@@ -113,7 +124,13 @@ function renderReviews(
       return json(200, {
         ...form,
         update: { ...form.update!, status },
-        can: { ...form.can, verify: false, challenge: false, approve: false },
+        can: {
+          ...form.can,
+          endorse: false,
+          verify: false,
+          challenge: false,
+          approve: false,
+        },
       } satisfies UpdateForm);
     };
   const api = fakeApi({
@@ -128,8 +145,10 @@ function renderReviews(
         }
       : undefined,
     routes: {
-      'GET /api/v1/periods/current': () => json(200, PERIOD),
-      [`GET /api/v1/periods/${PERIOD_ID}/updates`]: () => json(200, QUEUE),
+      'GET /api/v1/periods/current': () => json(200, options.period ?? PERIOD),
+      [`GET /api/v1/periods/${PERIOD_ID}/updates`]: () =>
+        json(200, options.queue ?? QUEUE),
+      [`POST ${base}/endorse`]: record('endorse', 'SUBMITTED'),
       [`GET ${base}`]: () => json(200, options.form ?? SUBMITTED),
       [`POST ${base}/verify`]: record('verify', 'REVIEWED'),
       [`POST ${base}/challenge`]: record('challenge', 'CHALLENGED'),
@@ -162,6 +181,60 @@ function renderReviews(
 beforeEach(() => setSession(null));
 
 describe('Update reviews', () => {
+  it('lets a line manager check an update before the Strategy Office (slice 56e2)', async () => {
+    const me = {
+      membershipId: SESSION.session.membership.id,
+      name: 'Ibrahim Musa',
+      jobTitle: 'COO',
+    };
+    const { user, sent } = renderReviews({
+      roles: ['EXECUTIVE_SPONSOR'],
+      period: {
+        ...PERIOD,
+        reviewLine: { lineManagerFirst: true, sponsorConfirms: true },
+      },
+      queue: [{ ...QUEUE[0]!, awaitingLineManager: true, lineManager: me }],
+      form: {
+        ...SUBMITTED,
+        update: {
+          ...SUBMITTED.update!,
+          awaitingLineManager: true,
+          lineManager: me,
+        },
+        can: {
+          edit: false,
+          submit: false,
+          endorse: true,
+          verify: false,
+          challenge: true,
+          approve: false,
+          comment: true,
+        },
+      },
+    });
+    // A line manager lands on what waits for their check.
+    expect(
+      await screen.findByRole('button', { name: 'With line manager · 1' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/Check the updates of the people/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Review DIG-004' }));
+    expect(
+      await screen.findByText(
+        /waiting for Ibrahim Musa \(line manager\) to check/,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Verify' }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Checked — pass to the Strategy Office',
+      }),
+    );
+    await waitFor(() => expect(sent).toEqual([{ route: 'endorse', body: {} }]));
+  });
+
+
   it('shows the Strategy Office what is waiting to be verified', async () => {
     const { container } = renderReviews();
     expect(
@@ -302,6 +375,7 @@ describe('Update reviews', () => {
         can: {
           edit: false,
           submit: false,
+          endorse: false,
           verify: false,
           challenge: true,
           approve: true,
@@ -330,6 +404,7 @@ describe('Update reviews', () => {
         can: {
           edit: false,
           submit: false,
+          endorse: false,
           verify: false,
           challenge: true,
           approve: true,

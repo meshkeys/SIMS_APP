@@ -25,6 +25,19 @@ const STAGE: Record<NonNullable<UpdateForm['update']>['status'], string> = {
 
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
 
+type Update = NonNullable<UpdateForm['update']>;
+
+/** Where the update stands, in the words of this cycle's reporting line. */
+function stageWords(form: UpdateForm, update: Update): string {
+  if (update.awaitingLineManager)
+    return `Submitted — waiting for ${update.lineManager?.name ?? 'the owner’s line manager'} (line manager) to check`;
+  if (update.status === 'SUBMITTED' && update.endorsedAt)
+    return `Checked by ${update.lineManager?.name ?? 'the line manager'} — waiting for the Strategy Office to verify`;
+  if (update.status === 'APPROVED' && !form.period.reviewLine.sponsorConfirms)
+    return 'Verified and approved — locked into the report';
+  return STAGE[update.status];
+}
+
 /**
  * Reviewing one update: the Strategy Office verifies the claimed figures per
  * milestone (or challenges them); the sponsor confirms (or challenges). Only
@@ -45,9 +58,11 @@ export function ReviewPanel({ form }: { form: UpdateForm }) {
   const [challenging, setChallenging] = useState(false);
 
   const params = { periodId: form.period.id, initiativeId: form.initiative.id };
+  const endorse = useApiMutation('endorseUpdate', { onSuccess: apply });
   const verify = useApiMutation('verifyUpdate', { onSuccess: apply });
   const approve = useApiMutation('approveUpdate', { onSuccess: apply });
-  const error = verify.error ?? approve.error;
+  const error = endorse.error ?? verify.error ?? approve.error;
+  const final = !form.period.reviewLine.sponsorConfirms;
 
   // Verified completion as the reviewer types (weighted like the claim).
   const verifiedCompletion = useMemo(() => {
@@ -87,7 +102,7 @@ export function ReviewPanel({ form }: { form: UpdateForm }) {
                 : 'info'
           }
         >
-          {STAGE[update.status]}
+          {stageWords(form, update)}
           {update.submittedBy && ` · submitted by ${update.submittedBy.name}`}
         </Alert>
         {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
@@ -283,7 +298,10 @@ export function ReviewPanel({ form }: { form: UpdateForm }) {
           </CardBody>
         </Card>
 
-        {(form.can.verify || form.can.approve || form.can.challenge) && (
+        {(form.can.endorse ||
+          form.can.verify ||
+          form.can.approve ||
+          form.can.challenge) && (
           <Card aria-labelledby="decision-title">
             <CardBody className="flex flex-col gap-3">
               <h2
@@ -292,7 +310,21 @@ export function ReviewPanel({ form }: { form: UpdateForm }) {
               >
                 Your review
               </h2>
-              {(form.can.verify || form.can.approve) && (
+              {form.can.endorse && (
+                <p className="text-sm text-ink-muted">
+                  {update.lineManager
+                    ? `${update.lineManager.name} checks this update first, as the owner’s line manager. `
+                    : ''}
+                  Mark it checked to pass it to the Strategy Office, or send it
+                  back to the owner.
+                </p>
+              )}
+              {final && form.can.verify && (
+                <p className="text-sm text-ink-muted">
+                  This cycle has no sponsor step: verifying approves the update.
+                </p>
+              )}
+              {(form.can.endorse || form.can.verify || form.can.approve) && (
                 <Field
                   label="Note (optional)"
                   hint="Recorded with your decision."
@@ -316,6 +348,16 @@ export function ReviewPanel({ form }: { form: UpdateForm }) {
                     Challenge
                   </Button>
                 )}
+                {form.can.endorse && (
+                  <Button
+                    loading={endorse.isPending}
+                    onClick={() =>
+                      endorse.mutate({ params, body: { comment } })
+                    }
+                  >
+                    Checked — pass to the Strategy Office
+                  </Button>
+                )}
                 {form.can.verify && (
                   <Button
                     loading={verify.isPending}
@@ -336,7 +378,7 @@ export function ReviewPanel({ form }: { form: UpdateForm }) {
                       })
                     }
                   >
-                    Verify
+                    {final ? 'Verify and approve' : 'Verify'}
                   </Button>
                 )}
                 {form.can.approve && (

@@ -12,6 +12,7 @@ import { EscalationRules } from './escalation-rules';
 import { OversightRules } from './oversight-rules';
 import { PendingProposal, ProposalPanel, RuleVersions } from './proposal-panel';
 import { RagRules } from './rag-rules';
+import { ReviewLineRules } from './review-line-rules';
 import { changed, draftErrors } from './rules-draft';
 
 export type RulesSection =
@@ -105,7 +106,12 @@ function RulesEditor({
       )}
       {section === 'rules' && <RagRules {...props} />}
       {section === 'escalation' && <EscalationRules {...props} />}
-      {section === 'cycle' && <CycleRules {...props} />}
+      {section === 'cycle' && (
+        <>
+          <CycleRules {...props} />
+          <ReviewLineRules {...props} />
+        </>
+      )}
       {section === 'rights' && <DecisionRightsRules {...props} />}
       {section === 'oversight' && <OversightRules {...props} />}
       {section === 'versions' && <RuleVersions history={overview.history} />}

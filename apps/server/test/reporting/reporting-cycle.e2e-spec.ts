@@ -573,6 +573,8 @@ describe('Reporting cycle (e2e)', () => {
           sponsorReviewDueAt: '2026-11-17T16:00:00.000Z', // day 7 (after a weekend)
           reportIssueDueAt: '2026-11-18T16:00:00.000Z', // day 8
         },
+        // The default reporting line: Strategy Office, then the sponsor.
+        reviewLine: { lineManagerFirst: false, sponsorConfirms: true },
         counts: { owed: 32, in: 0, outstanding: 32 },
       });
     });

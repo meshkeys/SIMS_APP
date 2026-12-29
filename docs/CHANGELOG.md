@@ -2,6 +2,23 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-28 — The reporting line (slice 56e2)
+
+- **Administration → Reporting cycles → Who checks an update.** The order every monthly
+  update passes, part of the versioned rules (ADR-072):
+  - **Line managers check first** (off by default): the owner's manager on the people
+    list checks the update before the Strategy Office, marking it checked or sending it
+    back. Owners without a line manager go straight to the Strategy Office.
+  - **The Strategy Office verifies**, always.
+  - **Sponsors confirm** (on by default): switched off, verification approves the update.
+  - A cycle keeps the line it opened with.
+- **Line managers** are alerted when an update waits for them, see how many on My updates,
+  and have a **With line manager** tab in Update reviews. The Strategy Office cannot
+  verify until the line manager has checked, but may check it for them (recorded).
+- Owners see who has their update; a challenge names who sent it back. The cycle tracker
+  counts updates with line managers.
+- **User Guide:** the reporting line in Administration and Monthly updates, how-do-I steps.
+
 ## 2026-12-28 — Board oversight rules (slice 56e)
 
 - **Administration → Board oversight.** A new rules section, proposed and approved like

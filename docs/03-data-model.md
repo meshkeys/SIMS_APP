@@ -96,4 +96,5 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_groups` | `Organisation.parentId` (restrict on delete, never itself), `Membership.groupRole` (`GROUP_EXECUTIVE`, `GROUP_BOARD`) and `viaGroup`, status `GROUP`; `sims_organisation_group(org)` (ADR-069) |
 | `…_board_oversight` | `CommentKind` gains `QUESTION` and `INTERVENTION`; `Comment.resolvedById` (who closed a question, set null if they go); index `(organisationId, kind, resolvedAt)` for Board questions (ADR-070) |
 | `…_oversight_rules` | `Comment.escalatedAt`: when an unanswered question or intervention passed its answer time and the MD/CEO was told, once (ADR-071). The rules' new `oversight` section is JSON in `Ruleset.config` |
+| `…_review_line` | The reporting line (ADR-072): `ReportingPeriod.lineManagerFirst` and `sponsorConfirms`, copied from the rules' new `reviewLine` section at opening; `StatusUpdate.lineManagerId` (who checks it first, fixed at submission), `endorsedAt` and `endorsedById` |
 | `…_project_budget_resources` | `ProjectBudgetLine` and `ProjectResource` with row-level security; checks on amounts, quantity and decision dates (ADR-048) |

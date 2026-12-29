@@ -26,6 +26,25 @@ helps to know what is set here.
    overrides** (for example "an overdue critical milestone forces red") can be switched on
    or off.
 
+## Reporting cycles {#reporting-cycles}
+
+When each month's updates are due, and **who checks an update, in order**. Like every
+rule, a change is proposed here and approved by the MD/CEO; it applies from the next cycle
+the Strategy Office opens.
+
+- **Cadence and windows:** the working days for owners to submit, for the Strategy Office
+  to review and for sponsors to confirm, the day the report is issued, and when owners are
+  reminded.
+
+![Who checks an update](images/admin-review-line.jpg)
+
+1. **Line managers check first** (off unless switched on): each owner's manager, as set
+   in **Users & roles**, checks the update before the Strategy Office. They mark it
+   checked or send it back. Owners without a manager go straight to the Strategy Office.
+2. **The Strategy Office verifies:** always. It is the independent check of the figures.
+3. **Sponsors confirm** (on unless switched off): switched off, the Strategy Office's
+   verification approves the update.
+
 ## Decision rights {#decision-rights}
 
 ![Decision rights](images/admin-rights.jpg)

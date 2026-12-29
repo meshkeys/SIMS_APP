@@ -2,11 +2,13 @@
 
 Every month, each initiative owner tells SIMS how far the work has really got, **with
 evidence**. The Strategy Office checks it, the sponsor confirms it, and the month is
-locked into the report. **Monthly updates** in the menu has two tabs:
+locked into the report. Your organisation may also ask **line managers** to check their
+people's updates first, or leave out the sponsor's confirmation (see "Who checks an update"
+below). **Monthly updates** in the menu has two tabs:
 
 - **My updates:** the updates **you** owe as an initiative owner.
-- **To review:** the updates waiting for **you** to check (Strategy Office) or approve
-  (sponsors and the MD/CEO).
+- **To review:** the updates waiting for **you** to check (Strategy Office and line
+  managers) or approve (sponsors and the MD/CEO).
 
 ## The journey of one update
 
@@ -24,9 +26,24 @@ locked into the report. **Monthly updates** in the menu has two tabs:
 <div class="step dark"><b>Locked</b>The month is closed and its figures go into the report.</div>
 </div>
 <div class="flow" style="margin-top:8px">
-<div class="step gold" style="flex:0 0 100%"><b>Challenged</b>At the "Submitted" or "Verified" stage, the Strategy Office or sponsor can send the update back with a question, for example "Testing at 48% is not supported by evidence". The owner changes it and submits again.</div>
+<div class="step gold" style="flex:0 0 100%"><b>Challenged</b>At the "Submitted" or "Verified" stage, the line manager, the Strategy Office or the sponsor can send the update back with a question, for example "Testing at 48% is not supported by evidence". The owner changes it and submits again.</div>
 </div>
 </div>
+
+### Who checks an update {#who-checks}
+
+The Strategy Office sets the order in **Administration → Reporting cycles** (chapter 12).
+It always **verifies** the figures. Around that:
+
+- **Line manager first** (if switched on): after you submit, your line manager (your
+  manager in SIMS) checks your update before it goes to the Strategy Office. They get an
+  alert, and **My updates** tells them how many are waiting. If you have no manager in
+  SIMS, your update goes straight to the Strategy Office.
+- **Sponsor confirms** (unless switched off): if switched off, the Strategy Office's
+  verification approves the update.
+
+Your update always says who has it now, for example "Submitted — waiting for Ibrahim Musa,
+your line manager, to check". A cycle keeps the order it opened with.
 
 ## Filling in your update (initiative owners) {#my-update}
 
@@ -96,13 +113,15 @@ milestone has not been uploaded yet.
 > **Tip:** Upload evidence as you go during the month, not on the deadline day. The
 > monthly deadline is shown at the top of the page, in your organisation's time zone.
 
-## Reviewing updates (Strategy Office, sponsors, MD/CEO) {#review-updates}
+## Reviewing updates (Strategy Office, line managers, sponsors, MD/CEO) {#review-updates}
 
-Open **Monthly updates → To review**.
+Open **Monthly updates → To review**. A line manager who does not see that tab follows
+the alert, or the link on **My updates**.
 
 ![The review queue](images/review-queue.jpg)
 
-1. **Stages:** **To verify** (Strategy Office), **Waiting for sponsor** (sponsors see
+1. **Stages:** **With line manager** (when line managers check first), **To verify**
+   (Strategy Office), **Waiting for sponsor** (sponsors see
    it as "Waiting for you"), **Challenged**, **Approved** and **All**, each with its
    count. Sponsors only see the initiatives they sponsor. The **MD/CEO** and the **Board**
    see every update they are allowed to see (the Board, no sensitive initiatives) and can
@@ -120,6 +139,10 @@ Open **Monthly updates → To review**.
    claim would give.
 2. **The owner's commentary**, the decision flag and their open risks.
 3. **Conversation:** ask a question or leave a comment; the owner can reply.
+
+**A line manager** reads the update and presses **Checked — pass to the Strategy
+Office**, or **Challenges** it with a comment. Until they have, the Strategy Office cannot
+verify it, but it may check the update for them; that is recorded.
 
 **The Strategy Office** enters the **verified** figure for each milestone (it starts at the
 owner's claim) and then **Verifies**, or **Challenges** with a comment that sends it back

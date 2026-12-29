@@ -67,7 +67,7 @@ const SECTIONS = [
   {
     key: 'cycle',
     label: 'Reporting cycles',
-    note: 'Cadence, windows, reminders',
+    note: 'Cadence, windows, who checks',
     roles: RULES_READERS,
   },
   {

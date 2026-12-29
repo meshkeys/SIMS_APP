@@ -74,3 +74,22 @@ describe('board oversight rules (slice 56e)', () => {
     expect(boardPeriodStart('2026-11-30', 'MONTHLY')).toBe('2026-11-01');
   });
 });
+
+describe('the reporting line (slice 56e2)', () => {
+  it('gives rules stored before it the old order: Strategy Office, then sponsor', () => {
+    const { reviewLine: _line, ...stored } = structuredClone(base);
+    expect(parseRulesetConfig(stored).reviewLine).toEqual({
+      lineManagerFirst: false,
+      sponsorConfirms: true,
+    });
+  });
+
+  it('describes its changes', () => {
+    const after = structuredClone(base);
+    after.reviewLine = { lineManagerFirst: true, sponsorConfirms: false };
+    expect(describeRulesetChanges(base, after)).toEqual([
+      'Line manager checks an update first: no → yes',
+      'Sponsor confirms an update: yes → no',
+    ]);
+  });
+});

@@ -298,6 +298,35 @@ describe('Administration: ladder, cycle and versions', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('sets who checks an update, in order (slice 56e2)', async () => {
+    const { user, container } = renderAdmin({ path: '/admin?section=cycle' });
+    const card = await screen.findByRole('region', {
+      name: 'Who checks an update',
+    });
+    const lineManager = within(card).getByRole('checkbox', {
+      name: 'Line managers check their people’s updates first',
+    });
+    const sponsor = within(card).getByRole('checkbox', {
+      name: 'Sponsors confirm verified updates',
+    });
+    expect(lineManager).not.toBeChecked();
+    expect(sponsor).toBeChecked();
+    expect(
+      within(card).getByText('The Strategy Office verifies (always)'),
+    ).toBeVisible();
+    await user.click(lineManager);
+    await user.click(sponsor);
+
+    const panel = screen.getByRole('region', { name: 'Proposed changes' });
+    expect(
+      within(panel).getByText('Line manager checks an update first: no → yes'),
+    ).toBeVisible();
+    expect(
+      within(panel).getByText('Sponsor confirms an update: yes → no'),
+    ).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it('flags windows that overlap', async () => {
     const { user } = renderAdmin({ path: '/admin?section=cycle' });
     const reviewFrom = (

@@ -1,6 +1,7 @@
 import type { MyUpdates } from '@sims/contracts';
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useSession } from '@/auth/use-auth';
+import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
@@ -55,7 +56,7 @@ export function MyUpdatesPage() {
     );
   }
 
-  const { period, items } = mine.data;
+  const { period, items, toCheck } = mine.data;
   if (!period) {
     return (
       <div className="flex flex-col gap-6">
@@ -92,6 +93,23 @@ export function MyUpdatesPage() {
         }`}
         title="Monthly progress update"
       />
+
+      {toCheck > 0 && (
+        <Alert tone="info" title="Updates for you to check">
+          {toCheck === 1
+            ? 'One update from someone who reports to you is'
+            : `${toCheck} updates from people who report to you are`}{' '}
+          waiting for your check before the Strategy Office verifies{' '}
+          {toCheck === 1 ? 'it' : 'them'}.{' '}
+          <Link
+            to="/reviews"
+            search={{ stage: 'with-line-manager' }}
+            className="font-medium text-primary underline"
+          >
+            Check {toCheck === 1 ? 'it' : 'them'}
+          </Link>
+        </Alert>
+      )}
 
       {items.length === 0 ? (
         <Card>

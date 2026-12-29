@@ -33,6 +33,9 @@ export const SUBMITTED_STATUSES: readonly UpdateStatus[] = [
  *                       └──challenge──▶ CHALLENGED ◀──challenge (sponsor)
  *   CHALLENGED ──resubmit──▶ SUBMITTED
  * Owners can edit only DRAFT and CHALLENGED updates; APPROVED is final.
+ * The reporting line (slice 56e2) may add steps without new statuses: a
+ * SUBMITTED update with a line manager waits for their check before it can be
+ * verified, and with no sponsor step verifying goes straight to APPROVED.
  */
 export type UpdateAction =
   'EDIT' | 'SUBMIT' | 'VERIFY' | 'CHALLENGE' | 'APPROVE';

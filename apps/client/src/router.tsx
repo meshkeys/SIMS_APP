@@ -228,7 +228,14 @@ const reviewsRoute = createRoute({
   path: '/reviews',
   validateSearch: z.object({
     stage: z
-      .enum(['to-verify', 'with-sponsor', 'challenged', 'approved', 'all'])
+      .enum([
+        'with-line-manager',
+        'to-verify',
+        'with-sponsor',
+        'challenged',
+        'approved',
+        'all',
+      ])
       .optional()
       .catch(undefined),
     initiative: z.uuid().optional().catch(undefined),

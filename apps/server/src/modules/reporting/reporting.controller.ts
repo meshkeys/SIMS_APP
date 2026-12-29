@@ -142,6 +142,18 @@ export class ReportingController {
     return this.updates.submit(caller, periodId, initiativeId, input);
   }
 
+  /** The owner's line manager checks it first, when the period asks for that (slice 56e2). */
+  @Post('periods/:periodId/updates/:initiativeId/endorse')
+  @HttpCode(HttpStatus.OK)
+  endorse(
+    @CurrentAuth() caller: AuthContext,
+    @Param('periodId', id) periodId: string,
+    @Param('initiativeId', id) initiativeId: string,
+    @Body(new ZodValidationPipe(approveSchema)) input: ApproveInput,
+  ): Promise<UpdateForm> {
+    return this.updates.endorse(caller, periodId, initiativeId, input);
+  }
+
   @Post('periods/:periodId/updates/:initiativeId/verify')
   @HttpCode(HttpStatus.OK)
   verify(
