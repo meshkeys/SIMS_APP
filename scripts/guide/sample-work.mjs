@@ -374,12 +374,74 @@ if (process.env.GUIDE_DB) {
         [created.id, ihealth, verified, planned, spent],
       );
     }
+    // Group Board packs (slice 56d2): the company locks November. Locking
+    // recalculates health and scores, and a new company has no verified
+    // updates yet, so the sample figures are put back, live and in its
+    // snapshot, for the guide's pictures.
+    const period = await call("POST", "/periods", {
+      name: "November 2026",
+      startDate: "2026-11-01",
+      endDate: "2026-11-30",
+      opensOn: "2026-12-01",
+    }).catch(() => null);
+    if (period)
+      await call("POST", `/periods/${period.id}/lock`, {
+        lockUnfinished: true,
+        approveAwaitingSponsor: true,
+      });
+    for (const [title, ihealth, verified, planned] of sample.initiatives)
+      await db.query(
+        `UPDATE "Initiative" SET "calculatedHealth" = $3, "verifiedProgress" = $4, "plannedProgress" = $5
+         WHERE "organisationId" = $1 AND title = $2`,
+        [company.id, title, ihealth, verified, planned],
+      );
     const [execution, impact, health] = sample.scores;
     await db.query(
       `UPDATE "StrategyElement" SET "executionScore" = $2, "impactScore" = $3, health = $4 WHERE id = $1`,
       [objective.id, execution, impact, health],
     );
+    await db.query(
+      `UPDATE "ReportSnapshot" s SET data = s.data || jsonb_build_object(
+         'initiatives', (SELECT coalesce(jsonb_agg(i.x || jsonb_build_object(
+             'health', n."calculatedHealth", 'calculatedHealth', n."calculatedHealth",
+             'verifiedProgress', n."verifiedProgress", 'plannedProgress', n."plannedProgress")), '[]')
+           FROM jsonb_array_elements(s.data -> 'initiatives') AS i(x)
+           JOIN "Initiative" n ON n.id = (i.x ->> 'initiativeId')::uuid),
+         'elements', (SELECT coalesce(jsonb_agg(e.x || jsonb_build_object(
+             'health', el.health, 'executionScore', el."executionScore", 'impactScore', el."impactScore")), '[]')
+           FROM jsonb_array_elements(s.data -> 'elements') AS e(x)
+           JOIN "StrategyElement" el ON el.id = (e.x ->> 'id')::uuid),
+         'totals', (SELECT jsonb_build_object('initiatives', count(*), 'byHealth', jsonb_build_object(
+             'GREEN', count(*) FILTER (WHERE "calculatedHealth" = 'GREEN'),
+             'AMBER', count(*) FILTER (WHERE "calculatedHealth" = 'AMBER'),
+             'RED', count(*) FILTER (WHERE "calculatedHealth" = 'RED'),
+             'UNKNOWN', count(*) FILTER (WHERE "calculatedHealth" = 'UNKNOWN')))
+           FROM "Initiative" WHERE "organisationId" = $1 AND status IN ('ACTIVE', 'ON_HOLD')))
+       WHERE s."organisationId" = $1 AND s.kind = 'PERIOD_LOCK'`,
+      [company.id],
+    );
   }
+  // The holding company's latest locked snapshot is older than its
+  // subsidiaries' cycles; give it what a lock today would freeze.
+  await db.query(
+    `UPDATE "ReportSnapshot" s SET data = s.data || jsonb_build_object('group', (
+       SELECT coalesce(jsonb_agg(jsonb_build_object(
+         'organisationId', g.organisation_id, 'name', g.name,
+         'reported', CASE WHEN g.period_name IS NULL THEN NULL ELSE jsonb_build_object(
+           'period', g.period_name,
+           'lockedAt', to_char(g.locked_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) END,
+         'initiatives', g.initiatives,
+         'byHealth', jsonb_build_object('GREEN', g.green, 'AMBER', g.amber, 'RED', g.red, 'UNKNOWN', g.unknown),
+         'verifiedProgress', g.verified_progress, 'plannedProgress', g.planned_progress,
+         'contributions', g.contributions) ORDER BY g.name), '[]')
+       FROM sims_group_snapshots(s."organisationId", now()::timestamp) g))
+     WHERE s.id = (
+       SELECT r.id FROM "ReportSnapshot" r JOIN "ReportingPeriod" p ON p.id = r."periodId"
+       WHERE r."organisationId" = (SELECT "parentId" FROM "Organisation" WHERE id = $1)
+         AND r.kind = 'PERIOD_LOCK' AND p.status = 'LOCKED'
+       ORDER BY p."endDate" DESC, r."createdAt" DESC LIMIT 1)`,
+    [companies[0].id],
+  );
   await db.end();
   token = parentToken;
 }

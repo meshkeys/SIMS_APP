@@ -108,8 +108,8 @@ with its tests and documentation.
 | 56g | The Strategy Office decides how long things run: no cycle length limit, overlapping cycles, lock at any stage (unfinished updates marked in reports), plan dates on the Plan page, active initiative and milestone dates moved with a reason, task start dates | Done |
 | 56c | Group objectives: a subsidiary may link its objectives to the group's (optional), and the group sees how each is doing across companies | Done |
 | 56d | Group oversight: a Group of companies page comparing every company's health, progress, risks and budget, opening any of them | Done |
-| 56d2 | Group Board packs: a group-level quarterly pack from each company's figures | Next |
-| 51h | Quarterly review decisions in the Board pack | Planned |
+| 56d2 | Group Board packs: the holding company's Board pack shows each company's own locked figures and the group objectives across the companies | Done |
+| 51h | Quarterly review decisions in the Board pack | Next |
 | — | Reserved matters (optional, off by default): a group may require its own approval for a few named decisions in its subsidiaries. Management still runs each company | Later |
 | 51i | Decision rights for project budgets and resource requests (today the Strategy Office approves them) | Planned |
 | 11 | Scheduled jobs and reminder emails | Done |

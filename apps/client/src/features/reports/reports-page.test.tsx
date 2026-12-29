@@ -132,6 +132,50 @@ describe('Board pack builder', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('offers Group of companies only from a holding company’s snapshot (slice 56d2)', async () => {
+    const { user, sent } = renderReports({
+      snapshots: [{ ...SNAPSHOTS[0]!, group: true }, ...SNAPSHOTS.slice(1)],
+    });
+    const group = await screen.findByRole('checkbox', {
+      name: /Group of companies/,
+    });
+    expect(group).toBeChecked();
+    await waitFor(() =>
+      expect(group.closest('label')).toHaveTextContent('2 pages'),
+    );
+    expect(sent[0]).toMatchObject({
+      body: { sections: expect.arrayContaining(['group_companies']) },
+    });
+    // Its pages follow pillar performance: cover, summary, pillars, then the group.
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(
+      screen.getByText('Meridian Financial Group (holding)'),
+    ).toBeVisible();
+    expect(screen.getByText('Not yet reported')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(
+      screen.getByText('Group objectives across the companies'),
+    ).toBeVisible();
+    expect(
+      screen.getByText('O1.1 Grow fee income from micro-merchants'),
+    ).toBeVisible();
+  });
+
+  it('leaves Group of companies out for a company with no subsidiaries', async () => {
+    const { sent } = renderReports();
+    expect(
+      await screen.findByRole('checkbox', { name: /Delayed & at-risk/ }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('checkbox', { name: /Group of companies/ }),
+    ).not.toBeInTheDocument();
+    expect(sent[0]!.body).toMatchObject({
+      sections: expect.not.arrayContaining(['group_companies']),
+    });
+  });
+
   it('pages through the preview, showing the narrative as it is typed', async () => {
     const { user } = renderReports();
     await screen.findByText('Page 1 of 8');

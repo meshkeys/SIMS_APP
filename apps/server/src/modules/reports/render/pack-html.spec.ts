@@ -76,3 +76,68 @@ describe('renderPackHtml', () => {
     expect(html).not.toMatch(/<script|<link|src="http|url\(http/i);
   });
 });
+
+describe('renderPackHtml: group of companies (slice 56d2)', () => {
+  const company = (name: string, holding: boolean) => ({
+    name,
+    holding,
+    reported: holding
+      ? { period: 'September 2026', lockedAt: '2026-10-08T11:00:00.000Z' }
+      : null,
+    initiatives: 3,
+    onTrack: 2,
+    atRisk: 1,
+    delayed: 0,
+    unknown: 0,
+    verifiedProgress: 54.5,
+    plannedProgress: 60,
+  });
+  const group = (withLinks: boolean): PackContent => ({
+    ...PACK,
+    pageCount: withLinks ? 3 : 2,
+    sections: [
+      {
+        key: 'group_companies',
+        title: 'Group of companies',
+        pages: withLinks ? 2 : 1,
+        companies: [
+          company('Meridian', true),
+          company('Meridian <MFB>', false),
+        ],
+        contributions: withLinks
+          ? [
+              {
+                groupCode: 'O1.1',
+                groupTitle: 'Grow non-interest income',
+                company: 'Meridian <MFB>',
+                code: 'O1.2',
+                title: 'Grow fee income',
+                health: 'AMBER',
+                executionScore: 58,
+                impactScore: 41,
+              },
+            ]
+          : [],
+      },
+    ],
+  });
+
+  it('prints the companies, then the group objectives on their own page', () => {
+    const html = renderPackHtml(group(true));
+    expect(html.match(/<section class="page">/g)).toHaveLength(3);
+    expect(html).toContain('<strong>Meridian (holding company)</strong>');
+    expect(html).toContain('September 2026, locked 8 Oct 2026');
+    expect(html).toContain('Not yet reported');
+    expect(html).toContain('Meridian &lt;MFB&gt;');
+    expect(html).toContain('Group objectives across the companies');
+    expect(html).toContain('<span class="badge amber">At risk</span>');
+  });
+
+  it('says on the same page when no company has linked its objectives', () => {
+    const html = renderPackHtml(group(false));
+    expect(html.match(/<section class="page">/g)).toHaveLength(2);
+    expect(html).toContain(
+      'No company has linked its objectives to the group’s yet.',
+    );
+  });
+});

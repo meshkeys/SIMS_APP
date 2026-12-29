@@ -149,11 +149,26 @@ with a group role and to the holding company's Strategy Office and MD/CEO
   and is offered only for the companies the person may open.
 - Progress shows red when verified progress is five points or more behind plan.
 
-## 32.8 Not yet
+## 32.8 Group Board packs (slice 56d2)
+
+The holding company's Board packs include the group (ADR-077):
+
+- When the holding company locks a cycle, its snapshot freezes what each subsidiary's own
+  **latest locked cycle** reported: approved figures, never live ones. A subsidiary that
+  has not locked a cycle shows as not yet reported.
+- The Quarterly Board pack gains **Group of companies**, on by default; the Monthly
+  management report may add it. It lists each company's initiatives by health and its
+  verified against planned progress, then the group objectives across the companies
+  (chapter 22.3), in PDF, PowerPoint and Excel.
+- Only totals and linked objectives cross between companies, through
+  `sims_group_snapshots(org, at)` (chapter 4). No subsidiary initiative is named, and
+  nothing is added up across companies.
+
+## 32.9 Not yet
 
 - A parent cannot yet resend a subsidiary's first invitation. If the email fails, the
   company and its invitation are kept, but nobody can resend it from the app yet; fix the
   email settings before adding companies.
-- Group Board packs (56d2): a group-level pack built from each company's figures. The
-  parent does not approve a subsidiary's work: management runs each company and the group
-  oversees it (ADR-070).
+- The parent does not approve a subsidiary's work: management runs each company and the
+  group oversees it (ADR-070). Reserved matters (a few named decisions a group may keep for
+  itself) are a possible later option.

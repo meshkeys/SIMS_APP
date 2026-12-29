@@ -125,6 +125,66 @@ function sectionPages(section: PackSection, currency: string): PreviewPage[] {
           ),
         },
       ];
+    case 'group_companies': {
+      const companies = paged(
+        title,
+        section.companies,
+        PACK_ROWS_PER_PAGE.companies,
+        (rows) => (
+          <>
+            <MiniTable
+              headings={[
+                'Company',
+                'Figures from',
+                'Initiatives',
+                'Delayed',
+                'Verified',
+              ]}
+              rows={rows.map((c) => [
+                c.holding ? `${c.name} (holding)` : c.name,
+                c.reported?.period ?? 'Not yet reported',
+                String(c.initiatives),
+                String(c.delayed),
+                formatPercent(c.verifiedProgress),
+              ])}
+            />
+            <p className="mt-1 text-[0.6rem] text-ink-muted">
+              Each company’s figures come from its own latest locked cycle.
+            </p>
+            {section.contributions.length === 0 && (
+              <p className="mt-1">
+                No company has linked its objectives to the group’s yet.
+              </p>
+            )}
+          </>
+        ),
+      );
+      if (section.contributions.length === 0) return companies;
+      return [
+        ...companies,
+        ...paged(
+          'Group objectives across the companies',
+          section.contributions,
+          PACK_ROWS_PER_PAGE.contributions,
+          (rows) => (
+            <MiniTable
+              headings={[
+                'Group objective',
+                'Company',
+                'Their objective',
+                'Health',
+              ]}
+              rows={rows.map((r) => [
+                `${r.groupCode} ${r.groupTitle}`,
+                r.company,
+                `${r.code} ${r.title}`,
+                HEALTH_DISPLAY[r.health].label,
+              ])}
+            />
+          ),
+        ),
+      ];
+    }
     case 'delivery_vs_value': {
       const q = section.quadrants;
       return [

@@ -33,6 +33,12 @@ export interface SnapshotDataV2 {
    * period (slice 56b2). Missing on snapshots taken before it: none.
    */
   matters?: SnapshotMatter[];
+  /**
+   * In a holding company, what each subsidiary's own latest locked cycle
+   * reported when this one locked (slice 56d2). Empty for a company with no
+   * subsidiaries; missing on snapshots taken before it.
+   */
+  group?: SnapshotGroupCompany[];
   escalations: { byLevel: { level: number; name: string; open: number }[] };
   benefits: { currency: string; year: number } & Pick<
     BenefitYear,
@@ -114,6 +120,29 @@ export interface SnapshotMatter {
   answer: string | null;
   answeredBy: string | null;
   closedOn: string | null;
+}
+
+export interface SnapshotGroupCompany {
+  organisationId: string;
+  name: string;
+  /** Its latest locked cycle, or null when it has not locked one yet. */
+  reported: { period: string; lockedAt: string } | null;
+  initiatives: number;
+  byHealth: Record<Health, number>;
+  /** Averages over its active initiatives; null when it has none. */
+  verifiedProgress: number | null;
+  plannedProgress: number | null;
+  /** Its elements linked to this company's, as scored at its lock. */
+  contributions: {
+    groupElementId: string;
+    groupCode: string;
+    groupTitle: string;
+    code: string;
+    title: string;
+    health: Health;
+    executionScore: number | null;
+    impactScore: number | null;
+  }[];
 }
 
 /** True for snapshots that hold everything a pack needs. */

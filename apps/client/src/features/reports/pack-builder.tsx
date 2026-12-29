@@ -63,7 +63,10 @@ export function PackBuilder({ snapshots }: { snapshots: ReportSnapshot[] }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const config = REPORT_TEMPLATES[template];
-  const offered = config.sections.map((s) => s.key);
+  // Group of companies only from a holding company's snapshot (slice 56d2).
+  const offered = config.sections
+    .map((s) => s.key)
+    .filter((key) => key !== 'group_companies' || snapshot?.group);
   const scopeElementId = config.needsPillar ? pillarId || null : null;
 
   // Every offered section, so each checkbox can show its page count.

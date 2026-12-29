@@ -141,6 +141,74 @@ export function assemblePack(
       }
       case 'pillar_performance':
         return { key, title, pages: 1, pillars: pillars.map(pillarRow) };
+      case 'group_companies': {
+        // Slice 56d2 (ADR-077): this company's own figures, then what each
+        // subsidiary's latest locked cycle reported. Totals only.
+        const active = data.initiatives.filter((i) => i.status === 'ACTIVE');
+        const average = (values: number[]) =>
+          values.length
+            ? round1(values.reduce((sum, v) => sum + v, 0) / values.length)
+            : null;
+        const counts = (
+          initiatives: number,
+          byHealth: SnapshotDataV2['totals']['byHealth'],
+        ) => ({
+          initiatives,
+          onTrack: byHealth.GREEN,
+          atRisk: byHealth.AMBER,
+          delayed: byHealth.RED,
+          unknown: byHealth.UNKNOWN,
+        });
+        const group = data.group ?? [];
+        const companies = [
+          {
+            name: context.organisation,
+            holding: true,
+            reported: { period: data.period.name, lockedAt: data.lockedAt },
+            ...counts(data.totals.initiatives, data.totals.byHealth),
+            verifiedProgress: average(active.map((i) => i.verifiedProgress)),
+            plannedProgress: average(active.map((i) => i.plannedProgress)),
+          },
+          ...group.map((c) => ({
+            name: c.name,
+            holding: false,
+            reported: c.reported,
+            ...counts(c.initiatives, c.byHealth),
+            verifiedProgress: c.verifiedProgress,
+            plannedProgress: c.plannedProgress,
+          })),
+        ];
+        const contributions = group
+          .flatMap((c) =>
+            c.contributions.map((link) => ({
+              groupCode: link.groupCode,
+              groupTitle: link.groupTitle,
+              company: c.name,
+              code: link.code,
+              title: link.title,
+              health: link.health,
+              executionScore: link.executionScore,
+              impactScore: link.impactScore,
+            })),
+          )
+          .sort(
+            (a, b) =>
+              a.groupCode.localeCompare(b.groupCode, 'en', { numeric: true }) ||
+              a.company.localeCompare(b.company) ||
+              a.code.localeCompare(b.code, 'en', { numeric: true }),
+          );
+        return {
+          key,
+          title,
+          pages:
+            pagesFor(companies.length, PACK_ROWS_PER_PAGE.companies) +
+            (contributions.length
+              ? pagesFor(contributions.length, PACK_ROWS_PER_PAGE.contributions)
+              : 0),
+          companies,
+          contributions,
+        };
+      }
       case 'delivery_vs_value': {
         const threshold = data.thresholds.lowValueThresholdPct;
         const quadrants = {

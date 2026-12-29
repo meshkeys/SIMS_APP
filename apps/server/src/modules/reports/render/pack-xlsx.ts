@@ -11,6 +11,7 @@ import {
   longDate,
   TRAJECTORY_LABEL,
 } from './formatting.js';
+import { GROUP_NOTE } from './group-rows.js';
 import { MATTER_KIND, MATTER_STATUS } from './pack-html.js';
 
 /** Excel fill colours need an alpha byte. */
@@ -105,6 +106,66 @@ export async function renderPackXlsx(pack: PackContent): Promise<Buffer> {
             delayed: p.delayed,
           });
           row.getCell('health').fill = fill(COLOURS.health[p.health].fill);
+        }
+        break;
+      }
+      case 'group_companies': {
+        const companies = sheetWith(workbook, 'Group companies', [
+          { header: 'Company', key: 'name', width: 34 },
+          { header: 'Holding company', key: 'holding', width: 16 },
+          { header: 'Figures from', key: 'period', width: 18 },
+          {
+            header: 'Locked on',
+            key: 'lockedAt',
+            width: 13,
+            style: { numFmt: 'dd mmm yyyy' },
+          },
+          { header: 'Initiatives', key: 'initiatives', width: 12 },
+          { header: 'On track', key: 'onTrack', width: 10 },
+          { header: 'At risk', key: 'atRisk', width: 10 },
+          { header: 'Delayed', key: 'delayed', width: 10 },
+          { header: 'Unknown', key: 'unknown', width: 10 },
+          { header: 'Verified %', key: 'verified', width: 12 },
+          { header: 'Planned %', key: 'planned', width: 12 },
+        ]);
+        for (const c of section.companies)
+          companies.addRow({
+            name: c.name,
+            holding: c.holding ? 'Yes' : 'No',
+            period: c.reported?.period ?? 'Not yet reported',
+            lockedAt: c.reported ? new Date(c.reported.lockedAt) : null,
+            initiatives: c.initiatives,
+            onTrack: c.onTrack,
+            atRisk: c.atRisk,
+            delayed: c.delayed,
+            unknown: c.unknown,
+            verified: c.verifiedProgress,
+            planned: c.plannedProgress,
+          });
+        companies.addRow([]);
+        companies.addRow([GROUP_NOTE]);
+        const links = sheetWith(workbook, 'Group objectives', [
+          { header: 'Group code', key: 'groupCode', width: 11 },
+          { header: 'Group objective', key: 'groupTitle', width: 40 },
+          { header: 'Company', key: 'company', width: 32 },
+          { header: 'Code', key: 'code', width: 9 },
+          { header: 'Their objective', key: 'title', width: 40 },
+          { header: 'Health', key: 'health', width: 12 },
+          { header: 'Execution %', key: 'execution', width: 12 },
+          { header: 'Impact %', key: 'impact', width: 12 },
+        ]);
+        for (const r of section.contributions) {
+          const row = links.addRow({
+            groupCode: r.groupCode,
+            groupTitle: r.groupTitle,
+            company: r.company,
+            code: r.code,
+            title: r.title,
+            health: HEALTH_LABEL[r.health],
+            execution: r.executionScore,
+            impact: r.impactScore,
+          });
+          row.getCell('health').fill = fill(COLOURS.health[r.health].fill);
         }
         break;
       }

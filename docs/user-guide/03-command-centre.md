@@ -215,7 +215,8 @@ Strategy Office and MD/CEO of the holding company (chapter 12).
    without changing anything (chapter 12).
 
 Each company runs its own work: this page shows totals only, and nobody in a subsidiary sees
-the others.
+the others. The figures here are live; the Board pack shows each company's approved figures
+from its locked cycles (chapter 9).
 
 ## Board questions: nothing left unanswered {#board-questions}
 

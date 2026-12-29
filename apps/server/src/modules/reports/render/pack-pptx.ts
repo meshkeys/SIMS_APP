@@ -18,6 +18,15 @@ import {
   pp,
   TRAJECTORY_LABEL,
 } from './formatting.js';
+import {
+  COMPANY_HEADINGS,
+  CONTRIBUTION_HEADINGS,
+  CONTRIBUTIONS_TITLE,
+  companyRows,
+  contributionRows,
+  GROUP_NOTE,
+  NO_CONTRIBUTIONS,
+} from './group-rows.js';
 import { MATTER_KIND, MATTER_STATUS } from './pack-html.js';
 
 const FONT = 'Calibri';
@@ -293,6 +302,43 @@ function addSection(pptx: Pptx, section: PackSection, pack: PackContent) {
           String(p.delayed),
         ]),
         1,
+      );
+      return;
+    }
+    case 'group_companies': {
+      let last: Slide | undefined;
+      paged(section.companies, PACK_ROWS_PER_PAGE.companies, (rows, suffix) => {
+        last = titled(pptx, section.title + suffix, pack);
+        addTable(last, COMPANY_HEADINGS, companyRows(rows));
+        last.addText(GROUP_NOTE, {
+          x: 0.5,
+          y: 6.5,
+          w: 12.3,
+          h: 0.4,
+          fontFace: FONT,
+          fontSize: 10,
+          color: COLOURS.muted,
+        });
+      });
+      if (!section.contributions.length) {
+        last?.addText(`${CONTRIBUTIONS_TITLE}: ${NO_CONTRIBUTIONS}`, {
+          x: 0.5,
+          y: 6.1,
+          w: 12.3,
+          h: 0.4,
+          fontFace: FONT,
+          fontSize: 11,
+          color: COLOURS.muted,
+        });
+        return;
+      }
+      paged(
+        section.contributions,
+        PACK_ROWS_PER_PAGE.contributions,
+        (rows, suffix) => {
+          const slide = titled(pptx, CONTRIBUTIONS_TITLE + suffix, pack);
+          addTable(slide, CONTRIBUTION_HEADINGS, contributionRows(rows), 3);
+        },
       );
       return;
     }

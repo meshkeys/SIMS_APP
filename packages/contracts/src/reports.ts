@@ -9,6 +9,7 @@ import { Health, Role, Trajectory } from './enums.js';
 export const REPORT_SECTIONS = {
   executive_summary: 'Executive summary & headline numbers',
   pillar_performance: 'Pillar performance: execution vs impact',
+  group_companies: 'Group of companies',
   delivery_vs_value: 'Delivery vs value matrix',
   exceptions: 'Delayed & at-risk initiatives',
   decisions: 'Decisions required',
@@ -62,6 +63,7 @@ export const REPORT_TEMPLATES: Record<
     sections: [
       { key: 'executive_summary', checked: true },
       { key: 'pillar_performance', checked: true },
+      { key: 'group_companies', checked: false },
       { key: 'delivery_vs_value', checked: true },
       { key: 'exceptions', checked: true },
       { key: 'decisions', checked: true },
@@ -78,6 +80,7 @@ export const REPORT_TEMPLATES: Record<
     sections: [
       { key: 'executive_summary', checked: true },
       { key: 'pillar_performance', checked: true },
+      { key: 'group_companies', checked: true },
       { key: 'delivery_vs_value', checked: true },
       { key: 'exceptions', checked: true },
       { key: 'decisions', checked: true },
@@ -110,6 +113,8 @@ export const PACK_ROWS_PER_PAGE = {
   kpis: 12,
   initiatives: 12,
   matters: 6,
+  companies: 10,
+  contributions: 12,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -189,6 +194,11 @@ export const reportSnapshotSchema = z.object({
   lockedAt: isoDateTime,
   /** False for snapshots taken before packs could be built from them. */
   usable: z.boolean(),
+  /**
+   * A holding company's snapshot that holds its subsidiaries' figures, so
+   * packs from it may include Group of companies (slice 56d2).
+   */
+  group: z.boolean().default(false),
   /** Pillars, for choosing a deep dive. */
   pillars: z.array(
     z.object({ id: z.uuid(), code: z.string(), title: z.string() }),
@@ -283,6 +293,42 @@ export const packSectionSchema = z.discriminatedUnion('key', [
     title: z.string(),
     pages: z.int().min(1),
     pillars: z.array(pillarRow),
+  }),
+  z.object({
+    key: z.literal('group_companies'),
+    title: z.string(),
+    pages: z.int().min(1),
+    /** The holding company first, then each subsidiary. */
+    companies: z.array(
+      z.object({
+        name: z.string(),
+        holding: z.boolean(),
+        /** The cycle its figures come from; null when it has not locked one. */
+        reported: z
+          .object({ period: z.string(), lockedAt: isoDateTime })
+          .nullable(),
+        initiatives: z.int().min(0),
+        onTrack: z.int().min(0),
+        atRisk: z.int().min(0),
+        delayed: z.int().min(0),
+        unknown: z.int().min(0),
+        verifiedProgress: z.number().nullable(),
+        plannedProgress: z.number().nullable(),
+      }),
+    ),
+    /** Each company's objectives linked to the group's, by group objective. */
+    contributions: z.array(
+      z.object({
+        groupCode: z.string(),
+        groupTitle: z.string(),
+        company: z.string(),
+        code: z.string(),
+        title: z.string(),
+        health: z.enum(Health),
+        executionScore: z.number().nullable(),
+        impactScore: z.number().nullable(),
+      }),
+    ),
   }),
   z.object({
     key: z.literal('delivery_vs_value'),

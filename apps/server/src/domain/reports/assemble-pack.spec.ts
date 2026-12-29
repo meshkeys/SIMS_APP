@@ -318,6 +318,98 @@ describe('assemblePack', () => {
   });
 });
 
+describe('group of companies (slice 56d2)', () => {
+  const contribution = (code: string, groupCode: string) => ({
+    groupElementId: `g-${groupCode}`,
+    groupCode,
+    groupTitle: `Group ${groupCode}`,
+    code,
+    title: `${code} title`,
+    health: 'AMBER' as const,
+    executionScore: 58,
+    impactScore: 41,
+  });
+  const GROUP: NonNullable<SnapshotDataV2['group']> = [
+    {
+      organisationId: 'mfb',
+      name: 'Meridian Microfinance Bank',
+      reported: {
+        period: 'September 2026',
+        lockedAt: '2026-10-05T09:00:00.000Z',
+      },
+      initiatives: 2,
+      byHealth: { GREEN: 0, AMBER: 1, RED: 1, UNKNOWN: 0 },
+      verifiedProgress: 28.5,
+      plannedProgress: 44,
+      contributions: [
+        contribution('O1.2', 'O1.1'),
+        contribution('O2.1', 'O1.10'),
+      ],
+    },
+    {
+      organisationId: 'ins',
+      name: 'Meridian Insurance',
+      reported: null,
+      initiatives: 0,
+      byHealth: { GREEN: 0, AMBER: 0, RED: 0, UNKNOWN: 0 },
+      verifiedProgress: null,
+      plannedProgress: null,
+      contributions: [contribution('O1.1', 'O1.2')],
+    },
+  ];
+
+  it('lists the holding company, then each subsidiary as its own cycle reported it', () => {
+    const pack = assemblePack(
+      { ...DATA, group: GROUP },
+      { ...ALL_BOARD, sections: ['group_companies'] },
+      context,
+    );
+    const section = pack.sections[0]!;
+    if (section.key !== 'group_companies') throw new Error(section.key);
+    expect(section.companies.map((c) => [c.name, c.holding])).toEqual([
+      ['Meridian', true],
+      ['Meridian Microfinance Bank', false],
+      ['Meridian Insurance', false],
+    ]);
+    expect(section.companies[0]).toMatchObject({
+      reported: { period: 'September 2026', lockedAt: DATA.lockedAt },
+      initiatives: DATA.totals.initiatives,
+      onTrack: DATA.totals.byHealth.GREEN,
+    });
+    expect(section.companies[1]).toMatchObject({
+      atRisk: 1,
+      delayed: 1,
+      verifiedProgress: 28.5,
+      plannedProgress: 44,
+    });
+    expect(section.companies[2]!.reported).toBeNull();
+    // By group objective in code order (O1.10 after O1.2), then company.
+    expect(
+      section.contributions.map((c) => [c.groupCode, c.company, c.code]),
+    ).toEqual([
+      ['O1.1', 'Meridian Microfinance Bank', 'O1.2'],
+      ['O1.2', 'Meridian Insurance', 'O1.1'],
+      ['O1.10', 'Meridian Microfinance Bank', 'O2.1'],
+    ]);
+    // One page of companies, one of group objectives, and the cover.
+    expect(section.pages).toBe(2);
+    expect(pack.pageCount).toBe(3);
+  });
+
+  it('is one page with only the holding company when there is no group', () => {
+    const pack = assemblePack(
+      DATA,
+      { ...ALL_BOARD, sections: ['group_companies'] },
+      context,
+    );
+    const section = pack.sections[0]!;
+    if (section.key !== 'group_companies') throw new Error(section.key);
+    expect(section.companies).toHaveLength(1);
+    expect(section.contributions).toEqual([]);
+    expect(section.pages).toBe(1);
+  });
+});
+
 describe('pack names and versions', () => {
   it('lists board questions as matters arising, interventions first, hiding sensitive ones from the Board', () => {
     const matter = (

@@ -775,7 +775,7 @@ screen(["risks-top", "risks-escalations"], async (b) => {
   });
 });
 
-screen("reports", async (b) => {
+screen(["reports", "reports-group", "reports-issued"], async (b) => {
   const p = await signIn(b, STRATEGY_OFFICE);
   await open(p, "/reports");
   await shot(p, OUT, "reports", {
@@ -785,6 +785,22 @@ screen("reports", async (b) => {
       { n: 3, text: "3 · Sections", up: "card" },
       { n: 4, text: "Preview", exact: true, up: "card" },
     ],
+  });
+  // Group of companies (slice 56d2): needs `guide:sample` with GUIDE_DB.
+  for (let i = 0; i < 8; i += 1) {
+    const title = await p.$eval('[aria-label^="Preview, page"]', (el) =>
+      el.getAttribute("aria-label"),
+    );
+    if (title.endsWith(": Group of companies")) break;
+    await p.evaluate(() =>
+      [...document.querySelectorAll("button")]
+        .find((b) => b.textContent.trim() === "Next page")
+        ?.click(),
+    );
+    await settle(p, 300);
+  }
+  await shot(p, OUT, "reports-group", {
+    area: { text: "Preview", exact: true, up: "card" },
   });
   await shot(p, OUT, "reports-issued", {
     area: { text: "Issued packs", up: "card" },

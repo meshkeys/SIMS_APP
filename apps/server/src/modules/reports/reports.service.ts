@@ -105,6 +105,7 @@ export class ReportsService {
         quarter: quarterOf(periodEnd),
         lockedAt: usable ? data.lockedAt : row.createdAt.toISOString(),
         usable,
+        group: usable && (data.group?.length ?? 0) > 0,
         pillars: usable
           ? data.elements
               .filter((e) => e.parentId === null)

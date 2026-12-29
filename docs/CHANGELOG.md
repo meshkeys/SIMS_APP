@@ -2,6 +2,19 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-29 — Group Board packs (slice 56d2)
+
+- **Group of companies in the Board pack** (ADR-077). In a holding company, the Quarterly
+  Board pack gains a Group of companies section, on by default; the Monthly management
+  report may add it. Each company's initiatives by health and its progress against plan,
+  then each company's objectives linked to the group's with their health and scores. In
+  PDF, PowerPoint and Excel.
+- **Approved figures only.** When the holding company locks a cycle, it keeps what each
+  subsidiary's own latest locked cycle reported; a company that has not locked one shows
+  as not yet reported. No subsidiary initiative is named and nothing is added up across
+  companies.
+- **User Guide:** the section in Reports, with a new picture; how-do-I steps.
+
 ## 2026-12-29 — Group of companies page (slice 56d)
 
 - **Group of companies** (ADR-076). In a holding company, a new page in the menu shows every

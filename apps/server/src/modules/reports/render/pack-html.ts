@@ -18,6 +18,15 @@ import {
   pp,
   TRAJECTORY_LABEL,
 } from './formatting.js';
+import {
+  COMPANY_HEADINGS,
+  CONTRIBUTION_HEADINGS,
+  CONTRIBUTIONS_TITLE,
+  companyRows,
+  contributionRows,
+  GROUP_NOTE,
+  NO_CONTRIBUTIONS,
+} from './group-rows.js';
 
 type Section<K extends PackSection['key']> = Extract<PackSection, { key: K }>;
 
@@ -93,6 +102,44 @@ function renderSection(section: PackSection, pack: PackContent): string[] {
       return [executiveSummary(section, pack, h())];
     case 'pillar_performance':
       return [`${h()}${pillarTable(section.pillars)}`];
+    case 'group_companies': {
+      const companies = paged(
+        section.companies,
+        PACK_ROWS_PER_PAGE.companies,
+        (rows, more) =>
+          `${h(more)}${table(
+            COMPANY_HEADINGS,
+            companyRows(rows).map((cells, i) =>
+              cells.map((cell, c) =>
+                c === 0 && rows[i]!.holding
+                  ? `<strong>${e(cell)}</strong>`
+                  : c === 1 && !rows[i]!.reported
+                    ? `<span class="muted">${e(cell)}</span>`
+                    : e(cell),
+              ),
+            ),
+          )}<p class="muted small">${e(GROUP_NOTE)}</p>`,
+      );
+      if (!section.contributions.length)
+        return [
+          ...companies.slice(0, -1),
+          `${companies.at(-1)}<h3>${e(CONTRIBUTIONS_TITLE)}</h3>${empty(NO_CONTRIBUTIONS)}`,
+        ];
+      const contributions = paged(
+        section.contributions,
+        PACK_ROWS_PER_PAGE.contributions,
+        (rows, more) =>
+          `<h2>${e(CONTRIBUTIONS_TITLE)}${more}</h2>${table(
+            CONTRIBUTION_HEADINGS,
+            contributionRows(rows).map((cells, i) =>
+              cells.map((cell, c) =>
+                c === 3 ? badge(rows[i]!.health) : e(cell),
+              ),
+            ),
+          )}`,
+      );
+      return [...companies, ...contributions];
+    }
     case 'delivery_vs_value':
       return [`${h()}${matrix(section)}`];
     case 'exceptions':

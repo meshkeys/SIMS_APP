@@ -49,6 +49,7 @@ change them.
 | `sims_group_elements(org)` | Linking a subsidiary's objectives to the group's (chapter 32.6) | The parent's non-archived plans and their elements: id, parent, depth, level, code, title. Nothing for a company with no parent |
 | `sims_group_contributions(org)` | A parent's element detail, "Across the group" (chapter 32.6) | Its active subsidiaries' elements linked to its own: company, code, title, level and the stored scores and health |
 | `sims_group_overview(org, now)` | The Group of companies page (chapter 32.7) | One row per company of the group — the holding company itself and its subsidiaries — with totals only: initiative counts and health, average progress, open risks and issues, budget and spend, the last locked cycle. Nothing for a subsidiary or a company alone |
+| `sims_group_snapshots(org, at)` | Locking a cycle in a holding company: the group in its snapshot (chapter 22.2) | For each subsidiary, from its own latest locked snapshot up to that time: the cycle and lock time, initiative totals by health, average progress, and its objectives linked to the holding company's with their stored scores. Nothing for a subsidiary or a company alone |
 | `sims_licence_usage(user_id, email)` | Checking the licence's limits (chapter 31) | Four numbers across the install: people, organisations, pending invitations, and whether that person is already counted |
 
 The functions run as the table owner (the role that ran the migrations). Managed Postgres

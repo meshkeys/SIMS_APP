@@ -1871,3 +1871,34 @@ other.
   `ReportingPeriod` (`owner_lookup`).
 - Group Board packs (56d2) can build on the same function.
 - Health uses each company's own rules, as each company calculates it.
+
+## ADR-077 — Group Board packs from each company's locked figures
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** The holding company's Board oversees the whole group (ADR-070). Its packs are
+built only from a locked snapshot, so they always match what management approved
+(chapter 22). The group page (ADR-076) shows live figures, which are not yet approved.
+
+**Decision.**
+
+- When a holding company locks a cycle, its snapshot freezes, for each subsidiary, what that
+  company's own **latest locked** snapshot holds: the cycle, initiative totals by health,
+  average progress, and its objectives linked to the group's with their scores at that
+  lock. Live figures are never used.
+- One `SECURITY DEFINER` function, `sims_group_snapshots(org, at)`, called with the caller's
+  own organisation, unpacks only those facts from the subsidiaries' snapshots. A subsidiary
+  or a company alone gets nothing.
+- Packs gain one section, **Group of companies**: on by default in the Quarterly Board pack,
+  optional in the Monthly management report, offered only from a snapshot that holds a
+  group.
+- The audience rule holds: no subsidiary initiative is named. Figures stay per company,
+  never summed, as currencies and rules differ.
+
+**Consequences.**
+
+- A subsidiary's figures in the pack can be a cycle older than the holding company's, when
+  it locks later; each row says which cycle it comes from. Locking the holding company last
+  gives the freshest pack.
+- Snapshots taken before slice 56d2 have no group, so their packs do not offer the section.
+- On managed databases the owner needs a read policy on `ReportSnapshot` (`owner_lookup`).

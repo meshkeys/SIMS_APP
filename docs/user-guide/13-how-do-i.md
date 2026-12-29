@@ -179,6 +179,12 @@ In the holding company, open **Group of companies** in the menu. Each company ha
 its initiatives' health, progress against plan, risks and issues, budget and its last locked
 cycle. Press **Open** on a subsidiary to see its detail. (Chapter 3)
 
+## …show the Board how each company of the group is doing?
+
+In the holding company, open **Reports**, choose the **Quarterly Board pack** and keep
+**Group of companies** ticked. Lock the subsidiaries' quarters first: each company's figures
+come from its own latest locked month or quarter. (Chapter 9)
+
 ## …see how a group objective is doing in each company?
 
 In the holding company, open the **Strategy map** and click the objective: **Across the
