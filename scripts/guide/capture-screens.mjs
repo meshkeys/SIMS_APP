@@ -234,6 +234,61 @@ screen(["strategy-map", "strategy-detail"], async (b) => {
   });
 });
 
+// Group objectives (slice 56c): needs `guide:sample` with GUIDE_DB.
+screen(["group-objective-link", "group-objective-across"], async (b) => {
+  const p = await signIn(b, STRATEGY_OFFICE);
+  const clickText = (text) =>
+    p.evaluate((t) => {
+      const el = [...document.querySelectorAll("body *")].find(
+        (x) => x.childElementCount === 0 && x.textContent.trim() === t,
+      );
+      (el?.closest("button, a, [role=menuitem]") ?? el)?.click();
+    }, text);
+
+  // In the holding company: how O1.1 is doing in each company.
+  await open(p, "/strategy");
+  await clickText("Grow non-interest income share");
+  await settle(p, 1200);
+  await shot(p, OUT, "group-objective-across", {
+    scrollTo: { selector: "#across-group-title" },
+    height: 520,
+    marks: [{ n: 1, selector: "#across-group-title", up: "section" }],
+  });
+
+  // In a subsidiary: its objective, linked to the group's.
+  await p.click("aside button[aria-haspopup=menu]");
+  await settle(p, 500);
+  await p.evaluate(() =>
+    [...document.querySelectorAll("[role=menuitem]")]
+      .find((x) => x.textContent.trim() === "Meridian Microfinance Bank")
+      ?.click(),
+  );
+  // Switching finishes when the plan of the subsidiary is the one shown.
+  await p
+    .waitForFunction(
+      () =>
+        document.body.innerText
+          .toLowerCase()
+          .includes("meridian microfinance bank plan"),
+      { timeout: 30000 },
+    )
+    .catch(async () => {
+      await settle(p, 3000);
+    });
+  await settle(p, 1000);
+  await open(p, "/strategy");
+  await clickText("Grow fee income from micro-merchants");
+  await settle(p, 1200);
+  await shot(p, OUT, "group-objective-link", {
+    scrollTo: { selector: "#element-title" },
+    height: 420,
+    marks: [
+      { n: 1, text: "Contributes to the group’s", at: "left" },
+      { n: 2, text: "Change", exact: true, at: "right" },
+    ],
+  });
+});
+
 screen(["plan", "plan-tasks"], async (b) => {
   const p = await signIn(b, STRATEGY_OFFICE);
   await open(p, "/plan");
@@ -813,7 +868,11 @@ screen("admin-review-line", async (b) => {
     area: { selector: 'section[aria-labelledby="review-line-title"]' },
     scrollTo: { selector: 'section[aria-labelledby="review-line-title"]' },
     marks: [
-      { n: 1, text: "Line managers check their people’s updates first", at: "right" },
+      {
+        n: 1,
+        text: "Line managers check their people’s updates first",
+        at: "right",
+      },
       { n: 2, text: "The Strategy Office verifies (always)", at: "right" },
       { n: 3, text: "Sponsors confirm verified updates", at: "right" },
     ],

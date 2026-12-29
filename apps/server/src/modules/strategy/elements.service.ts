@@ -24,6 +24,7 @@ import {
   personSelect,
   toPersonRef,
 } from '../people/person.js';
+import { GroupObjectivesService } from './group-objectives.service.js';
 import { PlansService } from './plans.service.js';
 import type {
   CreateElementInput,
@@ -157,6 +158,7 @@ export class ElementsService {
   constructor(
     private readonly db: TenantPrismaService,
     private readonly plans: PlansService,
+    private readonly group: GroupObjectivesService,
   ) {}
 
   async detail(viewer: AuthContext, elementId: string): Promise<ElementDetail> {
@@ -201,6 +203,7 @@ export class ElementsService {
       health: element.health,
       kpis: element.kpis.map((kpi) => toKpiSummary(kpi, today)),
       ...own,
+      ...(await this.group.forElement(viewer, element)),
       children: element.children.map((child) => ({
         id: child.id,
         code: child.code,

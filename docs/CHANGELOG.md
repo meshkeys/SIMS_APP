@@ -2,6 +2,18 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-29 — Group objectives (slice 56c)
+
+- **Link to the group** (ADR-075). In a subsidiary, an objective's panel on the strategy map
+  says which group objective it contributes to. The Strategy Office presses **Link to the
+  group…** and picks one of the holding company's objectives, or leaves it unlinked: it is
+  optional.
+- **Across the group.** In the holding company, an objective's panel lists each company's
+  objectives linked to it, with their execution, impact and health. Shown to people with a
+  group role and to the Strategy Office and MD/CEO.
+- Companies stay walled apart: two narrow database functions carry only these facts across.
+- **User Guide:** group objectives in the strategy map and group chapters, how-do-I steps.
+
 ## 2026-12-29 — The Strategy Office decides how long things run (slice 56g)
 
 - **Cycles are never held up** (ADR-074):

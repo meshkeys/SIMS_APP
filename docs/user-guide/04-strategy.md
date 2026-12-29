@@ -43,6 +43,27 @@ Clicking a pillar or an objective opens its detail panel under the map:
 > **Note:** Restricted (sensitive) initiatives are counted but not named to people who
 > may not see them.
 
+### Group objectives {#group-objectives}
+
+In a **group of companies** (chapter 12), a subsidiary's objectives can say which of the
+holding company's objectives they help achieve. It is optional: each company sets its own
+strategy and links only what it chooses.
+
+![Linking an objective to the group's](images/group-objective-link.jpg)
+
+1. **In a subsidiary**, under the objective's owner: which group objective it contributes
+   to, or "Not linked to a group objective".
+2. **Link to the group…** (Strategy Office; **Change** once linked): pick one of the
+   holding company's objectives from its current plan, or **Not linked**, and press
+   **Save**.
+
+![How a group objective is doing across the companies](images/group-objective-across.jpg)
+
+1. **In the holding company**, an objective's panel shows **Across the group**: each
+   company's objectives linked to it, with their execution, impact and health, as that
+   company works them out. People with a group role, the Strategy Office and the MD/CEO see
+   it.
+
 ## Plan {#plan}
 
 The Plan page is where the plan is written. The **pillars** are set by the Strategy Office

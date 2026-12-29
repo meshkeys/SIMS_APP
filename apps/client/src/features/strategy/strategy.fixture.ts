@@ -147,6 +147,9 @@ export const MAP: StrategyMap = {
 };
 
 export const O11_DETAIL: ElementDetail = {
+  groupObjective: null,
+  canLinkGroupObjective: false,
+  groupContributions: null,
   id: IDS.o11,
   planId: IDS.plan,
   code: 'O1.1',

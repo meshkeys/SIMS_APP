@@ -243,6 +243,111 @@ await call("PUT", `/group/oversight/${await person("Olumide Adeyemi")}`, {
   groupRole: "GROUP_BOARD",
 });
 
+// Group objectives (slice 56c): with GUIDE_DB (the test copy's admin URL),
+// both subsidiaries are set up and running, Amara Bello works in them as the
+// Strategy Office (her set-up record there becomes a real membership), and each links an objective of its own to the group's O1.1,
+// with scores to show. The database is used only for what an invitation
+// e-mail would do: finishing set-up and joining.
+if (process.env.GUIDE_DB) {
+  const { default: pg } = await import("pg");
+  const db = new pg.Client({ connectionString: process.env.GUIDE_DB });
+  await db.connect();
+  const parentMap = await call("GET", "/plans/current/map");
+  const groupObjective = parentMap.elements.find((e) => e.code === "O1.1");
+  const companies = (await call("GET", "/group")).subsidiaries;
+  const me = (
+    await db.query(`SELECT id FROM "User" WHERE email = $1`, [
+      "amara.bello@meridian.example",
+    ])
+  ).rows[0].id;
+  const SAMPLES = {
+    "Meridian Microfinance Bank": {
+      pillar: "Reach the unbanked",
+      objective: "Grow fee income from micro-merchants",
+      scores: [58, 41, "AMBER"],
+    },
+    "Meridian Asset Management": {
+      pillar: "Grow assets under management",
+      objective: "Grow advisory fees",
+      scores: [82, 66, "GREEN"],
+    },
+  };
+  // Each switch needs a fresh sign-in: switching rotates the refresh cookie.
+  const signInFresh = async () => {
+    const res = await fetch(`${API}/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "amara.bello@meridian.example",
+        password: PASSWORD,
+      }),
+    });
+    return {
+      accessToken: (await res.json()).accessToken,
+      cookie: (res.headers.get("set-cookie") ?? "").split(";")[0],
+    };
+  };
+  const parentToken = token;
+  for (const company of companies) {
+    const sample = SAMPLES[company.name];
+    if (!sample) continue;
+    await db.query(
+      `UPDATE "Organisation" SET status = 'ACTIVE', "onboardingStep" = 4 WHERE id = $1`,
+      [company.id],
+    );
+    await db.query(
+      `INSERT INTO "Membership" (id, "organisationId", "userId", roles, "jobTitle", status, "joinedAt", "updatedAt")
+       VALUES (gen_random_uuid(), $1, $2, '{STRATEGY_OFFICE,SYSTEM_ADMIN}', 'Head, Strategy Office', 'ACTIVE', now(), now())
+       ON CONFLICT ("organisationId", "userId") DO UPDATE
+         SET status = 'ACTIVE', roles = EXCLUDED.roles, "jobTitle" = EXCLUDED."jobTitle",
+             "viaGroup" = false, "joinedAt" = now()`,
+      [company.id, me],
+    );
+    const fresh = await signInFresh();
+    const switched = await fetch(`${API}/auth/switch-organisation`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${fresh.accessToken}`,
+        cookie: fresh.cookie,
+      },
+      body: JSON.stringify({ organisationId: company.id }),
+    });
+    if (!switched.ok)
+      throw new Error(`Switching to ${company.name}: ${switched.status}`);
+    token = (await switched.json()).accessToken;
+    let map = await call("GET", "/plans/current/map").catch(() => null);
+    if (!map) {
+      await call("POST", "/plans", {
+        name: `${company.name} plan 2027–2029`,
+        startDate: "2027-01-01",
+        endDate: "2029-12-31",
+      });
+      map = await call("GET", "/plans/current/map");
+    }
+    let objective = map.elements.find((e) => e.title === sample.objective);
+    if (!objective) {
+      const pillar = await call("POST", `/plans/${map.plan.id}/elements`, {
+        title: sample.pillar,
+      });
+      objective = await call("POST", `/plans/${map.plan.id}/elements`, {
+        parentId: pillar.id,
+        title: sample.objective,
+      });
+    }
+    await call("PUT", `/elements/${objective.id}/group-objective`, {
+      groupElementId: groupObjective.id,
+    });
+    const [execution, impact, health] = sample.scores;
+    await db.query(
+      `UPDATE "StrategyElement" SET "executionScore" = $2, "impactScore" = $3, health = $4 WHERE id = $1`,
+      [objective.id, execution, impact, health],
+    );
+  }
+  await db.end();
+  token = parentToken;
+}
+
 console.log(
   "Added a sample project, two meetings and two subsidiaries with group roles.",
 );

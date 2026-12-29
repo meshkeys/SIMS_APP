@@ -65,7 +65,7 @@ const levelSelect = {
  * the most recent approved plan, else the most recent draft.
  */
 export function pickCurrentPlan(
-  plans: readonly PlanRow[],
+  plans: readonly Pick<PlanRow, 'id' | 'status' | 'startDate' | 'endDate'>[],
   today = new Date(),
 ): string | null {
   const byStartDesc = [...plans].sort(

@@ -25,6 +25,7 @@ import {
   DeleteElementDialog,
   EditElementDialog,
 } from './element-dialogs';
+import { AcrossTheGroup, GroupObjectiveLine } from './group-objective';
 
 /**
  * The selected element: its KPIs, the initiatives delivering it and, for a
@@ -145,6 +146,7 @@ function Detail({
             {element.level.label} owner:{' '}
             {element.owner?.jobTitle ?? element.owner?.name ?? 'Not assigned'}
           </p>
+          <GroupObjectiveLine element={element} />
         </div>
         {canEdit && (
           <div className="flex gap-2">
@@ -171,6 +173,8 @@ function Detail({
       {element.description && (
         <p className="mt-3 max-w-3xl text-sm text-ink">{element.description}</p>
       )}
+
+      <AcrossTheGroup element={element} />
 
       {childLevel && (
         <section aria-labelledby="children-title" className="mt-6">

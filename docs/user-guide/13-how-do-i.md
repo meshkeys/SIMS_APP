@@ -167,6 +167,17 @@ That person gets an email to set it up. (Chapter 12)
 executive**, then press **Give group role**. They open a subsidiary from the account menu.
 (Chapter 12)
 
+## …link our objective to the group's?
+
+In a subsidiary, the Strategy Office opens the **Strategy map**, clicks the objective and
+presses **Link to the group…**, picks the group objective and presses **Save**. Choose
+**Not linked** to take it off. (Chapter 4)
+
+## …see how a group objective is doing in each company?
+
+In the holding company, open the **Strategy map** and click the objective: **Across the
+group** lists each company's linked objectives with their scores and health. (Chapter 4)
+
 ## …invite a colleague?
 
 **Administration → Users & roles → Invite someone** (administrators only). (Chapter 12)

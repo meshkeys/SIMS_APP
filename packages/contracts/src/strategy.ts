@@ -233,6 +233,33 @@ export const pipelineInitiativeSchema = z.object({
 });
 export type PipelineInitiative = z.infer<typeof pipelineInitiativeSchema>;
 
+/**
+ * The group objective a subsidiary's element contributes to (slice 56c,
+ * ADR-075): an element of its parent company's plan.
+ */
+export const groupObjectiveRefSchema = z.object({
+  id: z.uuid(),
+  code: z.string(),
+  title: z.string(),
+  levelLabel: z.string(),
+  companyName: z.string(),
+});
+export type GroupObjectiveRef = z.infer<typeof groupObjectiveRefSchema>;
+
+/** A subsidiary's element linked to one of the parent's (slice 56c). */
+export const groupContributionSchema = z.object({
+  organisationId: z.uuid(),
+  organisationName: z.string(),
+  elementId: z.uuid(),
+  code: z.string(),
+  title: z.string(),
+  levelLabel: z.string(),
+  executionScore: score,
+  impactScore: score,
+  health: z.enum(Health),
+});
+export type GroupContribution = z.infer<typeof groupContributionSchema>;
+
 export const elementDetailSchema = z.object({
   id: z.uuid(),
   planId: z.uuid(),
@@ -259,6 +286,17 @@ export const elementDetailSchema = z.object({
   contributors: z.array(elementContributorSchema),
   /** Sensitive initiatives the caller may not see, counted but not listed. */
   hiddenContributors: z.int().min(0),
+  /** In a subsidiary: the group objective this contributes to, if linked (slice 56c). */
+  groupObjective: groupObjectiveRefSchema.nullable().default(null),
+  /** May link it to a group objective: the Strategy Office of a subsidiary. */
+  canLinkGroupObjective: z.boolean().default(false),
+  /**
+   * In a parent: its subsidiaries' elements linked to this one, with their
+   * scores. Null when not shown: outside a parent, or to people who do not
+   * oversee the group (those with a group role, the Strategy Office and the
+   * MD/CEO see it).
+   */
+  groupContributions: z.array(groupContributionSchema).nullable().default(null),
   /** Drafts and proposals linked here: not delivering yet, so not in the scores. */
   pipeline: z.array(pipelineInitiativeSchema),
   /** The level below, each with its own initiatives (a pillar shows its objectives' work). */
@@ -291,3 +329,32 @@ export const frameworkTemplateViewSchema = z.object({
   starterElements: z.array(z.string()),
 });
 export type FrameworkTemplateView = z.infer<typeof frameworkTemplateViewSchema>;
+
+// ---------------------------------------------------------------------------
+// Group objectives (slice 56c, ADR-075)
+// ---------------------------------------------------------------------------
+
+/** The parent company's plan, for a subsidiary to link its elements to. */
+export const groupObjectivesSchema = z.object({
+  /** The parent company; null for a company with no parent. */
+  company: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  plan: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  /** Its elements, top level first, each under its parent. */
+  elements: z.array(
+    z.object({
+      id: z.uuid(),
+      parentId: z.uuid().nullable(),
+      depth: z.int().min(1),
+      levelLabel: z.string(),
+      code: z.string(),
+      title: z.string(),
+    }),
+  ),
+});
+export type GroupObjectives = z.infer<typeof groupObjectivesSchema>;
+
+export const linkGroupObjectiveSchema = z.object({
+  /** An element of the parent's current plan, or null to unlink. */
+  groupElementId: z.uuid().nullable(),
+});
+export type LinkGroupObjectiveInput = z.infer<typeof linkGroupObjectiveSchema>;

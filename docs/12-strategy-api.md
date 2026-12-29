@@ -18,6 +18,8 @@ whatever the organisation calls its levels). Powers the **Strategy map** screen 
 | `POST /api/v1/plans/:id/elements` | Strategy Office, Admin; MD/CEO and heads of unit: objectives only | Add an element (its level follows from its parent) |
 | `GET /api/v1/elements/:id` | any member | Element detail: KPIs with progress to target, contributing initiatives, sub-items |
 | `PATCH /api/v1/elements/:id` | Strategy Office, Admin; others: title and description of objectives they own | Edit, reassign owner/sponsor, change code, reorder, move to another parent |
+| `PUT /api/v1/elements/:id/group-objective` | Strategy Office, Admin, in a subsidiary | Link to the group objective it contributes to, or `null` to unlink (slice 56c, chapter 32.6) |
+| `GET /api/v1/group/objectives` | Strategy Office, Admin | The parent company's current plan, to link to; empty without a parent |
 | `DELETE /api/v1/elements/:id` | Strategy Office, Admin; others: objectives they own | Delete an empty element |
 
 **Who adds objectives (ADR-037).** Pillars are the Board's, set by the Strategy Office, and

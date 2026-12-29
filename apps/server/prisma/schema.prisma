@@ -786,6 +786,9 @@ model StrategyElement {
   sponsorId      String? @db.Uuid
   sortOrder      Int     @default(0)
   customFields   Json? /// values for CustomFieldDefinition (entity STRATEGY_ELEMENT)
+  /// The group's objective this one contributes to (slice 56c): an element
+  /// of the parent company's plan. Optional; set by the subsidiary.
+  groupElementId String? @db.Uuid
 
   // Rollups, recalculated by background jobs (null = nothing to measure yet).
   executionScore Decimal?  @db.Decimal(5, 2) /// weighted verified progress of contributing initiatives
@@ -805,11 +808,14 @@ model StrategyElement {
   sponsor         Membership?               @relation("ElementSponsor", fields: [sponsorId], references: [id], onDelete: SetNull)
   kpis            Kpi[]
   initiativeLinks InitiativeObjectiveLink[]
+  groupElement    StrategyElement?          @relation("GroupLink", fields: [groupElementId], references: [id], onDelete: SetNull)
+  groupLinks      StrategyElement[]         @relation("GroupLink")
 
   @@unique([planId, code])
   @@unique([id, organisationId])
   @@index([organisationId])
   @@index([parentId])
+  @@index([groupElementId])
 }
 
 /// Organisation-defined extra fields ("Budget code", "Funding source"...).

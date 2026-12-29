@@ -125,6 +125,10 @@ interventions** on the plan, objectives and initiatives (chapter 3, "Board
 questions"); if they try to change anything else, SIMS says they can look and comment but
 not change anything there.
 
+A subsidiary's Strategy Office may **link its objectives to the group's** on its strategy
+map, and the holding company then sees how each of its objectives is doing in every
+company that links to it (chapter 4, "Group objectives").
+
 A subsidiary appears in the switcher only once its set-up is finished. When someone leaves
 the holding company, their group role ends and so does their view of every subsidiary.
 

@@ -11,7 +11,7 @@ It comes in four slices:
 |---|---|
 | 56a (this) | The structure: a parent creates subsidiaries, gives group roles, and those people look into every subsidiary and comment on its monthly updates, changing nothing else |
 | 56b | Board oversight: the group, like each company's own Board, questions and comments on the strategy (the plan, its elements and initiatives), and raises interventions (chapter 33). The parent does not approve a subsidiary's work |
-| 56c | Group objectives: a subsidiary may link its objectives to the group's (optional) |
+| 56c | Group objectives: a subsidiary may link its objectives to the group's (optional), and the group sees how each is doing in its companies |
 | 56d | Group oversight: one view comparing every company's health, progress, risks and budget |
 
 ## 32.1 The structure
@@ -99,10 +99,34 @@ subsidiaries of an organisation (id, name, slug, status, relation, created) and 
 (chapter 4). Writing into a subsidiary (creating it, giving group views) happens inside that
 subsidiary's own tenant context.
 
-## 32.6 Not yet
+## 32.6 Group objectives (slice 56c)
+
+A subsidiary may say which of the group's objectives each of its own contributes to
+(ADR-075). It is optional: each company sets its own strategy, and links what it chooses.
+
+- **Linking** is done by the subsidiary's Strategy Office (and system administrators) on its
+  strategy map: `PUT /api/v1/elements/{id}/group-objective` with `{ "groupElementId": … }`,
+  or `null` to unlink. Any element may be linked, to any element of the parent's **current
+  plan** (`GET /api/v1/group/objectives` lists it, top level first); anything else is refused
+  (`400` on `groupElementId`). A company with no parent gets `409 NOT_A_SUBSIDIARY`. Never
+  from a group view. Audited: `GROUP_OBJECTIVE_LINKED`, `GROUP_OBJECTIVE_UNLINKED`.
+- An element's detail carries `groupObjective` (code, title, level, the parent's name) in the
+  subsidiary, and `canLinkGroupObjective`.
+- **Across the group.** In the parent, an element's detail carries `groupContributions`:
+  each active subsidiary's elements linked to it, with the company, code, title, and their
+  execution and impact scores and health as that company calculates them. It is shown to
+  people with a group role and to the parent's Strategy Office and MD/CEO; `null` for others
+  and outside a parent. Nothing else of the subsidiaries is read.
+- Linked elements in an archived subsidiary plan drop out. When the parent deletes the
+  element, the links are cleared (`ON DELETE SET NULL`). Linking to a parent element of an
+  older plan is kept, but no longer offered.
+- Two `SECURITY DEFINER` functions carry what crosses between companies:
+  `sims_group_elements(org)` and `sims_group_contributions(org)` (chapter 4).
+
+## 32.7 Not yet
 
 - A parent cannot yet resend a subsidiary's first invitation. If the email fails, the
   company and its invitation are kept, but nobody can resend it from the app yet; fix the
   email settings before adding companies.
-- Group objectives (56c) and the comparison view (56d) follow. The parent does not approve
+- The comparison view (56d) follows. The parent does not approve
   a subsidiary's work: management runs each company and the group oversees it (ADR-070).

@@ -141,6 +141,7 @@ import { API_ROUTES, type ApiRoute, pathParams } from './routes.js';
 import {
   elementContributorSchema,
   elementDetailSchema,
+  groupObjectivesSchema,
   frameworkTemplateViewSchema,
   healthCountsSchema,
   levelViewSchema,
@@ -257,6 +258,7 @@ const named: [string, z.ZodType][] = [
   ['StrategyMap', strategyMapSchema],
   ['ElementContributor', elementContributorSchema],
   ['ElementDetail', elementDetailSchema],
+  ['GroupObjectives', groupObjectivesSchema],
   ['KpiTargetView', kpiTargetViewSchema],
   ['KpiSummary', kpiSummarySchema],
   ['KpiListItem', kpiListItemSchema],

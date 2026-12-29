@@ -1803,3 +1803,38 @@ by the app.
 - Dates moved by the Strategy Office change planned progress from then on; the audit keeps
   the old dates and the reason. Baseline snapshots already taken are unchanged.
 - Project tasks keep a due date only for now.
+
+## ADR-075 — Group objectives: optional links, read across the wall narrowly
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** A holding company sets a group strategy; each subsidiary's management sets its
+own (ADR-070). The group wants to see how its objectives are being carried in each
+company; the customer asked that linking stay optional. Companies are separate tenants
+under row-level security, and sister companies must never see each other.
+
+**Decision.**
+
+- A subsidiary's element may point at one element of its parent's plan
+  (`StrategyElement.groupElementId`). The subsidiary's Strategy Office sets it; nothing
+  forces it. Any level may link to any level: frameworks differ between companies.
+- Only the parent's **current** plan is offered; existing links to an older plan are kept.
+- The key is a plain foreign key across companies, `ON DELETE SET NULL`: referential checks
+  and actions bypass row-level security, so the database clears links when the group
+  element goes. The API checks the target is the parent's, since the key alone would accept
+  any element.
+- Two `SECURITY DEFINER` functions, always called with the caller's own organisation:
+  `sims_group_elements` gives a subsidiary its parent's plan (codes and titles);
+  `sims_group_contributions` gives a parent its active subsidiaries' linked elements with
+  their stored scores. No sister company appears in either, and no initiative data crosses.
+- In the parent, the cross-company view goes to people with a group role and to its
+  Strategy Office and MD/CEO, the people who set and oversee the group strategy.
+
+**Consequences.**
+
+- The group sees the subsidiaries' own scores, as each company calculates them; nothing is
+  added up across companies yet (56d compares companies).
+- On managed databases the owner needs read policies on `StrategyElement`, `StrategicPlan`
+  and `FrameworkLevel` (`owner_lookup`), as for sign-in.
+- A subsidiary sees its parent's plan titles: the group strategy is meant to be shared with
+  the companies carrying it.

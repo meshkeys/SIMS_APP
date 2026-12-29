@@ -46,6 +46,8 @@ change them.
 | `sims_auth_memberships(user_id)` | Sign-in, refresh, switching workspace | Only that user's memberships, with minimum organisation fields |
 | `sims_invitation_by_token_hash(hash)` | Public accept-invitation page | One invitation matching the hash of a secret token |
 | `sims_organisation_group(org)` | Administration → Group of companies (chapter 32) | The parent and subsidiaries of that organisation: id, name, slug, status, relation, created |
+| `sims_group_elements(org)` | Linking a subsidiary's objectives to the group's (chapter 32.6) | The parent's non-archived plans and their elements: id, parent, depth, level, code, title. Nothing for a company with no parent |
+| `sims_group_contributions(org)` | A parent's element detail, "Across the group" (chapter 32.6) | Its active subsidiaries' elements linked to its own: company, code, title, level and the stored scores and health |
 | `sims_licence_usage(user_id, email)` | Checking the licence's limits (chapter 31) | Four numbers across the install: people, organisations, pending invitations, and whether that person is already counted |
 
 The functions run as the table owner (the role that ran the migrations). Managed Postgres
