@@ -1968,3 +1968,30 @@ requests on initiatives already go up a ladder by size (ADR-063).
   the decider (`403` naming who decides).
 - Budget lines are still kept by the owner and the Strategy Office; only the spending
   requests against them go up the ladder.
+
+## ADR-080 — Continuous integration on GitHub Actions
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** The code lives on GitHub and Render deploys `main` on every push (chapter 24).
+Until now the checks (about 1,200 tests, lint, typecheck, build, docs) ran only on a
+developer's machine, so a change could reach production without them, and mismatches
+such as a route's declared access or a schema index missing from `schema.prisma` were
+found late.
+
+**Decision.**
+
+- GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull
+  request, in three parallel jobs: checks and build; end-to-end tests against a real
+  Postgres 16 (with Mailpit); documentation.
+- The end-to-end job sets up Postgres with the same init script as docker-compose, so CI
+  tests the real roles, grants and row-level security, never a superuser shortcut.
+- After the suite, `prisma migrate diff` fails the run if the migrated database and
+  `schema.prisma` differ. The contract enums are regenerated and must not change.
+- CI uses placeholder settings only and needs no secrets. It does not deploy.
+
+**Consequences.**
+
+- Render still deploys `main` whether or not CI passed. Turning on Render's "wait for CI"
+  or a protected `main` branch (pull requests only) is a separate choice for the owner.
+- A schema change must be complete: migration, `schema.prisma` and contract enums together.

@@ -173,3 +173,26 @@ vulnerabilities.
 
 Small, reviewable slices. Each slice: code + tests + docs updated, all checks green, then
 one commit with a conventional message (`feat(auth): …`, `chore: …`, `docs: …`).
+
+## 8.10 Continuous integration
+
+GitHub Actions runs `.github/workflows/ci.yml` on every push to `main`, on every pull
+request and on demand (Actions → CI → Run workflow) (ADR-080). A newer push to the same
+branch cancels the run still going. CI deploys nothing: Render deploys `main` on its own
+(chapter 24).
+
+| Job | Runs |
+|---|---|
+| Lint, typecheck, unit tests, build | `npm ci`; the contract enums still match the Prisma schema (`sync-contract-enums.mjs`, then no change); `npm run lint`; the server typecheck with its tests; server unit tests; web app tests; `npm run build` (which typechecks the web app) |
+| End-to-end tests | Postgres 16 and Mailpit as services; `docker/postgres/init/01-roles-and-databases.sh` creates the app role and the test database as docker-compose does; `npm run test:e2e`; then `prisma migrate diff` checks the migrated database matches `schema.prisma` (no drift) |
+| Documentation and User Guide | `npm run docs:build` and `npm run guide:build`, PDFs included; the built files are kept for 14 days as the run's **documentation** artifact |
+
+- Settings in the workflow are **CI-only placeholders** (a throwaway database, a JWT key
+  that signs nothing real). It needs no repository secrets.
+- Chrome on the runner prints PDF packs and the documentation. Ubuntu 24.04 stops Chrome's
+  sandbox from starting, so the jobs that need it relax that setting first.
+- To check locally what CI checks: `npm run lint`, `npx tsc --noEmit -p
+  apps/server/tsconfig.json`, `npm test`, `npm run test:e2e -w @sims/server`, `npm run build`
+  and, against the migrated test database, `npx prisma migrate diff --from-config-datasource
+  --to-schema prisma/schema.prisma --exit-code` (from `apps/server`, with
+  `DATABASE_ADMIN_URL` set to the test database).

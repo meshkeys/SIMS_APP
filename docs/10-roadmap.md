@@ -113,6 +113,7 @@ with its tests and documentation.
 | — | Reserved matters (optional, off by default): a group may require its own approval for a few named decisions in its subsidiaries. Management still runs each company | Later |
 | 51i | Decision rights for project resource requests: each project names an approver, picked by department, who decides requests within the rules' limit; the MD/CEO decides above it, and nobody decides their own | Done |
 | 11 | Scheduled jobs and reminder emails | Done |
+| 57 | Continuous integration: lint, typecheck, unit, web app and end-to-end tests, schema drift, build and documentation on every push and pull request (GitHub Actions) | Done |
 
 ## 10.3 Known follow-ups
 
@@ -132,7 +133,6 @@ with its tests and documentation.
 - Single sign-on with Microsoft work accounts (slice 50b). Password reset (slice 27),
   email verification and changing a password while signed in (slice 50a) are done.
 - Production object storage provider and bucket (any S3-compatible service; chapter 21.5).
-- CI pipeline (lint, tests, build, docs) on every push.
 - Web app: the shared vendor bundle is 189 kB gzipped; screens already load on demand.
 - Web app: browser end-to-end tests (Playwright) once the first screens are in.
 - Prisma's query engine runs some relation loads concurrently inside its own per-query

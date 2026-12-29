@@ -2,6 +2,16 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-29 — Continuous integration (slice 57)
+
+- **CI on GitHub Actions** (ADR-080, chapter 8.10). Every push to `main` and every pull
+  request runs three jobs: lint, typecheck, unit and web app tests and the build; the
+  end-to-end suite against Postgres 16 with Mailpit, then a check that the migrations
+  match `schema.prisma`; and the documentation and User Guide, kept as a download.
+- **Schema drift fixed:** `schema.prisma` now declares the index on
+  `Organisation.parentId` that the groups migration already creates.
+- The contract enums are checked against the Prisma schema on every run.
+
 ## 2026-12-29 — Project approvers (slice 51i)
 
 - **Who approves a resource request** (ADR-079). Each project may name an **approver**, a

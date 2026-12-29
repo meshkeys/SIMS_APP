@@ -455,6 +455,8 @@ model Organisation {
   meetings             Meeting[]
   meetingAttendees     MeetingAttendee[]
   meetingActions       MeetingAction[]
+
+  @@index([parentId])
 }
 
 /// The install itself (ADR-068): one row, not tenant data. The 30-day trial

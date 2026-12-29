@@ -1,0 +1,124 @@
+# Continuous integration (chapter 8.10, ADR-080): every push to main and every pull
+# request runs the checks, the end-to-end suite against a real Postgres and
+# the documentation build. Nothing here deploys: Render deploys main itself.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch replaces a run still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Placeholders for CI only: a throwaway database and a key that signs nothing real.
+  DATABASE_URL: postgresql://sims_app:sims_app@localhost:5432/sims
+  DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/sims
+  TEST_DATABASE_URL: postgresql://sims_app:sims_app@localhost:5432/sims_test
+  TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/sims_test
+  JWT_ACCESS_SECRET: ci-only-not-a-secret-ci-only-not-a-secret-ci-only
+  CHROME_PATH: /usr/bin/google-chrome
+
+jobs:
+  checks:
+    name: Lint, typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Also builds @sims/contracts and generates the Prisma client.
+      - run: npm ci
+      - name: Contract enums match the Prisma schema
+        working-directory: apps/server
+        run: |
+          node scripts/sync-contract-enums.mjs
+          git diff --exit-code -- ../../packages/contracts/src/enums.ts
+      - run: npm run lint
+      - name: Typecheck the server, tests included
+        run: npx tsc --noEmit -p apps/server/tsconfig.json
+      - name: Server unit tests
+        run: npm run test -w @sims/server
+      - name: Web app tests
+        run: npm run test -w @sims/client
+      # Typechecks the web app too (tsc -b).
+      - run: npm run build
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: sims
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sims"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      # Catches any email a test sends for real.
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ["1025:1025"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The same roles, grants and test database as docker-compose.
+      - name: Create the app role and the test database
+        env:
+          PGHOST: localhost
+          PGPASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: sims
+          APP_DB_USER: sims_app
+          APP_DB_PASSWORD: sims_app
+        run: bash docker/postgres/init/01-roles-and-databases.sh
+      # Ubuntu 24.04 stops Chrome's sandbox from starting; PDF packs need it.
+      - name: Let headless Chrome start
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # Migrates the test database first (test/setup/global-setup.ts).
+      - name: End-to-end suite
+        run: npm run test:e2e -w @sims/server
+      - name: Migrations match the Prisma schema
+        working-directory: apps/server
+        env:
+          DATABASE_ADMIN_URL: ${{ env.TEST_DATABASE_ADMIN_URL }}
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+  docs:
+    name: Documentation and User Guide
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Let headless Chrome start
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run docs:build
+      - run: npm run guide:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: documentation
+          path: docs/dist/
+          retention-days: 14

@@ -19,6 +19,8 @@ be set up per organisation.
 ## 24.2 Before you start
 
 1. **Commit and push** the code to GitHub (`git push`). Render builds from the repository.
+   GitHub Actions runs the checks on the same push (chapter 8.10); see they pass on the
+   repository's **Actions** tab. Render does not wait for them.
 2. **Brevo, for email** (chapter 8.5). From Brevo's *SMTP & API → SMTP* page, have ready:
    - the **SMTP login**, e.g. `9a1b2c001@smtp-brevo.com`;
    - an **SMTP key**, starting with `xsmtpsib-`. This is not your Brevo account password;
