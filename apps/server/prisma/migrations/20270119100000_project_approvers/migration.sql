@@ -14,16 +14,17 @@ ALTER TABLE "Project"
   REFERENCES "Membership"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 CREATE INDEX "Project_approverId_idx" ON "Project"("approverId");
 
+CREATE TYPE "ResourceDeciderLevel" AS ENUM ('APPROVER', 'CEO', 'STRATEGY_OFFICE');
+
 ALTER TABLE "ProjectResource"
-  ADD COLUMN "deciderLevel" TEXT NOT NULL DEFAULT 'STRATEGY_OFFICE',
+  ADD COLUMN "deciderLevel" "ResourceDeciderLevel" NOT NULL DEFAULT 'STRATEGY_OFFICE',
   ADD COLUMN "deciderId" UUID,
-  ADD COLUMN "deciderReason" TEXT;
+  ADD COLUMN "deciderReason" TEXT,
+  -- Sent before approvers existed: it stays with the Strategy Office.
+  ADD COLUMN "sentBeforeApprovers" BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE "ProjectResource"
   ADD CONSTRAINT "ProjectResource_deciderId_fkey" FOREIGN KEY ("deciderId")
   REFERENCES "Membership"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-ALTER TABLE "ProjectResource"
-  ADD CONSTRAINT "ProjectResource_deciderLevel_check"
-  CHECK ("deciderLevel" IN ('APPROVER', 'CEO', 'STRATEGY_OFFICE'));
 -- Only an approver is a named person; the MD/CEO level is any MD/CEO. An
 -- approver whose membership is deleted leaves the request with the MD/CEO.
 ALTER TABLE "ProjectResource"
@@ -31,6 +32,7 @@ ALTER TABLE "ProjectResource"
   CHECK ("deciderId" IS NULL OR "deciderLevel" = 'APPROVER');
 
 UPDATE "ProjectResource"
-   SET "deciderReason" = 'Sent before project approvers were set up'
+   SET "deciderReason" = 'Sent before project approvers were set up',
+       "sentBeforeApprovers" = true
  WHERE "status" = 'REQUESTED';
 CREATE INDEX "ProjectResource_deciderId_idx" ON "ProjectResource"("deciderId");

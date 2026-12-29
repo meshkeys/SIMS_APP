@@ -4,6 +4,7 @@ import type {
   Role,
   Trajectory,
 } from '../../generated/prisma/enums.js';
+import type { RealignmentDecisionKind } from '@sims/contracts';
 import type { BenefitYear } from '../performance/benefits.js';
 
 /**
@@ -133,14 +134,14 @@ export interface SnapshotReview {
   closedBy: string | null;
   summary: string | null;
   /** How many initiatives got each decision. */
-  counts: Record<'CONTINUE' | 'SPEED_UP' | 'PAUSE' | 'STOP', number>;
+  counts: Record<RealignmentDecisionKind, number>;
   /** Decisions other than a plain continue at the same priority. */
   changes: {
     initiativeId: string;
     code: string;
     title: string;
     isSensitive: boolean;
-    decision: 'CONTINUE' | 'SPEED_UP' | 'PAUSE' | 'STOP';
+    decision: RealignmentDecisionKind;
     priorityBefore: number | null;
     priority: number;
     reason: string | null;

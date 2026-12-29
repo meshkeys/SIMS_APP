@@ -182,6 +182,13 @@ enum ResourceType {
 }
 
 /// Requested → approved or declined (by the Strategy Office) → secured.
+/// Who decides a project resource request (slice 51i, ADR-079).
+enum ResourceDeciderLevel {
+  APPROVER
+  CEO
+  STRATEGY_OFFICE
+}
+
 enum ResourceStatus {
   REQUESTED
   APPROVED
@@ -2037,32 +2044,34 @@ model ProjectBudgetLine {
 /// Something a project needs, requested by its owner or a lead and approved
 /// by the Strategy Office (ADR-048).
 model ProjectResource {
-  id             String         @id @default(uuid(7)) @db.Uuid
-  organisationId String         @db.Uuid
-  projectId      String         @db.Uuid
-  workstreamId   String?        @db.Uuid
-  budgetLineId   String?        @db.Uuid
-  name           String
-  type           ResourceType
-  quantity       Int            @default(1)
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  organisationId      String               @db.Uuid
+  projectId           String               @db.Uuid
+  workstreamId        String?              @db.Uuid
+  budgetLineId        String?              @db.Uuid
+  name                String
+  type                ResourceType
+  quantity            Int                  @default(1)
   /// The whole request, not per unit.
-  estimatedCost  Decimal?       @db.Decimal(18, 2)
-  neededBy       DateTime?      @db.Date
-  justification  String?
-  status         ResourceStatus @default(REQUESTED)
-  requestedById  String         @db.Uuid
-  decidedById    String?        @db.Uuid
-  decidedAt      DateTime?
-  decisionNote   String?
-  securedAt      DateTime?
+  estimatedCost       Decimal?             @db.Decimal(18, 2)
+  neededBy            DateTime?            @db.Date
+  justification       String?
+  status              ResourceStatus       @default(REQUESTED)
+  requestedById       String               @db.Uuid
+  decidedById         String?              @db.Uuid
+  decidedAt           DateTime?
+  decisionNote        String?
+  securedAt           DateTime?
   /// Who decides it (slice 51i): APPROVER (deciderId), CEO (any MD/CEO but
   /// the requester), or STRATEGY_OFFICE for requests sent before then.
-  deciderLevel   String         @default("STRATEGY_OFFICE")
-  deciderId      String?        @db.Uuid
+  deciderLevel        ResourceDeciderLevel @default(STRATEGY_OFFICE)
+  deciderId           String?              @db.Uuid
   /// Why it went there: "It costs ₦4m (8% of the project's budget), within…".
-  deciderReason  String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  deciderReason       String?
+  /// Sent before approvers existed (slice 51i): stays with the Strategy Office.
+  sentBeforeApprovers Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   organisation Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
   project      Project            @relation(fields: [projectId, organisationId], references: [id, organisationId], onDelete: Cascade)

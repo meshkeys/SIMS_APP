@@ -1953,7 +1953,8 @@ requests on initiatives already go up a ladder by size (ADR-063).
   they have left, the MD/CEO decides. If an MD/CEO asked and there is no other MD/CEO, the
   approver decides, or else the Strategy Office.
 - Each request records **who decides it and why** (`deciderLevel`, `deciderId`,
-  `deciderReason`), worked out when it is sent. It is worked out again, and the new decider
+  `deciderReason`), worked out when it is sent. Requests waiting when this shipped are
+  marked `sentBeforeApprovers` and stay with the Strategy Office. It is worked out again, and the new decider
   alerted, when its cost, the project's budget or the approver changes, or the approver
   leaves.
 - Whoever it goes to is alerted (new alert subject `PROJECT_RESOURCE`); whoever asked and

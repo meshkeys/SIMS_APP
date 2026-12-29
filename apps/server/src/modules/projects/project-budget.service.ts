@@ -22,11 +22,14 @@ import {
   isClosed,
 } from '../../domain/projects/project-access.js';
 import {
+  budgetedTotal,
   budgetTotals,
   canEditBudget,
   canRequestFor,
   lineTotals,
+  type ResourceDecider,
   resourcePermissions,
+  waitsOn,
 } from '../../domain/projects/project-budget.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
@@ -37,12 +40,14 @@ import {
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { AuthContext } from '../auth/index.js';
 import { toDate } from '../delivery/write-access.js';
+import { ROLE_LABELS } from '@sims/contracts';
 import { alertResource } from '../alerts/raise-alerts.js';
 import { personSelect, toPersonRef } from '../people/person.js';
 import {
   alertDeciders,
+  loadRouting,
   rerouteAndAlert,
-  routeResourceRequest,
+  routeRequest,
 } from './resource-routing.js';
 
 const budgetInclude = {
@@ -146,6 +151,34 @@ export class ProjectBudgetService {
       budgeted: toNumber(l.budgeted),
       spent: toNumber(l.spent),
     }));
+    const resources = project.resources.map((r) => {
+      const neededBy = toIsoDate(r.neededBy);
+      return {
+        id: r.id,
+        name: r.name,
+        type: r.type,
+        quantity: r.quantity,
+        estimatedCost: toNumber(r.estimatedCost),
+        neededBy,
+        justification: r.justification,
+        status: r.status,
+        workstream: r.workstream,
+        budgetLine: r.budgetLine,
+        requestedBy: toPersonRef(r.requestedBy),
+        requestedAt: r.createdAt.toISOString(),
+        decidedBy: toPersonRef(r.decidedBy),
+        decidedAt: r.decidedAt?.toISOString() ?? null,
+        decisionNote: r.decisionNote,
+        securedAt: r.securedAt?.toISOString() ?? null,
+        late:
+          neededBy !== null &&
+          neededBy < today &&
+          r.status !== 'SECURED' &&
+          r.status !== 'DECLINED',
+        decider: deciderView(r),
+        can: resourcePermissions(caller, project, r),
+      };
+    });
     return {
       project: {
         id: project.id,
@@ -163,34 +196,7 @@ export class ProjectBudgetService {
         spent: lines[index]!.spent,
         ...lineTotals(lines[index]!, money),
       })),
-      resources: project.resources.map((r) => {
-        const neededBy = toIsoDate(r.neededBy);
-        return {
-          id: r.id,
-          name: r.name,
-          type: r.type,
-          quantity: r.quantity,
-          estimatedCost: toNumber(r.estimatedCost),
-          neededBy,
-          justification: r.justification,
-          status: r.status,
-          workstream: r.workstream,
-          budgetLine: r.budgetLine,
-          requestedBy: toPersonRef(r.requestedBy),
-          requestedAt: r.createdAt.toISOString(),
-          decidedBy: toPersonRef(r.decidedBy),
-          decidedAt: r.decidedAt?.toISOString() ?? null,
-          decisionNote: r.decisionNote,
-          securedAt: r.securedAt?.toISOString() ?? null,
-          late:
-            neededBy !== null &&
-            neededBy < today &&
-            r.status !== 'SECURED' &&
-            r.status !== 'DECLINED',
-          decider: deciderView(r),
-          can: resourcePermissions(caller, project, r),
-        };
-      }),
+      resources,
       workstreams: project.workstreams
         .filter((w) => canRequestFor(caller, project, w))
         .map((w) => ({ id: w.id, name: w.name })),
@@ -199,9 +205,7 @@ export class ProjectBudgetService {
         request:
           canRequestFor(caller, project, null) ||
           project.workstreams.some((w) => canRequestFor(caller, project, w)),
-        decide: project.resources.some(
-          (r) => resourcePermissions(caller, project, r).decide,
-        ),
+        decide: resources.some((r) => r.can.decide),
       },
     };
   }
@@ -241,7 +245,8 @@ export class ProjectBudgetService {
         entityId: id,
         after: { project: project.code, ...input },
       });
-      await this.reroute(tx, project.id);
+      // Waiting requests follow the budget to whoever decides them now.
+      await rerouteAndAlert(tx, project.id);
     });
     return this.budget(caller, projectId);
   }
@@ -277,7 +282,11 @@ export class ProjectBudgetService {
         },
         after: input,
       });
-      if (input.budgeted !== undefined) await this.reroute(tx, project.id);
+      if (
+        input.budgeted !== undefined &&
+        input.budgeted !== toNumber(line.budgeted)
+      )
+        await rerouteAndAlert(tx, project.id);
       return project.id;
     });
     return this.budget(caller, projectId);
@@ -300,15 +309,10 @@ export class ProjectBudgetService {
           budgeted: line.budgeted.toString(),
         },
       });
-      await this.reroute(tx, project.id);
+      await rerouteAndAlert(tx, project.id);
       return project.id;
     });
     return this.budget(caller, projectId);
-  }
-
-  /** Waiting requests follow the project's budget and cost to whoever decides them now. */
-  private async reroute(tx: TenantTransactionClient, projectId: string) {
-    await rerouteAndAlert(tx, projectId);
   }
 
   private assertBudget(caller: AuthContext, project: BudgetProject) {
@@ -336,11 +340,13 @@ export class ProjectBudgetService {
           'Only the project’s owner, the Strategy Office and workstream leads (for their own workstream) request resources.',
         );
       const id = uuidv7();
-      const route = await routeResourceRequest(tx, {
-        approverId: project.approverId,
+      const routing = await loadRouting(tx, project.approverId);
+      const route = routeRequest(routing, {
         requestedById: caller.membershipId,
         cost: input.estimatedCost,
-        budget: budgetOf(project),
+        budget: budgetedTotal(
+          project.budgetLines.map((l) => ({ budgeted: toNumber(l.budgeted) })),
+        ),
       });
       await tx.projectResource.create({
         data: {
@@ -365,7 +371,14 @@ export class ProjectBudgetService {
         entityId: id,
         after: { project: project.code, ...input, ...route },
       });
-      await alertDeciders(tx, id, route, 'asked for it', caller.membershipId);
+      await alertDeciders(
+        tx,
+        { id, name: input.name, project },
+        route,
+        routing,
+        'asked for it',
+        caller.membershipId,
+      );
     });
     return this.budget(caller, projectId);
   }
@@ -416,7 +429,11 @@ export class ProjectBudgetService {
         after: input,
       });
       // A new cost may take it past the approver's limit, or back within it.
-      if (input.estimatedCost !== undefined) await this.reroute(tx, project.id);
+      if (
+        input.estimatedCost !== undefined &&
+        input.estimatedCost !== toNumber(resource.estimatedCost)
+      )
+        await rerouteAndAlert(tx, project.id, [id]);
       return project.id;
     });
     return this.budget(caller, projectId);
@@ -489,7 +506,7 @@ export class ProjectBudgetService {
       });
       await alertResource(
         tx,
-        id,
+        { id, name: resource.name, project },
         input.decision === 'APPROVED'
           ? 'approved it'
           : `declined it${input.note ? ` (${input.note.slice(0, 120)})` : ''}`,
@@ -577,35 +594,24 @@ const lineTaken = (category: string) =>
     message: `This project already has a budget line for ${category}.`,
   });
 
-const budgetOf = (project: BudgetProject) =>
-  project.budgetLines.reduce((sum, l) => sum + toNumber(l.budgeted), 0);
-
-const LEVEL_LABEL = {
-  CEO: 'MD/CEO',
-  STRATEGY_OFFICE: 'Strategy Office',
-} as const;
-
 /** Who a request waits on, in words: "Ada Obi (ED Finance)", "MD/CEO". */
-function deciderView(resource: {
-  deciderLevel: string;
-  deciderReason: string | null;
-  routedTo: { jobTitle: string | null; user: { name: string } } | null;
-}) {
-  const level =
-    resource.deciderLevel === 'APPROVER' && resource.routedTo
-      ? ('APPROVER' as const)
-      : resource.deciderLevel === 'STRATEGY_OFFICE'
-        ? ('STRATEGY_OFFICE' as const)
-        : ('CEO' as const);
+function deciderView(
+  resource: ResourceDecider & {
+    deciderReason: string | null;
+    routedTo: { jobTitle: string | null; user: { name: string } } | null;
+  },
+) {
+  const reason = resource.deciderReason;
+  const on = waitsOn(resource);
   const person = resource.routedTo;
-  return {
-    level,
-    label:
-      level === 'APPROVER' && person
-        ? person.jobTitle
-          ? `${person.user.name} (${person.jobTitle})`
-          : person.user.name
-        : LEVEL_LABEL[level === 'APPROVER' ? 'CEO' : level],
-    reason: resource.deciderReason,
-  };
+  if ('person' in on && person)
+    return {
+      level: 'APPROVER' as const,
+      label: person.jobTitle
+        ? `${person.user.name} (${person.jobTitle})`
+        : person.user.name,
+      reason,
+    };
+  const role = 'role' in on ? on.role : 'CEO';
+  return { level: role, label: ROLE_LABELS[role], reason };
 }

@@ -4,6 +4,7 @@
 import type {
   BudgetTotals,
   ProjectStatus,
+  ResourceDeciderLevel,
   ResourceStatus,
 } from '@sims/contracts';
 import {
@@ -37,7 +38,7 @@ export function budgetTotals(
   lines: MoneyLine[],
   resources: MoneyResource[],
 ): BudgetTotals {
-  const budgeted = round(lines.reduce((sum, l) => sum + l.budgeted, 0));
+  const budgeted = budgetedTotal(lines);
   const spent = round(lines.reduce((sum, l) => sum + l.spent, 0));
   const committed = costOf(resources, 'APPROVED');
   const remaining = round(budgeted - spent - committed);
@@ -88,26 +89,41 @@ export function canRequestFor(
 
 /** Where a request waits for a decision (ADR-079). */
 export interface ResourceDecider {
-  /** APPROVER: deciderId; CEO: any MD/CEO but whoever asked; STRATEGY_OFFICE: requests sent before approvers. */
-  deciderLevel: string;
+  /** APPROVER: deciderId; CEO: any MD/CEO but whoever asked; STRATEGY_OFFICE: the last resort, and requests sent before approvers. */
+  deciderLevel: ResourceDeciderLevel;
   deciderId: string | null;
 }
 
 /**
- * Whether the viewer decides a waiting request. Nobody decides their own;
- * an approver's request whose approver was removed falls to the MD/CEO.
+ * Who a request waits on: the named approver, or everyone with a role. An
+ * approver's request whose approver was removed falls to the MD/CEO.
  */
+export function waitsOn(
+  resource: ResourceDecider,
+): { person: string } | { role: Exclude<ResourceDeciderLevel, 'APPROVER'> } {
+  if (resource.deciderLevel === 'APPROVER')
+    return resource.deciderId !== null
+      ? { person: resource.deciderId }
+      : { role: 'CEO' };
+  return { role: resource.deciderLevel };
+}
+
+/** Whether the viewer decides a waiting request. Nobody decides their own. */
 export function decidesResource(
   viewer: ProjectViewer,
   resource: ResourceDecider & { requestedById: string },
 ): boolean {
   if (resource.requestedById === viewer.membershipId) return false;
-  if (resource.deciderLevel === 'APPROVER' && resource.deciderId !== null)
-    return resource.deciderId === viewer.membershipId;
-  if (resource.deciderLevel === 'STRATEGY_OFFICE')
-    return isProjectOffice(viewer);
-  return viewer.roles.includes('CEO');
+  const on = waitsOn(resource);
+  if ('person' in on) return on.person === viewer.membershipId;
+  return on.role === 'STRATEGY_OFFICE'
+    ? isProjectOffice(viewer)
+    : viewer.roles.includes('CEO');
 }
+
+/** A project's total budget, as the decision rights measure it. */
+export const budgetedTotal = (lines: readonly { budgeted: number }[]) =>
+  round(lines.reduce((sum, l) => sum + l.budgeted, 0));
 
 export function resourcePermissions(
   viewer: ProjectViewer,

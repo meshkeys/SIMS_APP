@@ -330,25 +330,23 @@ export async function alertProjectTask(
  * is sent or comes to them; whoever asked and the project's owner hear the
  * decision. The caller names who.
  */
+export interface ResourceAbout {
+  id: string;
+  name: string;
+  project: { id: string; code: string; name: string };
+}
+
 export async function alertResource(
   tx: TenantTransactionClient,
-  resourceId: string,
+  resource: ResourceAbout,
   change: string,
   people: (string | null | undefined)[],
 ): Promise<number> {
-  const resource = await tx.projectResource.findUnique({
-    where: { id: resourceId },
-    select: {
-      name: true,
-      project: { select: { id: true, code: true, name: true } },
-    },
-  });
-  if (!resource) return 0;
   return write(
     tx,
     {
       subject: 'PROJECT_RESOURCE',
-      subjectId: resourceId,
+      subjectId: resource.id,
       title: resource.name,
       context: `${resource.project.code} · ${resource.project.name} · Budget and resources`,
       link: `/projects/${resource.project.id}`,

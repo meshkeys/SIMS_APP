@@ -462,6 +462,29 @@ export const packSectionSchema = z.discriminatedUnion('key', [
 ]);
 export type PackSection = z.infer<typeof packSectionSchema>;
 
+// Quarterly review decisions (slice 51h): one wording for the in-app preview
+// and the PDF, PowerPoint and Excel packs.
+type ReviewSection = Extract<PackSection, { key: 'quarterly_review' }>;
+
+export const REVIEW_PACK_NONE =
+  'No quarterly review was closed in this period.';
+export const REVIEW_PACK_NO_CHANGES =
+  'Every initiative continues at the same priority.';
+
+/** "20 continue, 2 speed up, 1 pause, 1 stop". */
+export const reviewCountsText = ({
+  counts,
+}: ReviewSection['reviews'][number]) =>
+  `${counts.continue} continue, ${counts.speedUp} speed up, ${counts.pause} pause, ${counts.stop} stop`;
+
+/** "2 → 1", or "1" when the priority did not move. */
+export const reviewPriorityText = (
+  change: Pick<ReviewSection['changes'][number], 'priorityBefore' | 'priority'>,
+) =>
+  change.priorityBefore !== null && change.priorityBefore !== change.priority
+    ? `${change.priorityBefore} → ${change.priority}`
+    : String(change.priority);
+
 /** Everything a pack shows: the preview draws it, the renderers print it. */
 export const packContentSchema = z.object({
   title: z.string(),

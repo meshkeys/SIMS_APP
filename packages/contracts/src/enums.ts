@@ -189,6 +189,15 @@ export const ResourceType = {
 export type ResourceType = (typeof ResourceType)[keyof typeof ResourceType]
 
 
+export const ResourceDeciderLevel = {
+  APPROVER: 'APPROVER',
+  CEO: 'CEO',
+  STRATEGY_OFFICE: 'STRATEGY_OFFICE'
+} as const
+
+export type ResourceDeciderLevel = (typeof ResourceDeciderLevel)[keyof typeof ResourceDeciderLevel]
+
+
 export const ResourceStatus = {
   REQUESTED: 'REQUESTED',
   APPROVED: 'APPROVED',

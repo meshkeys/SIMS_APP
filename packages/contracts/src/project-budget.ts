@@ -5,7 +5,12 @@ import {
   isoDateTime,
   personRefSchema,
 } from './common.js';
-import { ProjectStatus, ResourceStatus, ResourceType } from './enums.js';
+import {
+  ProjectStatus,
+  ResourceDeciderLevel,
+  ResourceStatus,
+  ResourceType,
+} from './enums.js';
 import { IMPORT_ROW_STATUSES } from './plan-import.js';
 
 // ---------------------------------------------------------------------------
@@ -122,7 +127,7 @@ export const resourceViewSchema = z.object({
    * Office and keep it.
    */
   decider: z.object({
-    level: z.enum(['APPROVER', 'CEO', 'STRATEGY_OFFICE']),
+    level: z.enum(ResourceDeciderLevel),
     /** "Ngozi Eze (Executive Director, Finance)", "MD/CEO", "Strategy Office". */
     label: z.string(),
     reason: z.string().nullable(),

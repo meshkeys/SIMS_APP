@@ -18,7 +18,10 @@ import {
   RESOURCE_TYPE_WORDS,
 } from '../../domain/projects/budget-import.js';
 import { isClosed } from '../../domain/projects/project-access.js';
-import { canEditBudget } from '../../domain/projects/project-budget.js';
+import {
+  budgetedTotal,
+  canEditBudget,
+} from '../../domain/projects/project-budget.js';
 import type { SheetRow } from '../../domain/strategy/plan-import.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
@@ -31,7 +34,11 @@ import { toDate } from '../delivery/write-access.js';
 import type { IncomingFile } from '../documents/documents.service.js';
 import { cellValue } from '../strategy/plan-import-workbook.js';
 import { loadBudgetProject } from './project-budget.service.js';
-import { alertDeciders, routeResourceRequest } from './resource-routing.js';
+import {
+  alertDeciders,
+  loadRouting,
+  routeRequest,
+} from './resource-routing.js';
 
 const SHEET = 'Budget and resources';
 const WIDTHS = [18, 26, 34, 16, 10, 22, 18, 16, 24, 44];
@@ -190,15 +197,19 @@ export class BudgetImportService {
           });
         }
         // Each request goes to whoever decides it at the new budget (ADR-079).
-        const budget =
-          project.budgetLines.reduce(
-            (sum, l) => sum + toNumber(l.budgeted),
-            0,
-          ) + operations.lines.reduce((sum, l) => sum + l.budgeted, 0);
+        const budget = budgetedTotal([
+          ...project.budgetLines.map((l) => ({
+            budgeted: toNumber(l.budgeted),
+          })),
+          ...operations.lines,
+        ]);
+        const routing =
+          operations.resources.length > 0
+            ? await loadRouting(tx, project.approverId)
+            : null;
         for (const r of operations.resources) {
           const id = uuidv7();
-          const route = await routeResourceRequest(tx, {
-            approverId: project.approverId,
+          const route = routeRequest(routing!, {
             requestedById: caller.membershipId,
             cost: r.estimatedCost,
             budget,
@@ -226,8 +237,9 @@ export class BudgetImportService {
           });
           await alertDeciders(
             tx,
-            id,
+            { id, name: r.name, project },
             route,
+            routing!,
             'asked for it',
             caller.membershipId,
           );

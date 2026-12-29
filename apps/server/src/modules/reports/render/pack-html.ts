@@ -211,8 +211,8 @@ function renderSection(section: PackSection, pack: PackContent): string[] {
       return paged(
         section.changes,
         PACK_ROWS_PER_PAGE.reviewChanges,
-        (rows, more) =>
-          `${h(more)}${rows.length === 0 || rows[0] === section.changes[0] ? intro : ''}${
+        (rows, more, page) =>
+          `${h(more)}${page === 0 ? intro : ''}${
             rows.length
               ? table(
                   changeHeadings(section),
@@ -271,7 +271,7 @@ function renderSection(section: PackSection, pack: PackContent): string[] {
 function paged<T>(
   rows: readonly T[],
   size: number,
-  render: (rows: T[], suffix: string) => string,
+  render: (rows: T[], suffix: string, page: number) => string,
 ): string[] {
   const chunks = pages(rows, size);
   return chunks.map((chunk, i) =>
@@ -280,6 +280,7 @@ function paged<T>(
       chunks.length > 1
         ? ` <span class="muted">(${i + 1} of ${chunks.length})</span>`
         : '',
+      i,
     ),
   );
 }

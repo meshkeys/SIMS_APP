@@ -3,6 +3,10 @@ import {
   type PackContent,
   type PackSection,
   REALIGNMENT_DECISION_LABELS,
+  REVIEW_PACK_NO_CHANGES,
+  REVIEW_PACK_NONE,
+  reviewCountsText,
+  reviewPriorityText,
   ROLE_LABELS,
 } from '@sims/contracts';
 import type { ReactNode } from 'react';
@@ -60,12 +64,12 @@ function paged<T>(
   title: string,
   rows: readonly T[],
   size: number,
-  body: (rows: T[]) => ReactNode,
+  body: (rows: T[], page: number) => ReactNode,
 ): PreviewPage[] {
   const parts = chunks(rows, size);
   return parts.map((part, i) => ({
     title: parts.length > 1 ? `${title} (${i + 1} of ${parts.length})` : title,
-    body: body(part),
+    body: body(part, i),
   }));
 }
 
@@ -293,20 +297,19 @@ function sectionPages(section: PackSection, currency: string): PreviewPage[] {
         return [
           {
             title,
-            body: <p>No quarterly review was closed in this period.</p>,
+            body: <p>{REVIEW_PACK_NONE}</p>,
           },
         ];
       return paged(
         title,
         section.changes,
         PACK_ROWS_PER_PAGE.reviewChanges,
-        (rows) => (
+        (rows, page) => (
           <>
-            {(rows.length === 0 || rows[0] === section.changes[0]) &&
+            {page === 0 &&
               section.reviews.map((r) => (
                 <p key={r.title} className="mb-1 text-[0.6rem] text-ink-muted">
-                  {r.title}: {r.counts.continue} continue, {r.counts.speedUp}{' '}
-                  speed up, {r.counts.pause} pause, {r.counts.stop} stop
+                  {r.title}: {reviewCountsText(r)}
                 </p>
               ))}
             {rows.length ? (
@@ -315,13 +318,11 @@ function sectionPages(section: PackSection, currency: string): PreviewPage[] {
                 rows={rows.map((c) => [
                   `${c.code} ${c.title}`,
                   REALIGNMENT_DECISION_LABELS[c.decision],
-                  c.priorityBefore !== null && c.priorityBefore !== c.priority
-                    ? `${c.priorityBefore} → ${c.priority}`
-                    : String(c.priority),
+                  reviewPriorityText(c),
                 ])}
               />
             ) : (
-              <p>Every initiative continues at the same priority.</p>
+              <p>{REVIEW_PACK_NO_CHANGES}</p>
             )}
           </>
         ),

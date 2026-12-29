@@ -340,13 +340,6 @@ export const DEFAULT_DECISION_RIGHTS: DecisionRights = {
 /** Who approves, lowest first. */
 export const PROJECT_DECISION_LEVELS = ['APPROVER', 'CEO'] as const;
 export type ProjectDecisionLevel = (typeof PROJECT_DECISION_LEVELS)[number];
-export const PROJECT_DECISION_LEVEL_LABELS: Record<
-  ProjectDecisionLevel,
-  string
-> = {
-  APPROVER: 'Project approver',
-  CEO: 'MD/CEO',
-};
 
 const projectRightsSchema = z.object({
   /**

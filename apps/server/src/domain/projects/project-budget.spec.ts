@@ -65,7 +65,7 @@ describe('project budget', () => {
     const waiting = {
       status: 'REQUESTED' as const,
       requestedById: 'lead',
-      deciderLevel: 'APPROVER',
+      deciderLevel: 'APPROVER' as const,
       deciderId: 'fin',
     };
     expect(resourcePermissions(as('lead'), project, waiting)).toEqual({
@@ -95,17 +95,17 @@ describe('project budget', () => {
   it('sends the MD/CEO level to any MD/CEO but whoever asked', () => {
     const ceoLevel = {
       requestedById: 'lead',
-      deciderLevel: 'CEO',
+      deciderLevel: 'CEO' as const,
       deciderId: null,
     };
     expect(decidesResource(as('md', ['CEO']), ceoLevel)).toBe(true);
     expect(decidesResource(as('fin'), ceoLevel)).toBe(false);
     expect(decidesResource(as('lead', ['CEO']), ceoLevel)).toBe(false);
     // An approver removed from the organisation leaves it with the MD/CEO.
-    const orphan = { ...ceoLevel, deciderLevel: 'APPROVER' };
+    const orphan = { ...ceoLevel, deciderLevel: 'APPROVER' as const };
     expect(decidesResource(as('md', ['CEO']), orphan)).toBe(true);
     // Requests from before approvers stay with the Strategy Office.
-    const legacy = { ...ceoLevel, deciderLevel: 'STRATEGY_OFFICE' };
+    const legacy = { ...ceoLevel, deciderLevel: 'STRATEGY_OFFICE' as const };
     expect(decidesResource(as('so', ['STRATEGY_OFFICE']), legacy)).toBe(true);
     expect(decidesResource(as('md', ['CEO']), legacy)).toBe(false);
   });

@@ -1,8 +1,10 @@
+import {
+  REALIGNMENT_DECISIONS,
+  type RealignmentDecisionKind,
+} from '@sims/contracts';
+import { toIsoDate } from '../../common/data/numbers.js';
 import type { SnapshotReview } from '../../domain/reports/snapshot-data.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-
-const DECISIONS = ['CONTINUE', 'SPEED_UP', 'PAUSE', 'STOP'] as const;
-type Decision = (typeof DECISIONS)[number];
 
 /**
  * The quarterly reviews a locked cycle freezes for its packs (slice 51h,
@@ -47,13 +49,12 @@ export async function captureReviews(
     },
   });
   return reviews.map((review) => {
-    const counts: Record<Decision, number> = {
-      CONTINUE: 0,
-      SPEED_UP: 0,
-      PAUSE: 0,
-      STOP: 0,
-    };
-    for (const d of review.decisions) counts[d.decision as Decision] += 1;
+    const counts = Object.fromEntries(
+      REALIGNMENT_DECISIONS.map((k) => [
+        k,
+        review.decisions.filter((d) => d.decision === k).length,
+      ]),
+    ) as Record<RealignmentDecisionKind, number>;
     const changes = review.decisions
       .filter(
         (d) =>
@@ -65,7 +66,7 @@ export async function captureReviews(
         code: d.initiative.code,
         title: d.initiative.title,
         isSensitive: d.initiative.isSensitive,
-        decision: d.decision as Decision,
+        decision: d.decision as RealignmentDecisionKind,
         priorityBefore: d.priorityBefore,
         priority: d.priority,
         reason: d.reason,
@@ -73,7 +74,7 @@ export async function captureReviews(
       .sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
     return {
       title: review.title,
-      closedOn: review.closedAt!.toISOString().slice(0, 10),
+      closedOn: toIsoDate(review.closedAt!),
       closedBy: review.closedBy
         ? (review.closedBy.user.name ?? review.closedBy.jobTitle)
         : null,

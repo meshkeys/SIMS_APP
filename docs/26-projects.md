@@ -194,7 +194,7 @@ its workstreams in place, unlinked.
 tenant tables with row-level security. The database refuses negative amounts, a quantity
 below 1, and a decision date on a request still waiting (or none on one decided).
 `Project.approverId` and who decides each request (`ProjectResource.deciderLevel`,
-`deciderId`, `deciderReason`) come with migration `…_project_approvers` (ADR-079).
+`deciderId`, `deciderReason`, `sentBeforeApprovers`) come with migration `…_project_approvers` (ADR-079).
 
 ## 26.8 Coming next
 
