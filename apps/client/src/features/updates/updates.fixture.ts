@@ -10,10 +10,12 @@ export const ADA = id(900);
 
 export const MY_UPDATES: MyUpdates = {
   toCheck: 0,
+  openPeriods: [{ id: PERIOD_ID, name: 'October 2026' }],
   period: {
     id: PERIOD_ID,
     name: 'October 2026',
     status: 'OWNER_SUBMISSION',
+    cadence: 'MONTHLY',
     submissionDueAt: '2026-10-17T16:00:00.000Z',
   },
   items: [
@@ -89,6 +91,7 @@ export const FORM: UpdateForm = {
     id: PERIOD_ID,
     name: 'October 2026',
     status: 'OWNER_SUBMISSION',
+    cadence: 'MONTHLY',
     submissionDueAt: '2026-10-17T16:00:00.000Z',
     locked: false,
     reviewLine: { lineManagerFirst: false, sponsorConfirms: true },

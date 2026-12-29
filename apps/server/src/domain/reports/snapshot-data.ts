@@ -64,6 +64,11 @@ export interface SnapshotInitiative {
   plannedProgress: number;
   impactScore: number | null;
   impactSummary: string | null;
+  /**
+   * The period was locked while this initiative's update was still submitted
+   * or challenged (slice 56g). Missing in older snapshots: read as false.
+   */
+  updateUnfinished?: boolean;
 }
 
 export interface SnapshotElement {

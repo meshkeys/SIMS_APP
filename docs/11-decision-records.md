@@ -1728,3 +1728,78 @@ independent check of the figures that is never skipped.
 - There is no deadline of its own for the line manager's check: it falls inside the owner
   submission and Strategy Office review windows.
 - Cycles shorter than a month follow in 56f.
+
+## ADR-073 — Cycles every two weeks, and running the cycle in the app
+
+**Status:** Accepted · 2026-12-29 · the ten-working-day limit and "one cycle at a time" are
+superseded by ADR-074
+
+**Context.** Management reviews progress every two weeks or monthly; the Board quarterly
+(ADR-071). The rules' cadence offered monthly or quarterly but changed nothing. The Strategy
+Office could open, advance and lock a cycle only through the API, so after the first cycle
+a company had no way to run the next one in the app — and every two weeks that matters
+twice as often.
+
+**Decision.**
+
+- The cadence gains `FORTNIGHTLY`. A fortnightly cycle must finish within ten working days
+  (`reportIssueDay ≤ 10`), so one cycle ends before the next opens; only one may be in
+  progress, as before.
+- The cadence **suggests** the next cycle (`GET /periods/next`): the next calendar month or
+  quarter, or the next fourteen days, after the latest period, opening as many days into it
+  as that one did — each company keeps its own habit. With no period yet, the one today
+  falls in. The Strategy Office can change every field; the server checks dates as before.
+- A period records its cadence at opening (`ReportingPeriod.cadence`), as it records its
+  deadlines and reporting line, so screens follow the cycle they belong to.
+- Running the cycle lives on **Update reviews** for the Strategy Office: the next stage,
+  then lock (with the pending updates named, and the option to approve those still with the
+  sponsor), then open the next cycle.
+
+**Consequences.**
+
+- No automatic opening: the Strategy Office opens each cycle, so holidays and quiet periods
+  stay its choice.
+- Every period is reported on the same screens and makes the same snapshots; a fortnightly
+  company has twice as many periods in reports' period lists. Board packs still take the
+  quarter a period ends in.
+- The menu still says "Monthly updates"; the page title follows the rhythm.
+
+## ADR-074 — The Strategy Office decides how long things run
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** The customer found the app too strict about time. A fortnightly cycle had to
+finish within ten working days and only one cycle could run; locking waited for sponsor
+review and every update to be settled; stages could not share days. Once an initiative was
+active its dates, and its milestones' dates, moved only by change request — even for the
+Strategy Office. Tasks had a due date only. The customer wants the Strategy Office to decide
+how long any plan, initiative or task runs, and never to have a cycle held up or shut down
+by the app.
+
+**Decision.**
+
+- **Cycles.** No length limit for any cadence; several cycles may be open at once; stages
+  must only stay in order (a later stage may start on the same day, not earlier), and the
+  report is issued on or after the last day of sponsor review. A period may be locked at any
+  stage. With `lockUnfinished`, updates still submitted or challenged are left as they are
+  and the report marks them "update not finished"; verified updates still need confirming
+  or approving at lock (`approveAwaitingSponsor`), as before.
+- **Plans.** The Strategy Office sets the plan's start and end on the Plan page, of any
+  length (the existing `PATCH /plans/:id`).
+- **Initiatives.** On an active initiative the Strategy Office may move `baselineStart` and
+  `baselineEnd`, and its milestones' start and due dates, directly and at any time, giving a
+  `datesReason` kept in the audit (`BASELINE_CHANGED`, `MILESTONE_UPDATED`). The budget,
+  weights, adding or removing milestones stay behind a change request, and owners and
+  sponsors still ask through one. `can.moveMilestoneDates` tells the screen.
+- **Tasks.** An optional `startDate` beside the due date (`Task.startDate`); the due date is
+  on or after it.
+
+**Consequences.**
+
+- The independent check still holds: an unfinished update is never approved by locking,
+  and the report says so.
+- Overlapping cycles mean an owner may owe two updates at once; My updates and Update
+  reviews choose the cycle with a switcher.
+- Dates moved by the Strategy Office change planned progress from then on; the audit keeps
+  the old dates and the reason. Baseline snapshots already taken are unchanged.
+- Project tasks keep a due date only for now.

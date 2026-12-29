@@ -93,3 +93,21 @@ describe('the reporting line (slice 56e2)', () => {
     ]);
   });
 });
+
+describe('cycles every two weeks (slice 56f)', () => {
+  it('impose no length: the Strategy Office decides (slice 56g)', () => {
+    const config = structuredClone(base);
+    config.reportingCycle.cadence = 'FORTNIGHTLY';
+    expect(() => parseRulesetConfig(config)).not.toThrow();
+    config.reportingCycle.reportIssueDay = 15;
+    expect(() => parseRulesetConfig(config)).not.toThrow();
+  });
+
+  it('describe the cadence in plain words', () => {
+    const after = structuredClone(base);
+    after.reportingCycle.cadence = 'FORTNIGHTLY';
+    expect(describeRulesetChanges(base, after)[0]).toMatch(
+      /^Reporting cycle: every month; .* → every two weeks; /,
+    );
+  });
+});

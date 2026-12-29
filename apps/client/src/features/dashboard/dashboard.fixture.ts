@@ -97,6 +97,7 @@ export const DASHBOARD: Dashboard = {
     id: id(500),
     name: 'October 2026',
     status: 'SPONSOR_REVIEW',
+    cadence: 'MONTHLY',
     startDate: '2026-10-01',
     endDate: '2026-10-31',
     deadlines: {

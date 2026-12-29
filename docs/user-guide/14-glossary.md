@@ -15,7 +15,7 @@
 | **Challenge** | Sending a monthly update back to its owner with a question. |
 | **Change request** | A request to change the locked dates, milestones, budget or scope of an active initiative. |
 | **Command Centre** | The home page: the whole plan at a glance, Oversight and the quarterly review. |
-| **Cycle** | One reporting month: the window when monthly updates are sent and reviewed. |
+| **Cycle** | One reporting period, usually a month (or two weeks, or a quarter, as set in Administration → Reporting cycles): the window when updates are sent, reviewed and locked into the report. The Strategy Office decides how long each runs; several may be open at once. |
 | **Decision rights** | The rules for who approves a change request, by its size. |
 | **Dependency** | Another initiative this one waits on. |
 | **Early warning** | A sign that green or amber work is slipping, before it turns red. |
@@ -55,8 +55,9 @@
 | **Snapshot** | A locked copy of a month's or quarter's figures, used for reports. |
 | **Subsidiary** | A company owned by a holding company; in SIMS it runs its own work and the group can look in. |
 | **Strategy Office** | The team that runs the plan, checks updates and prepares reports. |
-| **Task** | An everyday job with a person and a due date. |
+| **Task** | An everyday job with a person and a due date, and if wanted a start date. |
 | **Trajectory** | Whether a KPI is heading for its target. |
+| **Update not finished** | Shown in a report beside an initiative whose monthly update was still waiting to be checked or answered when the Strategy Office locked the period. |
 | **Verified** | Checked against the evidence by the Strategy Office. |
 | **Weight** | A milestone's share of the whole initiative. All weights add up to 100%. |
 | **Workstream** | One department's or team's part of a project. |

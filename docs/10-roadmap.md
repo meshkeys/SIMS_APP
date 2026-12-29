@@ -104,8 +104,9 @@ with its tests and documentation.
 | 56b2 | Board oversight on KPIs and initiative tasks; open board questions in the quarterly Board pack ("matters arising"). Escalating unanswered questions moves to 56e | Done |
 | 56e | Board oversight rules in set-up: how often the Board reviews (matters arising cover the whole board period), whether group executives may intervene, and how long management has to answer before a question is overdue and goes to the MD/CEO | Done |
 | 56e2 | The reporting line in set-up: the owner's line manager may check a monthly update first, the Strategy Office always verifies, the sponsor's confirmation may be switched off | Done |
-| 56f | Updates every two weeks: a reporting cycle shorter than a month | Next |
-| 56c | Group objectives: a subsidiary may link its objectives to the group's (optional), and the group sees how each is doing across companies | Planned |
+| 56f | Cycles every two weeks: the cadence offers every two weeks; the Strategy Office opens, moves on and locks each cycle from Update reviews, the next one's dates suggested from the cadence | Done |
+| 56g | The Strategy Office decides how long things run: no cycle length limit, overlapping cycles, lock at any stage (unfinished updates marked in reports), plan dates on the Plan page, active initiative and milestone dates moved with a reason, task start dates | Done |
+| 56c | Group objectives: a subsidiary may link its objectives to the group's (optional), and the group sees how each is doing across companies | Next |
 | 56d | Group oversight: one view comparing every company's health, progress, risks and budget, opening any of them; group Board packs | Planned |
 | 51h | Quarterly review decisions in the Board pack | Planned |
 | — | Reserved matters (optional, off by default): a group may require its own approval for a few named decisions in its subsidiaries. Management still runs each company | Later |

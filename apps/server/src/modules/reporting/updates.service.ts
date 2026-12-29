@@ -43,9 +43,11 @@ import { PlansService } from '../strategy/plans.service.js';
 import { periodNotFound } from './periods.service.js';
 import type {
   ApproveInput,
+  CycleCadence,
   ChallengeInput,
   CommentInput,
   MyUpdates,
+  MyUpdatesQuery,
   MyUpdateStatus,
   UpdateDraftInput,
   UpdateForm,
@@ -93,18 +95,26 @@ export class UpdatesService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  /** "My updates": what the caller owes in the current period, most urgent first. */
-  async mine(caller: AuthContext): Promise<MyUpdates> {
+  /**
+   * "My updates": what the caller owes in an open period, most urgent first.
+   * Cycles may overlap (slice 56g): the period asked for, else the oldest
+   * open one where the caller still has something to do, else the newest.
+   */
+  async mine(
+    caller: AuthContext,
+    query: MyUpdatesQuery = {},
+  ): Promise<MyUpdates> {
     const planId = await this.plans.currentPlanId();
     const db = this.db.client;
-    const period = await db.reportingPeriod.findFirst({
+    const open = await db.reportingPeriod.findMany({
       where: { planId, status: { not: 'LOCKED' } },
-      orderBy: { startDate: 'desc' },
+      orderBy: { startDate: 'asc' },
     });
-    if (!period) return { period: null, toCheck: 0, items: [] };
+    if (open.length === 0)
+      return { period: null, toCheck: 0, openPeriods: [], items: [] };
     const toCheck = await db.statusUpdate.count({
       where: {
-        periodId: period.id,
+        periodId: { in: open.map((p) => p.id) },
         status: 'SUBMITTED',
         lineManagerId: caller.membershipId,
         endorsedAt: null,
@@ -124,50 +134,62 @@ export class UpdatesService {
         activatedAt: true,
         baselineStart: true,
         updates: {
-          where: { periodId: period.id },
-          select: { status: true, updatedAt: true, submittedAt: true },
+          where: { periodId: { in: open.map((p) => p.id) } },
+          select: {
+            periodId: true,
+            status: true,
+            updatedAt: true,
+            submittedAt: true,
+          },
         },
       },
     });
     const now = this.clock.now();
-    const items = initiatives
-      .filter((i) => owesUpdate(i, period))
-      .map((i) => {
-        const update = i.updates[0];
-        const status: MyUpdateStatus = update?.status ?? 'NOT_STARTED';
-        const actionNeeded = ['NOT_STARTED', 'DRAFT', 'CHALLENGED'].includes(
-          status,
+    const itemsFor = (period: (typeof open)[number]) =>
+      initiatives
+        .filter((i) => owesUpdate(i, period))
+        .map((i) => {
+          const update = i.updates.find((u) => u.periodId === period.id);
+          const status: MyUpdateStatus = update?.status ?? 'NOT_STARTED';
+          const actionNeeded = ['NOT_STARTED', 'DRAFT', 'CHALLENGED'].includes(
+            status,
+          );
+          return {
+            initiativeId: i.id,
+            code: i.code,
+            title: i.title,
+            status,
+            actionNeeded,
+            dueAt: period.submissionDueAt?.toISOString() ?? null,
+            overdue:
+              actionNeeded &&
+              status !== 'CHALLENGED' &&
+              !!period.submissionDueAt &&
+              period.submissionDueAt < now,
+            savedAt: update?.updatedAt.toISOString() ?? null,
+            submittedAt: update?.submittedAt?.toISOString() ?? null,
+          };
+        })
+        .sort(
+          (a, b) =>
+            STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status] ||
+            a.code.localeCompare(b.code),
         );
-        return {
-          initiativeId: i.id,
-          code: i.code,
-          title: i.title,
-          status,
-          actionNeeded,
-          dueAt: period.submissionDueAt?.toISOString() ?? null,
-          overdue:
-            actionNeeded &&
-            status !== 'CHALLENGED' &&
-            !!period.submissionDueAt &&
-            period.submissionDueAt < now,
-          savedAt: update?.updatedAt.toISOString() ?? null,
-          submittedAt: update?.submittedAt?.toISOString() ?? null,
-        };
-      })
-      .sort(
-        (a, b) =>
-          STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status] ||
-          a.code.localeCompare(b.code),
-      );
+    const period =
+      open.find((p) => p.id === query.periodId) ??
+      open.find((p) => itemsFor(p).some((i) => i.actionNeeded)) ??
+      open.at(-1)!;
     return {
       period: {
         id: period.id,
         name: period.name,
         status: period.status,
+        cadence: period.cadence as CycleCadence,
         submissionDueAt: period.submissionDueAt?.toISOString() ?? null,
       },
       toCheck,
-      items,
+      openPeriods: open.map((p) => ({ id: p.id, name: p.name })),
+      items: itemsFor(period),
     };
   }
 
@@ -990,6 +1012,7 @@ export class UpdatesService {
         id: period.id,
         name: period.name,
         status: period.status,
+        cadence: period.cadence as CycleCadence,
         submissionDueAt: period.submissionDueAt?.toISOString() ?? null,
         locked: !open,
         reviewLine: {

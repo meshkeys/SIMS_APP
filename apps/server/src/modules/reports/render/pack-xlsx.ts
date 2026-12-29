@@ -310,7 +310,7 @@ function initiativeSheet(
   for (const i of rows) {
     const row = sheet.addRow({
       code: i.code,
-      title: i.title,
+      title: i.updateUnfinished ? `${i.title} (update not finished)` : i.title,
       pillar: i.pillar,
       owner: i.owner,
       health: HEALTH_LABEL[i.health],

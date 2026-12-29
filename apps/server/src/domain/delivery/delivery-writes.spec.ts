@@ -9,6 +9,7 @@ import {
 } from './lifecycle.js';
 import {
   canChangeMilestonePlan,
+  canMoveMilestoneDates,
   deniedFields,
   FIELD_GROUPS,
   relationTo,
@@ -116,13 +117,16 @@ describe('permissions', () => {
     ).toEqual(['sponsorId', 'priority']);
   });
 
-  it('locks the baseline for everyone once active, the Strategy Office included', () => {
+  it('locks the baseline once active; the Strategy Office still sets the dates (slice 56g)', () => {
     expect(deniedFields('SPONSOR', 'PROPOSED', ['baselineEnd'])).toEqual([]);
     expect(deniedFields('SPONSOR', 'ACTIVE', ['baselineEnd'])).toEqual([
       { field: 'baselineEnd', reason: 'BASELINE_LOCKED' },
     ]);
-    expect(deniedFields('OFFICE', 'ACTIVE', ['baselineEnd'])).toEqual([
-      { field: 'baselineEnd', reason: 'BASELINE_LOCKED' },
+    expect(
+      deniedFields('OFFICE', 'ACTIVE', ['baselineStart', 'baselineEnd']),
+    ).toEqual([]);
+    expect(deniedFields('OFFICE', 'ACTIVE', ['baselineBudget'])).toEqual([
+      { field: 'baselineBudget', reason: 'BASELINE_LOCKED' },
     ]);
   });
 
@@ -132,6 +136,9 @@ describe('permissions', () => {
     expect(canChangeMilestonePlan('OFFICE', 'ACTIVE')).toBe(false);
     expect(canChangeMilestonePlan('OFFICE', 'DRAFT')).toBe(true);
     expect(canChangeMilestonePlan('NONE', 'DRAFT')).toBe(false);
+    expect(canMoveMilestoneDates('OFFICE', 'ACTIVE')).toBe(true);
+    expect(canMoveMilestoneDates('OWNER', 'ACTIVE')).toBe(false);
+    expect(canMoveMilestoneDates('OWNER', 'APPROVED')).toBe(true);
   });
 
   it('suggests codes from the pillar name', () => {

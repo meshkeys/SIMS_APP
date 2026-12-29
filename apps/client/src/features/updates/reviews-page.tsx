@@ -4,12 +4,14 @@ import { useSession } from '@/auth/use-auth';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Select } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { hasAnyRole } from '@/lib/access';
 import { useApiQuery } from '@/lib/api/query';
 import { cn } from '@/lib/cn';
 import { formatInstantDate, formatPercent } from '@/lib/format';
+import { CycleActions, OpenCycleButton } from './cycle-control';
 import { ReviewPanel } from './review-panel';
 import {
   REVIEW_STAGE_KEYS,
@@ -44,7 +46,11 @@ export function ReviewsPage() {
   const isOffice = hasAnyRole(session, ['STRATEGY_OFFICE', 'SYSTEM_ADMIN']);
   const search = route.useSearch();
   const navigate = useNavigate();
-  const go = (next: { stage?: ReviewStage; initiative?: string }) =>
+  const go = (next: {
+    stage?: ReviewStage;
+    initiative?: string;
+    period?: string;
+  }) =>
     void navigate({
       from: '/reviews',
       to: '/reviews',
@@ -52,7 +58,20 @@ export function ReviewsPage() {
       replace: true,
     });
 
-  const period = useApiQuery('getCurrentPeriod', {});
+  // Cycles may overlap (slice 56g): the one picked, else the oldest open.
+  const periods = useApiQuery('listPeriods', {});
+  const open = (periods.data ?? [])
+    .filter((p) => p.status !== 'LOCKED')
+    .reverse();
+  const period = {
+    data: periods.data
+      ? (open.find((p) => p.id === search.period) ?? open[0] ?? null)
+      : undefined,
+    isPending: periods.isPending,
+    isError: periods.isError,
+    error: periods.error,
+    refetch: periods.refetch,
+  };
   const updates = useApiQuery(
     'listUpdates',
     { params: { id: period.data?.id ?? '' }, query: {} },
@@ -83,6 +102,11 @@ export function ReviewsPage() {
           : toCheck > 0
             ? 'Check the updates of the people who report to you before the Strategy Office verifies them.'
             : 'Confirm the verified status of the initiatives you sponsor.'
+      }
+      actions={
+        isOffice && period.data ? (
+          <CycleActions period={period.data} />
+        ) : undefined
       }
     />
   );
@@ -119,12 +143,37 @@ export function ReviewsPage() {
         <Card>
           <EmptyState
             title="No reporting cycle is open"
-            description="Reviews start once owners submit their updates."
+            description={
+              isOffice
+                ? 'Open the next cycle: owners can submit from its opening day.'
+                : 'Reviews start once owners submit their updates.'
+            }
+            action={isOffice ? <OpenCycleButton /> : undefined}
           />
         </Card>
       </div>
     );
   }
+
+  const switcher = open.length > 1 && (
+    <label className="flex items-center gap-2 text-sm font-medium text-ink">
+      Cycle
+      <Select
+        className="w-auto min-w-48"
+        value={period.data.id}
+        onChange={(e) => go({ period: e.target.value, initiative: undefined })}
+      >
+        {open.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </Select>
+      <span className="font-normal text-ink-muted">
+        {open.length} cycles open
+      </span>
+    </label>
+  );
 
   const all = updates.data ?? [];
   const items = all.filter(REVIEW_STAGES[stage].shows);
@@ -140,6 +189,7 @@ export function ReviewsPage() {
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {switcher}
       <fieldset className="m-0 flex min-w-0 gap-1 overflow-x-auto border-0 border-b border-border p-0">
         <legend className="sr-only">Stage</legend>
         {stages.map((key) => {

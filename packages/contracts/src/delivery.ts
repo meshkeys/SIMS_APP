@@ -197,6 +197,8 @@ export const milestoneViewSchema = z.object({
       assignee: personRefSchema.nullable(),
       /** Given to someone invited who has not joined yet (ADR-040). */
       invitee: inviteeRefSchema.nullable(),
+      /** When the work starts (slice 56g). */
+      startDate: isoDate.nullable().default(null),
       dueDate: isoDate.nullable(),
       /** The due date first set, when it has since moved (slice 48c). */
       firstDueDate: isoDate.nullable(),
@@ -369,6 +371,8 @@ export const initiativeDetailSchema = z.object({
     changeObjectives: z.boolean(),
     /** Add or remove milestones, change weights and baseline dates (before activation). */
     planMilestones: z.boolean(),
+    /** Move milestone start and due dates: as planMilestones, and the Strategy Office at any time (slice 56g). */
+    moveMilestoneDates: z.boolean().default(false),
     /** Tasks, forecasts, milestone titles and dependencies. */
     manageWork: z.boolean(),
     /** Write its latest response (owner, sponsor, Strategy Office). */
@@ -483,6 +487,11 @@ export const updateInitiativeSchema = z
     baselineBudget: money.nullable(),
     forecastEnd: isoDate.nullable(),
     spentToDate: money.nullable(),
+    /**
+     * Why the Strategy Office moved the dates of an active initiative
+     * (slice 56g); required then, and kept in the audit log.
+     */
+    datesReason: z.string().trim().min(3).max(300),
   })
   .partial()
   .refine((i) => Object.keys(i).length > 0, 'Nothing to update')
@@ -540,7 +549,14 @@ export const createMilestoneSchema = z
 export type CreateMilestoneInput = z.output<typeof createMilestoneSchema>;
 
 export const updateMilestoneSchema = z
-  .object(milestoneFields)
+  .object({
+    ...milestoneFields,
+    /**
+     * Why the Strategy Office moved a milestone of an active initiative
+     * (slice 56g); required then, and kept in the audit log.
+     */
+    datesReason: z.string().trim().min(3).max(300),
+  })
   .partial()
   .refine((m) => Object.keys(m).length > 0, 'Nothing to update');
 export type UpdateMilestoneInput = z.output<typeof updateMilestoneSchema>;
@@ -551,11 +567,17 @@ export const createTaskSchema = z
     assigneeId: z.uuid().nullable().default(null),
     /** Someone invited, not joined yet: they are emailed and get it on joining. */
     assigneeInvitationId: z.uuid().nullable().default(null),
+    /** When the work starts (slice 56g); optional. */
+    startDate: isoDate.nullable().default(null),
     dueDate: isoDate.nullable().default(null),
   })
   .refine((t) => !(t.assigneeId && t.assigneeInvitationId), {
     message: 'Choose a member or someone invited, not both',
     path: ['assigneeInvitationId'],
+  })
+  .refine((t) => datesInOrder(t.startDate, t.dueDate), {
+    message: 'The due date must be on or after the start date',
+    path: ['dueDate'],
   });
 export type CreateTaskInput = z.output<typeof createTaskSchema>;
 
@@ -564,6 +586,7 @@ export const updateTaskSchema = z
     title: z.string().trim().min(2).max(200),
     assigneeId: z.uuid().nullable(),
     assigneeInvitationId: z.uuid().nullable(),
+    startDate: isoDate.nullable(),
     dueDate: isoDate.nullable(),
     /** Why the due date moved, kept in the audit log (slice 48c). */
     dueDateReason: z.string().trim().max(300).optional(),
@@ -574,6 +597,10 @@ export const updateTaskSchema = z
   .refine((t) => !(t.assigneeId && t.assigneeInvitationId), {
     message: 'Choose a member or someone invited, not both',
     path: ['assigneeInvitationId'],
+  })
+  .refine((t) => datesInOrder(t.startDate, t.dueDate), {
+    message: 'The due date must be on or after the start date',
+    path: ['dueDate'],
   });
 export type UpdateTaskInput = z.output<typeof updateTaskSchema>;
 

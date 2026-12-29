@@ -25,7 +25,9 @@ Locking a reporting period (chapter 14) freezes a **version 2 snapshot** with ev
 pack needs:
 
 - every active or on-hold initiative: health (with any override), verified and planned
-  progress, impact, owner, pillar and whether it is sensitive;
+  progress, impact, owner, pillar and whether it is sensitive, and whether its update was
+  left unfinished when the period was locked (`updateUnfinished`, slice 56g): the packs then
+  add "update not finished" to its name, in PDF, PowerPoint and Excel;
 - the strategy tree with its execution score, impact score and health;
 - every KPI with its target due at the period's end, latest value and trajectory;
 - the decisions still open, the open escalations per ladder level, and the organisation's

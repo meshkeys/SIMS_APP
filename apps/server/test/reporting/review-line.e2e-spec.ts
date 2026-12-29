@@ -232,9 +232,9 @@ describe('The reporting line (e2e)', () => {
     expect(initiative.rows[0].lastVerifiedUpdateAt).not.toBeNull();
   });
 
-  it('copies the rules’ reporting line onto the next cycle when it opens', async () => {
+  it('copies the rules’ reporting line and cadence onto the next cycle when it opens', async () => {
     await admin.query(
-      `UPDATE "Ruleset" SET config = jsonb_set(config::jsonb, '{reviewLine}', '{"lineManagerFirst": true, "sponsorConfirms": false}')
+      `UPDATE "Ruleset" SET config = jsonb_set(jsonb_set(config::jsonb, '{reviewLine}', '{"lineManagerFirst": true, "sponsorConfirms": false}'), '{reportingCycle,cadence}', '"FORTNIGHTLY"')
          WHERE status = 'ACTIVE' AND "organisationId" = (SELECT "organisationId" FROM "ReportingPeriod" WHERE id = $1)`,
       [october],
     );
@@ -242,16 +242,54 @@ describe('The reporting line (e2e)', () => {
       `UPDATE "ReportingPeriod" SET status = 'LOCKED', "lockedAt" = now() WHERE id = $1`,
       [october],
     );
-    const opened = await call(AMARA, 'post', '/periods', {
-      name: 'November 2026',
+    // Every two weeks (slice 56f): the fortnight after October.
+    const next = await call(AMARA, 'get', '/periods/next');
+    expect(next.body).toEqual({
+      cadence: 'FORTNIGHTLY',
+      name: '1–14 Nov 2026',
       startDate: '2026-11-01',
-      endDate: '2026-11-30',
-      opensOn: '2026-11-09',
+      endDate: '2026-11-14',
+      opensOn: '2026-11-08',
     });
+    const { cadence: _cadence, ...suggested } = next.body;
+    const opened = await call(AMARA, 'post', '/periods', suggested);
     expect(opened.status).toBe(201);
+    expect(opened.body).toMatchObject({
+      name: '1–14 Nov 2026',
+      cadence: 'FORTNIGHTLY',
+    });
     expect(opened.body.reviewLine).toEqual({
       lineManagerFirst: true,
       sponsorConfirms: false,
     });
+  });
+
+  it('opens another cycle while one runs, and locks at any stage (slice 56g)', async () => {
+    const first = (await call(AMARA, 'get', '/periods/current')).body;
+    expect(first.name).toBe('1–14 Nov 2026');
+    const next = await call(AMARA, 'get', '/periods/next');
+    expect(next.body.name).toBe('15–28 Nov 2026');
+    const { cadence: _cadence, ...suggested } = next.body;
+    const second = await call(AMARA, 'post', '/periods', suggested);
+    expect(second.status).toBe(201);
+
+    // Owners see both open cycles and can switch between them.
+    const mine = await call(HASSAN, 'get', '/my-updates');
+    expect(mine.body.openPeriods.map((p: { name: string }) => p.name)).toEqual([
+      '1–14 Nov 2026',
+      '15–28 Nov 2026',
+    ]);
+    expect(mine.body.period.name).toBe('1–14 Nov 2026');
+    const later = await call(
+      HASSAN,
+      'get',
+      `/my-updates?periodId=${second.body.id}`,
+    );
+    expect(later.body.period.name).toBe('15–28 Nov 2026');
+
+    // Locked straight from owner submission, with nothing submitted.
+    const locked = await call(AMARA, 'post', `/periods/${first.id}/lock`, {});
+    expect(locked.status).toBe(200);
+    expect(locked.body.status).toBe('LOCKED');
   });
 });

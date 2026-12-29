@@ -15,6 +15,7 @@ const PERIOD: PeriodSummary = {
   id: PERIOD_ID,
   name: 'October 2026',
   status: 'STRATEGY_REVIEW',
+  cadence: 'MONTHLY',
   startDate: '2026-10-01',
   endDate: '2026-10-31',
   deadlines: {
@@ -110,7 +111,10 @@ function renderReviews(
     form?: UpdateForm;
     path?: string;
     queue?: UpdateListItem[];
-    period?: PeriodSummary;
+    period?: PeriodSummary | null;
+    /** Every period, newest first; defaults to just `period`. */
+    periods?: PeriodSummary[];
+    routes?: Record<string, (init: RequestInit) => Response>;
   } = {},
 ) {
   window.history.replaceState(null, '', options.path ?? '/reviews');
@@ -145,7 +149,11 @@ function renderReviews(
         }
       : undefined,
     routes: {
-      'GET /api/v1/periods/current': () => json(200, options.period ?? PERIOD),
+      ...options.routes,
+      'GET /api/v1/periods': () => {
+        const one = 'period' in options ? options.period : PERIOD;
+        return json(200, options.periods ?? (one ? [one] : []));
+      },
       [`GET /api/v1/periods/${PERIOD_ID}/updates`]: () =>
         json(200, options.queue ?? QUEUE),
       [`POST ${base}/endorse`]: record('endorse', 'SUBMITTED'),
@@ -179,6 +187,167 @@ function renderReviews(
 }
 
 beforeEach(() => setSession(null));
+
+describe('Running the cycle (slice 56f)', () => {
+  it('moves the cycle to its next stage', async () => {
+    const advanced: string[] = [];
+    const { user } = renderReviews({
+      routes: {
+        [`POST /api/v1/periods/${PERIOD_ID}/advance`]: () => {
+          advanced.push('advance');
+          return json(200, { ...PERIOD, status: 'SPONSOR_REVIEW' });
+        },
+      },
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Move to sponsor review' }),
+    );
+    await waitFor(() => expect(advanced).toEqual(['advance']));
+  });
+
+  it('names the updates that stop a lock, and can approve those with the sponsor', async () => {
+    const bodies: unknown[] = [];
+    const { user } = renderReviews({
+      period: { ...PERIOD, status: 'SPONSOR_REVIEW' },
+      routes: {
+        [`POST /api/v1/periods/${PERIOD_ID}/lock`]: (init) => {
+          bodies.push(JSON.parse(String(init.body)));
+          return json(409, {
+            type: 'about:blank',
+            title: 'Conflict',
+            status: 409,
+            code: 'UPDATES_PENDING',
+            detail: 'Some updates are not finished.',
+            instance: `/api/v1/periods/${PERIOD_ID}/lock`,
+            errors: [
+              {
+                path: 'DIG-004',
+                message: 'Submitted, awaiting Strategy Office verification',
+                code: 'SUBMITTED',
+              },
+            ],
+          });
+        },
+      },
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Lock the period…' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Lock October 2026',
+    });
+    await user.click(
+      within(dialog).getByRole('checkbox', {
+        name: /Approve the update still waiting for the sponsor/,
+      }),
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Lock the period' }),
+    );
+    expect(
+      await within(dialog).findByText('Some updates are not finished.'),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByText(/awaiting Strategy Office verification/),
+    ).toBeVisible();
+    // Then locks anyway, leaving the unfinished one as it is (slice 56g).
+    await user.click(
+      within(dialog).getByRole('checkbox', {
+        name: /Lock even though one update is not finished/,
+      }),
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Lock the period' }),
+    );
+    await waitFor(() =>
+      expect(bodies).toEqual([
+        { approveAwaitingSponsor: true, lockUnfinished: false },
+        { approveAwaitingSponsor: true, lockUnfinished: true },
+      ]),
+    );
+  });
+
+  it('opens the next cycle on the dates suggested from the cadence', async () => {
+    const opened: unknown[] = [];
+    const { user, container } = renderReviews({
+      period: null,
+      routes: {
+        'GET /api/v1/periods/next': () =>
+          json(200, {
+            cadence: 'FORTNIGHTLY',
+            name: '1–14 Nov 2026',
+            startDate: '2026-11-01',
+            endDate: '2026-11-14',
+            opensOn: '2026-11-08',
+          }),
+        'POST /api/v1/periods': (init) => {
+          opened.push(JSON.parse(String(init.body)));
+          return json(201, PERIOD);
+        },
+      },
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Open the next cycle' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Open the next cycle',
+    });
+    expect(
+      await within(dialog).findByText(/Owners report every two weeks/),
+    ).toBeVisible();
+    expect(within(dialog).getByLabelText(/Owners submit from/)).toHaveValue(
+      '2026-11-08',
+    );
+    const name = within(dialog).getByLabelText(/Name/);
+    await user.clear(name);
+    await user.type(name, 'Fortnight 1, November');
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Open the cycle' }),
+    );
+    await waitFor(() =>
+      expect(opened).toEqual([
+        {
+          name: 'Fortnight 1, November',
+          startDate: '2026-11-01',
+          endDate: '2026-11-14',
+          opensOn: '2026-11-08',
+        },
+      ]),
+    );
+  });
+});
+
+describe('Several cycles open (slice 56g)', () => {
+  it('reviews the oldest open cycle first and switches between them', async () => {
+    const LATER_ID = '0192a1b2-c3d4-7e5f-8a9b-000000000555';
+    const { user } = renderReviews({
+      periods: [
+        { ...PERIOD, id: LATER_ID, name: '15–28 Nov 2026' },
+        { ...PERIOD, name: '1–14 Nov 2026' },
+        {
+          ...PERIOD,
+          id: '0192a1b2-c3d4-7e5f-8a9b-000000000444',
+          name: 'October 2026',
+          status: 'LOCKED',
+        },
+      ],
+      routes: {
+        [`GET /api/v1/periods/${LATER_ID}/updates`]: () => json(200, []),
+      },
+    });
+    const cycle = await screen.findByRole('combobox', { name: /Cycle/ });
+    expect(cycle).toHaveDisplayValue('1–14 Nov 2026');
+    expect(screen.getByText('2 cycles open')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Open the next cycle' }),
+    ).toBeVisible();
+    await user.selectOptions(cycle, '15–28 Nov 2026');
+    expect(
+      await screen.findByText(/Reporting · 15–28 Nov 2026 cycle/i),
+    ).toBeVisible();
+  });
+});
 
 describe('Update reviews', () => {
   it('lets a line manager check an update before the Strategy Office (slice 56e2)', async () => {
@@ -233,7 +402,6 @@ describe('Update reviews', () => {
     );
     await waitFor(() => expect(sent).toEqual([{ route: 'endorse', body: {} }]));
   });
-
 
   it('shows the Strategy Office what is waiting to be verified', async () => {
     const { container } = renderReviews();

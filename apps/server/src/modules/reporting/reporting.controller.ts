@@ -37,6 +37,9 @@ import {
   updatesQuerySchema,
   type VerifyInput,
   verifySchema,
+  type NextPeriod,
+  myUpdatesQuerySchema,
+  type MyUpdatesQuery,
 } from '@sims/contracts';
 
 const id = new ZodValidationPipe(idSchema);
@@ -60,6 +63,13 @@ export class ReportingController {
   @Get('periods/current')
   current(): Promise<PeriodSummary | null> {
     return this.periods.current();
+  }
+
+  /** The dates suggested for the next cycle, from the cadence (slice 56f). */
+  @Roles(...STRATEGY_EDITOR_ROLES)
+  @Get('periods/next')
+  next(): Promise<NextPeriod> {
+    return this.periods.next();
   }
 
   @Get('periods/:id')
@@ -97,8 +107,11 @@ export class ReportingController {
 
   /** "My updates": what the caller owes this cycle, most urgent first. */
   @Get('my-updates')
-  mine(@CurrentAuth() caller: AuthContext): Promise<MyUpdates> {
-    return this.updates.mine(caller);
+  mine(
+    @CurrentAuth() caller: AuthContext,
+    @Query(new ZodValidationPipe(myUpdatesQuerySchema)) query: MyUpdatesQuery,
+  ): Promise<MyUpdates> {
+    return this.updates.mine(caller, query);
   }
 
   /** Updates in a period: the Strategy Office review queue; sponsors and owners see their own. */

@@ -1,4 +1,8 @@
-import type { RulesetConfig } from '@sims/contracts';
+import {
+  CYCLE_CADENCE_LABELS,
+  CYCLE_CADENCES,
+  type CycleCadence,
+} from '@sims/contracts';
 import { useId } from 'react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Select } from '@/components/ui/form';
@@ -43,12 +47,12 @@ export function CycleRules({
       <CardHeader
         titleId="cycle-rules-title"
         title="Reporting cycle"
-        description="Windows are in working days from the start of each cycle. Changes apply from the next cycle opened; a cycle already open keeps its deadlines."
+        description="How often owners report, and each stage's window in working days from the day a cycle opens. Changes apply from the next cycle opened; a cycle already open keeps its deadlines."
       />
       <CardBody className="flex flex-col gap-5">
         <div className="flex flex-col gap-1">
           <label htmlFor={cadenceId} className="text-sm font-medium text-ink">
-            Cadence
+            Owners report
           </label>
           <Select
             id={cadenceId}
@@ -58,14 +62,20 @@ export function CycleRules({
             onChange={(e) =>
               onChange(
                 (c) =>
-                  (c.reportingCycle.cadence = e.target
-                    .value as RulesetConfig['reportingCycle']['cadence']),
+                  (c.reportingCycle.cadence = e.target.value as CycleCadence),
               )
             }
           >
-            <option value="MONTHLY">Monthly</option>
-            <option value="QUARTERLY">Quarterly</option>
+            {CYCLE_CADENCES.map((cadence) => (
+              <option key={cadence} value={cadence}>
+                {CYCLE_CADENCE_LABELS[cadence]}
+              </option>
+            ))}
           </Select>
+          <p className="text-xs text-ink-muted">
+            The next cycle’s dates are suggested from this when the Strategy
+            Office opens it; it can change them, and stages may share days.
+          </p>
         </div>
 
         <ul className="flex flex-col divide-y divide-border">

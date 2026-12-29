@@ -2,6 +2,39 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-29 — The Strategy Office decides how long things run (slice 56g)
+
+- **Cycles are never held up** (ADR-074):
+  - no length limit, every two weeks included, and stages may share days, as long as they
+    stay in order;
+  - **Open the next cycle** is always offered, so cycles may overlap; Update reviews and My
+    updates gain a **Cycle** switcher when more than one is open;
+  - **Lock the period…** is offered at any stage, and can **lock even though updates are not
+    finished**: they stay as they are and the reports mark them "update not finished".
+- **Plan dates.** The Plan page shows the plan's dates, and the Strategy Office changes them
+  with **Plan dates**, to any length.
+- **Initiative and milestone dates.** On an active initiative the Strategy Office moves the
+  start and end, and its milestones' dates, directly, saying why; the reason is kept in the
+  history. The budget and weights still go through a change request, as do owners' and
+  sponsors' date changes.
+- **Task start dates.** A task may say when it starts as well as when it is due (Plan →
+  Tasks and the initiative's Tasks).
+- **User Guide:** running the cycle, plan and initiative dates, task dates, how-do-I steps.
+
+## 2026-12-29 — Cycles every two weeks, running the cycle (slice 56f)
+
+- **Every two weeks.** Administration → Reporting cycles → **Owners report** offers every
+  two weeks, every month or every quarter (ADR-073). Every two weeks, a cycle must finish
+  within ten working days. My updates is titled by the cycle's rhythm.
+- **Running the cycle in the app.** Until now a cycle could only be opened, moved on and
+  locked through the API. The Strategy Office now does it from **Update reviews**:
+  - a button on the title row moves the cycle to Strategy Office review, then sponsor
+    review, then **Lock the period…**, which names any update that stops the lock and can
+    approve those still with the sponsor;
+  - between cycles, **Open the next cycle** suggests the name and dates from the rhythm:
+    the period after the last one, opening as far into it as the last did.
+- **User Guide:** running the cycle, choosing how often owners report, how-do-I steps.
+
 ## 2026-12-28 — The reporting line (slice 56e2)
 
 - **Administration → Reporting cycles → Who checks an update.** The order every monthly

@@ -319,7 +319,7 @@ function initiativeTable(
       ...(withImpact ? ['Impact'] : []),
     ],
     rows.map((i) => [
-      `<span class="mono">${e(i.code)}</span> ${e(i.title)}`,
+      `<span class="mono">${e(i.code)}</span> ${e(i.title)}${i.updateUnfinished ? ' <span class="neg">· update not finished</span>' : ''}`,
       e(i.pillar ?? '—'),
       e(i.owner ?? '—'),
       badge(i.health),

@@ -171,7 +171,7 @@ function initiativeRows(
   withImpact: boolean,
 ): string[][] {
   return rows.map((i) => [
-    `${i.code} ${i.title}`,
+    `${i.code} ${i.title}${i.updateUnfinished ? ' · update not finished' : ''}`,
     i.pillar ?? '—',
     i.owner ?? '—',
     HEALTH_LABEL[i.health],

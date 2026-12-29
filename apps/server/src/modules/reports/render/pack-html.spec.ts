@@ -12,6 +12,7 @@ const row = (n: number): PackInitiativeRow => ({
   gapPp: -20,
   impactScore: null,
   impactSummary: null,
+  updateUnfinished: n === 2,
 });
 
 const PACK: PackContent = {
@@ -47,6 +48,15 @@ describe('renderPackHtml', () => {
     expect(html.match(/<section class="page">/g)).toHaveLength(PACK.pageCount);
     expect(html).toContain('Page 4 of 4');
     expect(html).toContain('(2 of 2)');
+  });
+
+  it('marks an initiative whose update was not finished at lock (slice 56g)', () => {
+    expect(html).toContain(
+      'Initiative 2 <span class="neg">· update not finished</span>',
+    );
+    expect(html.match(/update not finished/g)).toHaveLength(
+      html.match(/Initiative 2 /g)!.length,
+    );
   });
 
   it('escapes everything people typed', () => {

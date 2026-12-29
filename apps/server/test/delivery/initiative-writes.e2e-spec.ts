@@ -401,9 +401,9 @@ describe('Initiative changes (e2e)', () => {
       );
     });
 
-    it('even for the Strategy Office: changes go through a change request', async () => {
+    it('even for the Strategy Office the budget goes through a change request', async () => {
       const response = await call(AMARA, 'patch', `/initiatives/${robo.id}`, {
-        baselineEnd: '2027-07-31',
+        baselineBudget: 900_000,
       });
       expect(response.status).toBe(409);
       expect(response.body.code).toBe('BASELINE_LOCKED');
@@ -421,6 +421,59 @@ describe('Initiative changes (e2e)', () => {
       expect(critical.status).toBe(409);
       const removal = await call(AMARA, 'delete', `/milestones/${vendor.id}`);
       expect(removal.status).toBe(409);
+    });
+
+    it('but the Strategy Office sets how long it runs, saying why (slice 56g)', async () => {
+      const noReason = await call(AMARA, 'patch', `/initiatives/${robo.id}`, {
+        baselineEnd: '2027-12-31',
+      });
+      expect(noReason.status).toBe(400);
+      expect(noReason.body.errors[0].path).toBe('datesReason');
+
+      const moved = await call(AMARA, 'patch', `/initiatives/${robo.id}`, {
+        baselineEnd: '2027-12-31',
+        datesReason: 'Board extended the programme',
+      });
+      expect(moved.status).toBe(200);
+      expect(moved.body.baseline.end).toBe('2027-12-31');
+
+      const milestone = moved.body.milestones[0];
+      const noMilestoneReason = await call(
+        AMARA,
+        'patch',
+        `/milestones/${milestone.id}`,
+        { baselineDate: '2027-08-31' },
+      );
+      expect(noMilestoneReason.status).toBe(400);
+      const milestoneMoved = await call(
+        AMARA,
+        'patch',
+        `/milestones/${milestone.id}`,
+        { baselineDate: '2027-08-31', datesReason: 'Follows the new end' },
+      );
+      expect(milestoneMoved.status).toBe(200);
+      // Weights stay behind a change request.
+      const weight = await call(AMARA, 'patch', `/milestones/${milestone.id}`, {
+        baselineDate: '2027-09-30',
+        weight: 5,
+        datesReason: 'Mixed change',
+      });
+      expect(weight.status).toBe(409);
+
+      const owner = await call(HASSAN, 'patch', `/milestones/${milestone.id}`, {
+        baselineDate: '2027-09-30',
+        datesReason: 'Owner tries',
+      });
+      expect(owner.status).toBe(409);
+
+      const audit = await admin.query(
+        `SELECT after FROM "AuditEvent" WHERE "entityId" = $1 AND action = 'BASELINE_CHANGED' ORDER BY "createdAt" DESC LIMIT 1`,
+        [robo.id],
+      );
+      expect(audit.rows[0].after).toMatchObject({
+        baselineEnd: '2027-12-31',
+        datesReason: 'Board extended the programme',
+      });
     });
   });
 
@@ -457,6 +510,49 @@ describe('Initiative changes (e2e)', () => {
         title: 'Renamed',
       });
       expect(rename.status).toBe(403);
+    });
+
+    it('may say when they start as well as when they are due (slice 56g)', async () => {
+      const milestone = robo.milestones[0];
+      const backwards = await call(
+        HASSAN,
+        'post',
+        `/milestones/${milestone.id}/tasks`,
+        { title: 'Pilot', startDate: '2027-02-01', dueDate: '2027-01-15' },
+      );
+      expect(backwards.status).toBe(400);
+      expect(backwards.body.errors[0].path).toBe('dueDate');
+
+      const added = await call(
+        HASSAN,
+        'post',
+        `/milestones/${milestone.id}/tasks`,
+        { title: 'Pilot', startDate: '2027-01-04', dueDate: '2027-02-15' },
+      );
+      expect(added.status).toBe(201);
+      const task = added.body.milestones[0].tasks.find(
+        (t: { title: string }) => t.title === 'Pilot',
+      );
+      expect(task).toMatchObject({
+        startDate: '2027-01-04',
+        dueDate: '2027-02-15',
+      });
+
+      const pastDue = await call(HASSAN, 'patch', `/tasks/${task.id}`, {
+        startDate: '2027-03-01',
+      });
+      expect(pastDue.status).toBe(400);
+      expect(pastDue.body.errors[0].path).toBe('dueDate');
+
+      const moved = await call(HASSAN, 'patch', `/tasks/${task.id}`, {
+        startDate: '2027-01-11',
+      });
+      expect(moved.status).toBe(200);
+      expect(
+        moved.body.milestones[0].tasks.find(
+          (t: { id: string }) => t.id === task.id,
+        ),
+      ).toMatchObject({ startDate: '2027-01-11', dueDate: '2027-02-15' });
     });
   });
 

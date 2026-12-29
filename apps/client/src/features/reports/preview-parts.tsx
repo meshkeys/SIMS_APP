@@ -64,7 +64,7 @@ export function InitiativeRows({ rows }: { rows: PackInitiativeRow[] }) {
     <MiniTable
       headings={['Initiative', 'Health', 'Verified', 'Gap']}
       rows={rows.map((i) => [
-        `${i.code} ${i.title}`,
+        `${i.code} ${i.title}${i.updateUnfinished ? ' · update not finished' : ''}`,
         HEALTH_DISPLAY[i.health].label,
         formatPercent(i.verifiedProgress),
         `${i.gapPp > 0 ? '+' : ''}${i.gapPp} pp`,

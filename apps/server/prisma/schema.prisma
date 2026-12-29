@@ -1099,6 +1099,8 @@ model Task {
   assigneeId           String?    @db.Uuid
   /// Given to someone invited who has not joined yet (never with assigneeId).
   assigneeInvitationId String?    @db.Uuid
+  /// When the work starts (slice 56g); optional, the due date is on or after it.
+  startDate            DateTime?  @db.Date
   dueDate              DateTime?  @db.Date
   /// The due date first set; kept when the date is moved (slice 48c).
   firstDueDate         DateTime?  @db.Date
@@ -1326,6 +1328,8 @@ model ReportingPeriod {
   startDate           DateTime     @db.Date
   endDate             DateTime     @db.Date
   status              PeriodStatus @default(OPEN)
+  /// FORTNIGHTLY, MONTHLY or QUARTERLY: copied from the rules at opening (slice 56f).
+  cadence             String       @default("MONTHLY")
   submissionOpensAt   DateTime?
   submissionDueAt     DateTime? /// "due Fri 17 Oct, 5:00 pm"
   strategyReviewDueAt DateTime?

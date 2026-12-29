@@ -63,6 +63,7 @@ const row = (
   gapPp: -10,
   impactScore: null,
   impactSummary: null,
+  updateUnfinished: false,
 });
 
 /** Every section of a template, as the server assembles it for the September snapshot. */

@@ -171,9 +171,20 @@ const windowSchema = z
     path: ['toDay'],
   });
 
+/**
+ * How often owners report (slice 56f): every two weeks, every month or every
+ * quarter. It sets the dates suggested for the next cycle.
+ */
+export const CYCLE_CADENCES = ['FORTNIGHTLY', 'MONTHLY', 'QUARTERLY'] as const;
+export type CycleCadence = (typeof CYCLE_CADENCES)[number];
+export const CYCLE_CADENCE_LABELS: Record<CycleCadence, string> = {
+  FORTNIGHTLY: 'Every two weeks',
+  MONTHLY: 'Every month',
+  QUARTERLY: 'Every quarter',
+};
 const reportingCycleSchema = z
   .object({
-    cadence: z.enum(['MONTHLY', 'QUARTERLY']),
+    cadence: z.enum(CYCLE_CADENCES),
     ownerSubmission: windowSchema,
     strategyReview: windowSchema,
     sponsorReview: windowSchema,
@@ -182,6 +193,9 @@ const reportingCycleSchema = z
     reminderDaysBeforeDue: z.array(z.int().min(0).max(20)).max(5),
   })
   .superRefine((cycle, ctx) => {
+    // Stages may share days (slice 56g): the Strategy Office decides how the
+    // cycle runs. They only keep their order: none starts before the one
+    // before it, and the report is issued once sponsor review ends.
     const stages = [
       ['ownerSubmission', cycle.ownerSubmission],
       ['strategyReview', cycle.strategyReview],
@@ -189,18 +203,19 @@ const reportingCycleSchema = z
     ] as const;
     for (let i = 1; i < stages.length; i++) {
       const [name, window] = stages[i];
-      if (window.fromDay <= stages[i - 1][1].toDay) {
+      if (window.fromDay < stages[i - 1][1].fromDay) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Stages must follow each other without overlapping',
+          message: 'A stage cannot start before the one before it',
           path: [name, 'fromDay'],
         });
       }
     }
-    if (cycle.reportIssueDay <= cycle.sponsorReview.toDay) {
+    if (cycle.reportIssueDay < cycle.sponsorReview.toDay) {
       ctx.addIssue({
         code: 'custom',
-        message: 'The report is issued after sponsor review ends',
+        message:
+          'The report is issued on or after the last day of sponsor review',
         path: ['reportIssueDay'],
       });
     }

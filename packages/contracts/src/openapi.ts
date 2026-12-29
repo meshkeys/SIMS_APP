@@ -132,6 +132,7 @@ import {
   checklistItemSchema,
   myUpdatesSchema,
   periodSummarySchema,
+  nextPeriodSchema,
   updateFormSchema,
   updateListItemSchema,
 } from './reporting.js';
@@ -270,6 +271,7 @@ const named: [string, z.ZodType][] = [
   ['InitiativeDetail', initiativeDetailSchema],
   ['RecalculationSummary', recalculationSummarySchema],
   ['PeriodSummary', periodSummarySchema],
+  ['NextPeriod', nextPeriodSchema],
   ['MyUpdates', myUpdatesSchema],
   ['ChecklistItem', checklistItemSchema],
   ['UpdateForm', updateFormSchema],

@@ -14,10 +14,12 @@ import {
   allowedTransitions,
   canTransition,
   mayMakeTransition,
+  isBaselineLocked,
   transitionNeedsReason,
 } from '../../domain/delivery/lifecycle.js';
 import {
   deniedFields,
+  OFFICE_DATE_FIELDS,
   suggestInitiativeCode,
 } from '../../domain/delivery/permissions.js';
 import { REVIEWER_ROLES } from '../../domain/roles/roles.js';
@@ -192,7 +194,7 @@ export class InitiativeWritesService {
   async update(
     caller: AuthContext,
     id: string,
-    input: UpdateInitiativeInput,
+    { datesReason, ...input }: UpdateInitiativeInput,
   ): Promise<InitiativeDetail> {
     let requested = false;
     await this.db.transaction(async (tx) => {
@@ -212,6 +214,21 @@ export class InitiativeWritesService {
         });
       }
       if (denied.length) throw baselineLocked();
+      // The Strategy Office moving a locked initiative's dates says why (slice 56g).
+      const movesLockedDates =
+        isBaselineLocked(initiative.status) &&
+        OFFICE_DATE_FIELDS.some(
+          (field) =>
+            field in input &&
+            (input as Record<string, string | null>)[field] !==
+              toIsoDate(
+                field === 'baselineStart'
+                  ? initiative.baselineStart
+                  : initiative.baselineEnd,
+              ),
+        );
+      if (movesLockedDates && !datesReason)
+        throw invalidField('datesReason', 'Say why the dates are moving');
 
       const start =
         input.baselineStart !== undefined
@@ -266,7 +283,7 @@ export class InitiativeWritesService {
         before: Object.fromEntries(
           changed.map((key) => [key, (before as Record<string, unknown>)[key]]),
         ),
-        after: input,
+        after: movesLockedDates ? { ...input, datesReason } : input,
       });
       if (changed.length > 0)
         // Those it was taken from (a former owner or sponsor) hear too.

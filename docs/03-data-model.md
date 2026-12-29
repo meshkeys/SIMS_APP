@@ -97,4 +97,6 @@ complete; lower-case emails; valid workspace slugs. A partial unique index ensur
 | `…_board_oversight` | `CommentKind` gains `QUESTION` and `INTERVENTION`; `Comment.resolvedById` (who closed a question, set null if they go); index `(organisationId, kind, resolvedAt)` for Board questions (ADR-070) |
 | `…_oversight_rules` | `Comment.escalatedAt`: when an unanswered question or intervention passed its answer time and the MD/CEO was told, once (ADR-071). The rules' new `oversight` section is JSON in `Ruleset.config` |
 | `…_review_line` | The reporting line (ADR-072): `ReportingPeriod.lineManagerFirst` and `sponsorConfirms`, copied from the rules' new `reviewLine` section at opening; `StatusUpdate.lineManagerId` (who checks it first, fixed at submission), `endorsedAt` and `endorsedById` |
+| `…_cycle_cadence` | `ReportingPeriod.cadence`: `FORTNIGHTLY`, `MONTHLY` or `QUARTERLY`, copied from the rules at opening (ADR-073); the rules' cadence gains `FORTNIGHTLY` |
+| `…_task_start_dates` | `Task.startDate` (optional date; the due date is on or after it, checked by the API) (ADR-074) |
 | `…_project_budget_resources` | `ProjectBudgetLine` and `ProjectResource` with row-level security; checks on amounts, quantity and decision dates (ADR-048) |

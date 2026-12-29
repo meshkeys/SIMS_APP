@@ -170,15 +170,17 @@ interface People {
   invitees: { invitationId: string; name: string | null; email: string }[];
 }
 
-/** Owner and due date, side by side with the task name. */
+/** Owner, start and due date, side by side with the task name. */
 function OwnerAndDate({
   ids,
   name,
   people,
   assigneeId,
   currentInvitee,
+  startDate,
   dueDate,
   onAssignee,
+  onStartDate,
   onDueDate,
   onKeyDown,
 }: {
@@ -189,8 +191,11 @@ function OwnerAndDate({
   assigneeId: string;
   /** Someone invited who holds the task now (kept listed if expired). */
   currentInvitee?: InviteeRef | null;
+  /** Optional (slice 56g): with the due date it shows how long the task runs. */
+  startDate: string;
   dueDate: string;
   onAssignee: (id: string) => void;
+  onStartDate: (date: string) => void;
   onDueDate: (date: string) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 }) {
@@ -232,12 +237,25 @@ function OwnerAndDate({
           </optgroup>
         )}
       </Select>
+      <label htmlFor={`${ids}-start`} className="sr-only">
+        Start date of {name}
+      </label>
+      <Input
+        id={`${ids}-start`}
+        type="date"
+        title="Starts (optional)"
+        value={startDate}
+        className="w-40"
+        onKeyDown={onKeyDown}
+        onChange={(e) => onStartDate(e.target.value)}
+      />
       <label htmlFor={`${ids}-due`} className="sr-only">
         Due date of {name}
       </label>
       <Input
         id={`${ids}-due`}
         type="date"
+        title="Due"
         value={dueDate}
         className="w-40"
         onKeyDown={onKeyDown}
@@ -282,6 +300,7 @@ function TaskRow({
     title?: string;
     assigneeId?: string | null;
     assigneeInvitationId?: string | null;
+    startDate?: string | null;
     dueDate?: string | null;
   }) => save(() => request('updateTask', { params: { id: task.id }, body }));
 
@@ -320,6 +339,7 @@ function TaskRow({
           people={people}
           assigneeId={personValue(task.assignee, task.invitee) ?? ''}
           currentInvitee={task.invitee}
+          startDate={task.startDate ?? ''}
           dueDate={task.dueDate ?? ''}
           onAssignee={(value) => {
             const person = splitPerson(value);
@@ -328,6 +348,7 @@ function TaskRow({
               assigneeInvitationId: person.invitationId,
             });
           }}
+          onStartDate={(date) => void update({ startDate: date || null })}
           onDueDate={(date) => void update({ dueDate: date || null })}
         />
         <Button
@@ -377,6 +398,7 @@ function NewTask({
   const queryClient = useQueryClient();
   const [title, setTitle] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
+  const [startDate, setStartDate] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -409,6 +431,7 @@ function NewTask({
               title: title.trim(),
               assigneeId: splitPerson(assigneeId).memberId,
               assigneeInvitationId: splitPerson(assigneeId).invitationId,
+              startDate: startDate || null,
               dueDate: dueDate || null,
             },
           });
@@ -416,6 +439,7 @@ function NewTask({
         })(),
       );
       setTitle('');
+      setStartDate('');
       setDueDate('');
     } catch (caught) {
       setError(messageOf(caught));
@@ -451,8 +475,10 @@ function NewTask({
           name={name}
           people={people}
           assigneeId={assigneeId}
+          startDate={startDate}
           dueDate={dueDate}
           onAssignee={setAssigneeId}
+          onStartDate={setStartDate}
           onDueDate={setDueDate}
           onKeyDown={onKeyDown}
         />

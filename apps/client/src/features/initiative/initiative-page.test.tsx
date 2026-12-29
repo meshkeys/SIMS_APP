@@ -83,6 +83,7 @@ const READ_ONLY: InitiativeDetail['can'] = {
   editFields: [],
   changeObjectives: false,
   planMilestones: false,
+  moveMilestoneDates: false,
   manageWork: false,
   respond: false,
 };
@@ -181,7 +182,9 @@ describe('Initiative detail', () => {
     expect(box).toHaveTextContent(
       'Heading for Red: Falling further behind plan by about 10.1 pp a month: at this pace it turns Red around 21 Nov 2026.',
     );
-    expect(box).toHaveTextContent(/Milestone slipping: Critical milestone “Core banking integration”/);
+    expect(box).toHaveTextContent(
+      /Milestone slipping: Critical milestone “Core banking integration”/,
+    );
     expect(await axeViolations(container)).toEqual([]);
   });
 

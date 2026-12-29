@@ -208,6 +208,8 @@ const initiativeRow = z.object({
   gapPp: z.number(),
   impactScore: z.number().nullable(),
   impactSummary: z.string().nullable(),
+  /** Locked while its update was still submitted or challenged (slice 56g). */
+  updateUnfinished: z.boolean().default(false),
 });
 export type PackInitiativeRow = z.infer<typeof initiativeRow>;
 

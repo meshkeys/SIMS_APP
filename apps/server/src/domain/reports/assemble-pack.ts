@@ -82,6 +82,7 @@ export function assemblePack(
     gapPp: round1(i.verifiedProgress - i.plannedProgress),
     impactScore: i.impactScore,
     impactSummary: i.impactSummary,
+    updateUnfinished: i.updateUnfinished ?? false,
   });
   const pillarRow = (pillar: (typeof pillars)[number]) => {
     const under = data.initiatives.filter((i) => i.pillarId === pillar.id);

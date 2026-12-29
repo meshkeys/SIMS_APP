@@ -8,6 +8,8 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
+import { formatDate } from '@/lib/format';
+import { PlanDatesButton } from './plan-dates';
 import { hasAnyRole } from '@/lib/access';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { useApiQuery } from '@/lib/api/query';
@@ -85,11 +87,14 @@ function Plan({ map }: { map: StrategyMap }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={map.plan.name}
+        eyebrow={`${map.plan.name} · ${formatDate(map.plan.startDate)} – ${formatDate(map.plan.endDate)}`}
         title="Plan"
         description="The pillars are set by the Strategy Office and shape the strategy map everyone works to. Heads of unit add the objectives under them, the work that delivers each one, and the tasks: who does what, by when."
         actions={
           <div className="flex items-center gap-2">
+            {hasAnyRole(session, STRATEGY_EDITOR_ROLES) && (
+              <PlanDatesButton plan={map.plan} />
+            )}
             {hasAnyRole(session, STRATEGY_EDITOR_ROLES) && (
               <Button asChild variant="secondary">
                 <Link to="/plan/bulk">

@@ -160,6 +160,43 @@ describe('Plan', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('lets the Strategy Office set how long the plan runs (slice 56g)', async () => {
+    const { user, sent } = renderPlan('/plan', {
+      routes: {
+        [`PATCH /api/v1/plans/${IDS.plan}`]: (init) => {
+          sent.push({ route: 'plan', body: body(init) });
+          return json(200, {});
+        },
+      },
+    });
+    await screen.findByRole('heading', { name: 'Revenue Diversification' });
+    expect(screen.getByText(/1 Jan 2024 – 31 Dec 2026/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Plan dates' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Plan dates' });
+    const ends = within(dialog).getByLabelText(/^Ends/);
+    await user.clear(ends);
+    await user.type(ends, '2028-12-31');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save dates' }),
+    );
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          route: 'plan',
+          body: { startDate: '2024-01-01', endDate: '2028-12-31' },
+        },
+      ]),
+    );
+  });
+
+  it('keeps the plan dates with the Strategy Office', async () => {
+    renderPlan('/plan', { session: as(['EXECUTIVE_SPONSOR']), map: OWNED_MAP });
+    await screen.findByRole('heading', { name: 'Revenue Diversification' });
+    expect(
+      screen.queryByRole('button', { name: 'Plan dates' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('lets a head of unit add objectives under any pillar, and change only their own', async () => {
     const { user, sent } = renderPlan('/plan', {
       session: as(['EXECUTIVE_SPONSOR']),
@@ -232,7 +269,7 @@ describe('Plan', () => {
     });
   });
 
-  it('gives each task an owner and a due date', async () => {
+  it('gives each task an owner, and a start and due date (slice 56g)', async () => {
     const withMilestone: InitiativeDetail = {
       ...DRAFT,
       milestones: [{ ...DIG_004.milestones[0]!, id: IDS.o21, tasks: [] }],
@@ -264,6 +301,10 @@ describe('Plan', () => {
       'Amara Bello',
     );
     await user.type(
+      card.getByLabelText('Start date of the new task'),
+      '2027-01-04',
+    );
+    await user.type(
       card.getByLabelText('Due date of the new task'),
       '2027-02-15',
     );
@@ -282,6 +323,7 @@ describe('Plan', () => {
           title: 'Draft the product terms',
           assigneeId: ME,
           assigneeInvitationId: null,
+          startDate: '2027-01-04',
           dueDate: '2027-02-15',
         },
       },
@@ -337,6 +379,7 @@ describe('Plan', () => {
         title: 'Map the customer journey',
         assigneeId: null,
         assigneeInvitationId: invitationId,
+        startDate: null,
         dueDate: null,
       },
     });

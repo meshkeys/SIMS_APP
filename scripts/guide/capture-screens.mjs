@@ -247,6 +247,8 @@ screen(["plan", "plan-tasks"], async (b) => {
         nth: 0,
       },
       { n: 4, text: "Bulk set-up", exact: true },
+      // The plan's dates (slice 56g).
+      { n: 5, text: "Plan dates", exact: true, at: "left" },
     ],
   });
   await open(p, "/plan?tab=tasks");
@@ -540,6 +542,8 @@ screen(["review-queue", "review-panel"], async (b) => {
     marks: [
       { n: 1, text: "To verify", up: "nav" },
       { n: 2, selector: "tbody tr", nth: 0 },
+      // Running the cycle (slices 56f, 56g): open, next step, lock.
+      { n: 3, text: "Open the next cycle", exact: true, at: "left" },
     ],
   });
   await p.evaluate(() =>

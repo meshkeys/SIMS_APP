@@ -1,6 +1,10 @@
 import { decisionRightsWords } from './decision-rights.js';
 import { ROLE_LABELS } from './roles.js';
-import { BOARD_RHYTHM_LABELS, type RulesetConfig } from './rulesets.js';
+import {
+  BOARD_RHYTHM_LABELS,
+  CYCLE_CADENCE_LABELS,
+  type RulesetConfig,
+} from './rulesets.js';
 
 const days = (n: number | null) =>
   n === null ? 'by decision only' : n === 1 ? '1 day' : `${n} days`;
@@ -94,7 +98,7 @@ export function describeRulesetChanges(
 
   const cycle = (c: RulesetConfig) => {
     const r = c.reportingCycle;
-    return `${r.cadence.toLowerCase()}; submit days ${r.ownerSubmission.fromDay}–${r.ownerSubmission.toDay}, review ${r.strategyReview.fromDay}–${r.strategyReview.toDay}, sponsor ${r.sponsorReview.fromDay}–${r.sponsorReview.toDay}, report day ${r.reportIssueDay}`;
+    return `${CYCLE_CADENCE_LABELS[r.cadence].toLowerCase()}; submit days ${r.ownerSubmission.fromDay}–${r.ownerSubmission.toDay}, review ${r.strategyReview.fromDay}–${r.strategyReview.toDay}, sponsor ${r.sponsorReview.fromDay}–${r.sponsorReview.toDay}, report day ${r.reportIssueDay}`;
   };
   add('Reporting cycle', cycle(before), cycle(after));
   add(

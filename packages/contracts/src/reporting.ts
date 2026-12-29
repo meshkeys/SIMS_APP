@@ -15,6 +15,7 @@ import {
   UpdateStatus,
 } from './enums.js';
 import type { Role } from './enums.js';
+import { CYCLE_CADENCES } from './rulesets.js';
 
 const percent = z.number().min(0).max(100);
 
@@ -44,6 +45,12 @@ export const lockPeriodSchema = z.object({
    * the deadline: approve them as part of locking (recorded as such).
    */
   approveAwaitingSponsor: z.boolean().default(false),
+  /**
+   * Lock even though some updates are still submitted or challenged (slice
+   * 56g): they stay as they are, and the report marks them not finished.
+   * Without it, the lock is refused, naming them.
+   */
+  lockUnfinished: z.boolean().default(false),
 });
 export type LockPeriodInput = z.output<typeof lockPeriodSchema>;
 
@@ -107,6 +114,12 @@ export const commentSchema = z.object({
 });
 export type CommentInput = z.output<typeof commentSchema>;
 
+/** Which open cycle "My updates" shows, when several are open (slice 56g). */
+export const myUpdatesQuerySchema = z.object({
+  periodId: z.uuid().optional(),
+});
+export type MyUpdatesQuery = z.output<typeof myUpdatesQuerySchema>;
+
 export const updatesQuerySchema = z.object({
   status: z.enum(UpdateStatus).optional(),
 });
@@ -131,6 +144,8 @@ export const periodSummarySchema = z.object({
   id: z.uuid(),
   name: z.string(),
   status: z.enum(PeriodStatus),
+  /** How often this cycle comes round, copied from the rules at opening (slice 56f). */
+  cadence: z.enum(CYCLE_CADENCES),
   startDate: isoDate,
   endDate: isoDate,
   deadlines: z.object({
@@ -160,6 +175,20 @@ export const periodSummarySchema = z.object({
 });
 export type PeriodSummary = z.infer<typeof periodSummarySchema>;
 
+/**
+ * The next cycle the Strategy Office would open (slice 56f): the period after
+ * the last one, as long as the cadence says, opening as many days into it as
+ * the last one did. A suggestion; every field can be changed.
+ */
+export const nextPeriodSchema = z.object({
+  cadence: z.enum(CYCLE_CADENCES),
+  name: z.string(),
+  startDate: isoDate,
+  endDate: isoDate,
+  opensOn: isoDate,
+});
+export type NextPeriod = z.infer<typeof nextPeriodSchema>;
+
 /** Not started yet, or the update's own status. */
 export const MY_UPDATE_STATUSES = [
   'NOT_STARTED',
@@ -171,6 +200,7 @@ const periodHeader = z.object({
   id: z.uuid(),
   name: z.string(),
   status: z.enum(PeriodStatus),
+  cadence: z.enum(CYCLE_CADENCES),
   submissionDueAt: isoDateTime.nullable(),
 });
 
@@ -178,6 +208,12 @@ export const myUpdatesSchema = z.object({
   period: periodHeader.nullable(),
   /** Updates from people who report to the caller, waiting for their check. */
   toCheck: count,
+  /**
+   * Every cycle still open, oldest first (slice 56g: cycles may overlap).
+   * `period` is the one shown: the one asked for, else the oldest where the
+   * caller still has something to do, else the newest.
+   */
+  openPeriods: z.array(z.object({ id: z.uuid(), name: z.string() })),
   items: z.array(
     z.object({
       initiativeId: z.uuid(),

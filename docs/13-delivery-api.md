@@ -195,6 +195,8 @@ Review replaces approval. Every initiative carries `reviewedAt` and `reviewedBy`
 | Delete a draft | ✓ | — | their own | — |
 | Description, business case, scope, forecast end, spend | ✓ | ✓ | ✓ | — |
 | Baseline (dates, budget) and milestone plan (add/remove, weights, baseline dates, critical) | before activation | before activation | before activation | — |
+| Baseline start and end, milestone start and due dates, once active (with `datesReason`) | ✓ (slice 56g) | — | — | — |
+| Task start date (optional) and due date | ✓ | ✓ | ✓ | — |
 | Milestone titles, forecasts, order; tasks; dependencies | ✓ | ✓ | ✓ | — |
 | Task status | ✓ | ✓ | ✓ | the assignee |
 | Latest response on a task | ✓ | ✓ | ✓ | the assignee |
@@ -203,8 +205,16 @@ Review replaces approval. Every initiative carries `reviewedAt` and `reviewedBy`
 - Not accountable → `403 NOT_ACCOUNTABLE`; a field above your level →
   `403 FIELDS_NOT_PERMITTED` listing the fields; a locked baseline →
   `409 BASELINE_LOCKED`. Sensitive initiatives you may not see answer `404`.
-- **The baseline locks when delivery starts — for everyone.** After activation it changes
-  only through an approved change request (chapter 15.4).
+- **The baseline locks when delivery starts.** After activation the budget, weights and the
+  milestone list change only through an approved change request (chapter 15.4), and so do
+  owners' and sponsors' date changes. **The Strategy Office decides how long the work runs**
+  (slice 56g, ADR-074): it moves the initiative's start and end, and its milestones' start
+  and due dates, directly, giving `datesReason` (3–300 characters; `400` on the field when
+  missing). The reason and the old dates are kept in the audit (`BASELINE_CHANGED`,
+  `MILESTONE_UPDATED`). `can.moveMilestoneDates` says whether the caller may move milestone
+  dates now.
+- A task may have a `startDate` as well as a `dueDate`; the due date must be on or after it
+  (`400` on `dueDate`).
 - A milestone with reported or verified progress cannot be removed (`MILESTONE_HAS_PROGRESS`).
 - A forecast move is recorded as its own event and appears in the activity trail
   ("Forecast for … moved 7 Oct → 22 Oct").

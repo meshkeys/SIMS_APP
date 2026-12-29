@@ -41,6 +41,19 @@ Open the **Command Centre**. The banner gives the overall health; the matrix sho
 Open **Monthly updates → To review**, press **Review** on a row, check the evidence, then
 **Verify** / **Confirm and approve**, or **Challenge** with a comment. (Chapter 6)
 
+## …open next month's cycle, or lock this one?
+
+The Strategy Office opens **Monthly updates → To review**. The buttons on the title row
+move the cycle on, **Lock the period…** at any stage (ticking **Lock even though updates
+are not finished** if you need to), or **Open the next cycle**, even before this one is
+locked. (Chapter 6)
+
+## …have owners report every two weeks?
+
+The Strategy Office opens **Administration → Reporting cycles**, sets **Owners report** to
+**Every two weeks** and proposes the change. Once the MD/CEO approves it, the next cycle
+SIMS suggests is two weeks long; you may still change its dates. (Chapter 12)
+
 ## …check an update from someone who reports to me?
 
 If your organisation asks line managers to check updates first, you get an alert when one
@@ -62,7 +75,20 @@ Plan its milestones, then press **Change status → Start delivery**. (Chapter 5
 ## …change the dates or budget of an active initiative?
 
 On the initiative press **Request change**, type the new values, read who will approve
-it, explain why and **Send for approval**. (Chapter 5)
+it, explain why and **Send for approval**. The Strategy Office may instead change the
+dates directly: **Edit details**, the new start or end, and **Why the dates are moving**.
+(Chapter 5)
+
+## …change how long the plan runs?
+
+The Strategy Office presses **Plan dates** on the Plan page, sets the start and end and
+presses **Save dates**. Any length is allowed. (Chapter 4)
+
+## …give a task a start date?
+
+On **Plan → Tasks**, or **Add task** on the initiative's Milestones & tasks, fill the start
+date beside the due date. Both are optional; the due date cannot be before the start.
+(Chapters 4 and 5)
 
 ## …find all the delayed initiatives in my pillar?
 

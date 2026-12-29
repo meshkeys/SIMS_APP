@@ -19,6 +19,7 @@ import {
 } from '../../domain/delivery/lifecycle.js';
 import {
   canChangeMilestonePlan,
+  canMoveMilestoneDates,
   canWorkOnInitiative,
   deniedFields,
   relationTo,
@@ -269,6 +270,7 @@ export class InitiativesService {
       ),
       changeObjectives: relation === 'OFFICE',
       planMilestones: canChangeMilestonePlan(relation, initiative.status),
+      moveMilestoneDates: canMoveMilestoneDates(relation, initiative.status),
       manageWork: canWorkOnInitiative(relation),
       respond: relation !== 'NONE',
     };
@@ -387,6 +389,7 @@ export class InitiativesService {
             status: task.status,
             assignee: toPersonRef(task.assignee),
             invitee: toInviteeRef(task.assigneeInvitation),
+            startDate: toIsoDate(task.startDate),
             dueDate: toIsoDate(task.dueDate),
             firstDueDate: toIsoDate(firstDueDateOf(task)),
             dueDateMoves: task.dueDateMoves,

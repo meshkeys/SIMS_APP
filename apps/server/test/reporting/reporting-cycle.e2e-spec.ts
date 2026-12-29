@@ -464,18 +464,7 @@ describe('Reporting cycle (e2e)', () => {
   });
 
   describe('locking', () => {
-    it('cannot open the next cycle while this one runs', async () => {
-      const response = await call(AMARA, 'post', '/periods', {
-        name: 'November 2026',
-        startDate: '2026-11-01',
-        endDate: '2026-11-30',
-        opensOn: '2026-11-09',
-      });
-      expect(response.status).toBe(409);
-      expect(response.body.code).toBe('PERIOD_IN_PROGRESS');
-    });
-
-    it('refuses while updates are unfinished, naming them', async () => {
+    it('refuses while updates are unfinished, naming them, unless told to lock anyway', async () => {
       const response = await call(
         AMARA,
         'post',
@@ -489,18 +478,24 @@ describe('Reporting cycle (e2e)', () => {
       );
     });
 
-    it('locks, approving sponsor-pending updates when asked, and freezes a snapshot', async () => {
-      // Resolve the outstanding challenges (as the owners and Office would).
-      await admin.query(
-        `UPDATE "StatusUpdate" SET status = 'APPROVED' WHERE "periodId" = $1 AND status IN ('CHALLENGED', 'SUBMITTED')`,
-        [october],
+    it('locks anyway, approving sponsor-pending updates when asked, and freezes a snapshot', async () => {
+      // Locking anyway still refuses what waits for the sponsor, unless approved.
+      const sponsorPending = await call(
+        AMARA,
+        'post',
+        `/periods/${october}/lock`,
+        { lockUnfinished: true },
       );
+      expect(sponsorPending.body.code).toBe('UPDATES_PENDING');
       expect(
-        (await call(AMARA, 'post', `/periods/${october}/lock`, {})).body.code,
-      ).toBe('UPDATES_PENDING');
+        sponsorPending.body.errors.every(
+          (e: { code: string }) => e.code === 'REVIEWED',
+        ),
+      ).toBe(true);
 
       const response = await call(AMARA, 'post', `/periods/${october}/lock`, {
         approveAwaitingSponsor: true,
+        lockUnfinished: true,
       });
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({
@@ -524,6 +519,19 @@ describe('Reporting cycle (e2e)', () => {
         benefits: { currency: 'NGN', year: 2026 },
       });
       expect(data.initiatives).toHaveLength(32);
+      // Updates still challenged or submitted are left so, and marked (slice 56g).
+      const unfinished = data.initiatives
+        .filter((i: { updateUnfinished: boolean }) => i.updateUnfinished)
+        .map((i: { code: string }) => i.code);
+      expect(unfinished).toEqual(expect.arrayContaining(['CX-004', 'DIG-011']));
+      expect(unfinished).not.toContain('REV-007');
+      const audit = await admin.query(
+        `SELECT after FROM "AuditEvent" WHERE action = 'PERIOD_LOCKED' AND "entityId" = $1`,
+        [october],
+      );
+      expect(audit.rows[0].after.unfinished).toEqual(
+        expect.arrayContaining(['CX-004', 'DIG-011']),
+      );
       expect(data.kpis).toHaveLength(18);
       expect(data.elements.length).toBeGreaterThan(5);
       expect(
@@ -557,6 +565,19 @@ describe('Reporting cycle (e2e)', () => {
   });
 
   describe('the next cycle', () => {
+    it('is suggested from the cadence, opening as far in as October did (slice 56f)', async () => {
+      expect((await call(HASSAN, 'get', '/periods/next')).status).toBe(403);
+      const response = await call(AMARA, 'get', '/periods/next');
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        cadence: 'MONTHLY',
+        name: 'November 2026',
+        startDate: '2026-11-01',
+        endDate: '2026-11-30',
+        opensOn: '2026-11-08',
+      });
+    });
+
     it('opens with deadlines in working days, closing 17:00 Lagos time', async () => {
       const response = await call(AMARA, 'post', '/periods', {
         name: 'November 2026',
@@ -573,6 +594,7 @@ describe('Reporting cycle (e2e)', () => {
           sponsorReviewDueAt: '2026-11-17T16:00:00.000Z', // day 7 (after a weekend)
           reportIssueDueAt: '2026-11-18T16:00:00.000Z', // day 8
         },
+        cadence: 'MONTHLY',
         // The default reporting line: Strategy Office, then the sponsor.
         reviewLine: { lineManagerFirst: false, sponsorConfirms: true },
         counts: { owed: 32, in: 0, outstanding: 32 },

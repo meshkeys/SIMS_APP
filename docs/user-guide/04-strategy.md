@@ -62,6 +62,10 @@ plan as a whole, chapter 3).
    spinner, then a tick, shows it is saved.
 4. **Bulk set-up** (Strategy Office): fill in a whole plan from an Excel template
    instead (see below).
+5. **Plan dates** (Strategy Office). The plan's dates show above the title, and **how long
+   the plan runs is the Strategy Office's choice**: press **Plan dates**, set when it
+   starts and ends (any length), and **Save dates**. Change them whenever the strategy
+   needs to; initiatives and tasks keep their own dates.
 
 ### Who can do what on the Plan page
 
@@ -69,7 +73,7 @@ plan as a whole, chapter 3).
 |---|---|---|
 | **Strategic objectives** | Any head of unit (executive sponsor), the MD/CEO and the Strategy Office, under **any** pillar | What you added is marked **Yours**: you can rename or remove it. Others' show their owner |
 | **Initiatives** | Anyone allowed to propose work, under each objective | A new initiative starts as a **draft** owned by whoever added it. Each shows **To be reviewed** (amber) until the Strategy Office reviews it, then **Reviewed** (green) |
-| **Tasks** | The initiative's owner, its sponsor and the Strategy Office | Each task needs a name, an **owner** and a **due date**; one missing either is flagged |
+| **Tasks** | The initiative's owner, its sponsor and the Strategy Office | Each task needs a name, an **owner** and a **due date**; one missing either is flagged. A **start date** is optional |
 
 ### The Tasks tab
 
@@ -79,7 +83,8 @@ plan as a whole, chapter 3).
 2. **The owner:** the person who will do it. The list shows people already in SIMS first,
    then people **invited but not joined yet**. Such a person is emailed the task, and it is
    theirs as soon as they join.
-3. **The due date.**
+3. **The start date** (optional) and **the due date**, so everyone sees how long the task
+   runs. The due date cannot be before the start.
 4. **Add task.**
 
 > **Tip:** The first task of an initiative also starts its first milestone, "Delivery",

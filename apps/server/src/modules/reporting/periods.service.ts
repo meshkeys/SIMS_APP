@@ -9,7 +9,12 @@ import { toIsoDate } from '../../common/data/numbers.js';
 import { isUniqueViolation } from '../../common/data/prisma-errors.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import { effectiveHealth } from '../../domain/delivery/health.js';
-import { cycleDay, cycleDeadlines } from '../../domain/reporting/calendar.js';
+import {
+  cycleDay,
+  cycleDeadlines,
+  zonedDate,
+} from '../../domain/reporting/calendar.js';
+import { suggestNextPeriod } from '../../domain/reporting/next-period.js';
 import {
   owesUpdate,
   SUBMITTED_STATUSES,
@@ -28,7 +33,9 @@ import { HealthRecalculationService } from '../delivery/health-recalculation.ser
 import { captureReportSnapshot } from './report-snapshot.js';
 import { PlansService } from '../strategy/plans.service.js';
 import type {
+  CycleCadence,
   LockPeriodInput,
+  NextPeriod,
   OpenPeriodInput,
   PeriodSummary,
 } from '@sims/contracts';
@@ -91,6 +98,38 @@ export class PeriodsService {
   }
 
   /**
+   * The next cycle to open, from the rules' cadence: the period after the
+   * latest one, opening as many days into it as that one did (slice 56f).
+   */
+  async next(): Promise<NextPeriod> {
+    const planId = await this.plans.currentPlanId();
+    return this.db.transaction(async (tx) => {
+      const rules = await this.recalculation.loadActiveRules(tx);
+      const organisation = await tx.organisation.findFirstOrThrow({
+        select: { timezone: true },
+      });
+      const last = await tx.reportingPeriod.findFirst({
+        where: { planId },
+        orderBy: { endDate: 'desc' },
+        select: { startDate: true, endDate: true, submissionOpensAt: true },
+      });
+      return suggestNextPeriod(
+        rules.config.reportingCycle.cadence,
+        last
+          ? {
+              startDate: toIsoDate(last.startDate),
+              endDate: toIsoDate(last.endDate),
+              opensOn: last.submissionOpensAt
+                ? zonedDate(last.submissionOpensAt, organisation.timezone)
+                : null,
+            }
+          : null,
+        zonedDate(this.clock.now(), organisation.timezone),
+      );
+    });
+  }
+
+  /**
    * Opens the next cycle. Deadlines come from the active ruleset in working
    * days from `opensOn`, closing at 17:00 in the organisation's time zone, and
    * are stored on the period so later rule changes never move a live cycle.
@@ -101,16 +140,8 @@ export class PeriodsService {
     try {
       await this.db.transaction(async (tx) => {
         await this.plans.assertPlanExists(planId, tx);
-        const running = await tx.reportingPeriod.findFirst({
-          where: { planId, status: { not: 'LOCKED' } },
-          select: { name: true },
-        });
-        if (running) {
-          throw new ConflictException({
-            code: 'PERIOD_IN_PROGRESS',
-            message: `${running.name} is still in progress. Lock it before opening the next cycle.`,
-          });
-        }
+        // Cycles may overlap (slice 56g): the Strategy Office opens the next
+        // one when it chooses, even while another is still running.
         const rules = await this.recalculation.loadActiveRules(tx);
         const organisation = await tx.organisation.findFirstOrThrow({
           select: { timezone: true },
@@ -130,6 +161,7 @@ export class PeriodsService {
             endDate: new Date(`${input.endDate}T00:00:00Z`),
             status: 'OWNER_SUBMISSION',
             ...deadlines,
+            cadence: rules.config.reportingCycle.cadence,
             // Who checks the cycle's updates, fixed for its life (slice 56e2).
             lineManagerFirst: rules.config.reviewLine.lineManagerFirst,
             sponsorConfirms: rules.config.reviewLine.sponsorConfirms,
@@ -207,12 +239,7 @@ export class PeriodsService {
             message: 'This period is already locked.',
           });
         }
-        if (period.status !== 'SPONSOR_REVIEW') {
-          throw new ConflictException({
-            code: 'NOT_READY_TO_LOCK',
-            message: 'Advance the cycle to sponsor review before locking.',
-          });
-        }
+        // The Strategy Office may lock at any stage (slice 56g).
 
         const pending = await tx.statusUpdate.findMany({
           where: {
@@ -230,12 +257,17 @@ export class PeriodsService {
         const unresolved = pending.filter(
           (u) => u.status !== 'REVIEWED' || !input.approveAwaitingSponsor,
         );
-        if (unresolved.length) {
+        // Still submitted or challenged: kept as they are when locking anyway.
+        const unfinished = unresolved.filter((u) => u.status !== 'REVIEWED');
+        const blocking = input.lockUnfinished
+          ? unresolved.filter((u) => u.status === 'REVIEWED')
+          : unresolved;
+        if (blocking.length) {
           throw new ConflictException({
             code: 'UPDATES_PENDING',
             message:
               'Some updates are not finished. Verify, resolve challenges, or approve awaiting sponsor confirmation.',
-            errors: unresolved.map((u) => ({
+            errors: blocking.map((u) => ({
               path: u.initiative.code,
               message:
                 u.status === 'SUBMITTED' && u.lineManagerId && !u.endorsedAt
@@ -247,7 +279,7 @@ export class PeriodsService {
         }
 
         const now = this.clock.now();
-        for (const update of pending) {
+        for (const update of pending.filter((u) => u.status === 'REVIEWED')) {
           await tx.statusUpdate.update({
             where: { id: update.id },
             data: { status: 'APPROVED', approvedAt: now },
@@ -278,7 +310,12 @@ export class PeriodsService {
           action: 'PERIOD_LOCKED',
           entityType: 'ReportingPeriod',
           entityId: periodId,
-          after: { autoApproved: pending.length },
+          after: {
+            autoApproved: pending.filter((u) => u.status === 'REVIEWED').length,
+            ...(unfinished.length
+              ? { unfinished: unfinished.map((u) => u.initiative.code) }
+              : {}),
+          },
         });
       },
       { timeout: 60_000 },
@@ -363,6 +400,7 @@ export class PeriodsService {
       planId: string;
       name: string;
       status: PeriodStatus;
+      cadence: string;
       startDate: Date;
       endDate: Date;
       submissionOpensAt: Date | null;
@@ -424,6 +462,7 @@ export class PeriodsService {
       id: period.id,
       name: period.name,
       status: period.status,
+      cadence: period.cadence as CycleCadence,
       startDate: toIsoDate(period.startDate),
       endDate: toIsoDate(period.endDate),
       deadlines: {

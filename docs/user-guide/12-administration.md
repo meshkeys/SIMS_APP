@@ -28,13 +28,16 @@ helps to know what is set here.
 
 ## Reporting cycles {#reporting-cycles}
 
-When each month's updates are due, and **who checks an update, in order**. Like every
+How often owners report, when updates are due, and **who checks an update, in order**. Like every
 rule, a change is proposed here and approved by the MD/CEO; it applies from the next cycle
 the Strategy Office opens.
 
-- **Cadence and windows:** the working days for owners to submit, for the Strategy Office
-  to review and for sponsors to confirm, the day the report is issued, and when owners are
-  reminded.
+- **Owners report** every two weeks, every month or every quarter. It sets the dates SIMS
+  suggests when the Strategy Office opens the next cycle (chapter 6). No length is imposed:
+  the Strategy Office changes the dates when it opens a cycle, and cycles may overlap.
+- **Windows:** the working days for owners to submit, for the Strategy Office to review and
+  for sponsors to confirm, the day the report is issued, and when owners are reminded.
+  Stages may share days, but a stage cannot start before the one before it.
 
 ![Who checks an update](images/admin-review-line.jpg)
 

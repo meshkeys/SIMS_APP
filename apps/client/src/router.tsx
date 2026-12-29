@@ -216,6 +216,8 @@ const myUpdatesRoute = createRoute({
   // Which of the caller's updates is open, so it can be linked to.
   validateSearch: z.object({
     initiative: z.uuid().optional().catch(undefined),
+    /** Which open cycle, when several are (slice 56g). */
+    period: z.uuid().optional().catch(undefined),
   }),
   component: lazyRouteComponent(
     () => import('@/features/updates/my-updates-page'),
@@ -239,6 +241,8 @@ const reviewsRoute = createRoute({
       .optional()
       .catch(undefined),
     initiative: z.uuid().optional().catch(undefined),
+    /** Which open cycle, when several are (slice 56g). */
+    period: z.uuid().optional().catch(undefined),
   }),
   component: lazyRouteComponent(
     () => import('@/features/updates/reviews-page'),

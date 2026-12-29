@@ -23,6 +23,7 @@ const OWNER: InitiativeDetail['can'] = {
   ],
   changeObjectives: false,
   planMilestones: false,
+  moveMilestoneDates: false,
   manageWork: true,
   respond: false,
 };
@@ -258,6 +259,73 @@ describe('Editing an initiative', () => {
     );
   });
 
+  it('lets the Strategy Office move the dates of an active initiative and its milestones, saying why (slice 56g)', async () => {
+    const OFFICE_ACTIVE: InitiativeDetail['can'] = {
+      ...OWNER,
+      editFields: [...OWNER.editFields, 'baselineStart', 'baselineEnd'],
+      moveMilestoneDates: true,
+    };
+    const { user, sent } = renderEditing({ ...DIG_004, can: OFFICE_ACTIVE });
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit details' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Edit DIG-004' });
+    expect(within(dialog).getByText(/still move its dates/)).toBeVisible();
+    expect(within(dialog).queryByLabelText(/Budget/)).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText(/Why the dates are moving/),
+    ).not.toBeInTheDocument();
+    const end = within(dialog).getByLabelText('Baseline end');
+    await user.clear(end);
+    await user.type(end, '2027-06-30');
+    await user.type(
+      within(dialog).getByLabelText(/Why the dates are moving/),
+      'Board extended the programme',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save changes' }),
+    );
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          route: 'details',
+          body: {
+            baselineEnd: '2027-06-30',
+            datesReason: 'Board extended the programme',
+          },
+        },
+      ]),
+    );
+
+    const card = screen.getByRole('region', { name: 'Milestones' });
+    await user.click(
+      within(card).getByRole('button', { name: 'Edit Technology development' }),
+    );
+    const milestone = await screen.findByRole('dialog', {
+      name: 'Edit milestone',
+    });
+    expect(
+      within(milestone).queryByLabelText(/Weight %/),
+    ).not.toBeInTheDocument();
+    const due = within(milestone).getByLabelText(/^Due/);
+    await user.clear(due);
+    await user.type(due, '2027-01-31');
+    await user.type(
+      within(milestone).getByLabelText(/Why the dates are moving/),
+      'Follows the new end',
+    );
+    await user.click(within(milestone).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(sent[1]).toEqual({
+        route: 'edit-milestone',
+        body: {
+          baselineDate: '2027-01-31',
+          datesReason: 'Follows the new end',
+        },
+      }),
+    );
+  });
+
   it('manages tasks: add, move to done, remove', async () => {
     const { user, sent } = renderEditing(
       { ...DIG_004, can: OWNER },
@@ -274,6 +342,7 @@ describe('Editing an initiative', () => {
       name: 'New task for Technology development',
     });
     await user.type(within(form).getByLabelText(/^Task/), 'Load testing');
+    await user.type(within(form).getByLabelText('Starts'), '2026-10-19');
     await user.type(within(form).getByLabelText('Due'), '2026-10-30');
     await user.click(within(form).getByRole('button', { name: 'Add task' }));
     await waitFor(() =>
@@ -283,6 +352,7 @@ describe('Editing an initiative', () => {
           title: 'Load testing',
           assigneeId: null,
           assigneeInvitationId: null,
+          startDate: '2026-10-19',
           dueDate: '2026-10-30',
         },
       }),
@@ -322,6 +392,7 @@ describe('Editing an initiative', () => {
           editFields: [],
           changeObjectives: false,
           planMilestones: false,
+          moveMilestoneDates: false,
           manageWork: false,
           respond: false,
         },

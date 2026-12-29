@@ -85,6 +85,10 @@ export async function captureReportSnapshot(
         where: { isPrimary: true },
         select: { elementId: true },
       },
+      updates: {
+        where: { periodId: period.id },
+        select: { status: true },
+      },
     },
   });
   const byHealth: Record<Health, number> = {
@@ -113,6 +117,10 @@ export async function captureReportSnapshot(
       plannedProgress: toNumber(i.plannedProgress),
       impactScore: toNumber(i.impactScore),
       impactSummary: i.impactSummary,
+      // Locked before its update was finished (slice 56g).
+      updateUnfinished: ['SUBMITTED', 'CHALLENGED'].includes(
+        i.updates[0]?.status ?? '',
+      ),
     };
   });
 

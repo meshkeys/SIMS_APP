@@ -3,6 +3,7 @@ import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useSession } from '@/auth/use-auth';
 import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
+import { Select } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states';
 import { useApiQuery } from '@/lib/api/query';
@@ -23,13 +24,22 @@ const STATUS_WORDS: Record<Item['status'], string> = {
   APPROVED: 'Approved',
 };
 
+/** The page's title, in the words of the cycle's cadence (slice 56f). */
+const TITLES: Record<NonNullable<MyUpdates['period']>['cadence'], string> = {
+  FORTNIGHTLY: 'Fortnightly progress update',
+  MONTHLY: 'Monthly progress update',
+  QUARTERLY: 'Quarterly progress update',
+};
+
 /** "Monthly progress update": the caller's updates due this cycle. */
 export function MyUpdatesPage() {
-  const { initiative: selectedId } = route.useSearch();
+  const { initiative: selectedId, period: periodId } = route.useSearch();
   const navigate = useNavigate();
   const { organisation } = useSession();
   const timeZone = organisation.timezone;
-  const mine = useApiQuery('getMyUpdates', {});
+  const mine = useApiQuery('getMyUpdates', {
+    query: periodId ? { periodId } : {},
+  });
 
   if (mine.isPending) {
     return (
@@ -56,7 +66,7 @@ export function MyUpdatesPage() {
     );
   }
 
-  const { period, items, toCheck } = mine.data;
+  const { period, items, toCheck, openPeriods } = mine.data;
   if (!period) {
     return (
       <div className="flex flex-col gap-6">
@@ -91,8 +101,34 @@ export function MyUpdatesPage() {
             ? ` · due ${formatDeadline(period.submissionDueAt, timeZone)}`
             : ''
         }`}
-        title="Monthly progress update"
+        title={TITLES[period.cadence]}
       />
+
+      {openPeriods.length > 1 && (
+        <label className="flex items-center gap-2 text-sm font-medium text-ink">
+          Cycle
+          <Select
+            className="w-auto min-w-48"
+            value={period.id}
+            onChange={(e) =>
+              void navigate({
+                to: '/my-updates',
+                search: { period: e.target.value },
+                replace: true,
+              })
+            }
+          >
+            {openPeriods.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+          <span className="font-normal text-ink-muted">
+            {openPeriods.length} cycles open
+          </span>
+        </label>
+      )}
 
       {toCheck > 0 && (
         <Alert tone="info" title="Updates for you to check">
@@ -134,7 +170,10 @@ export function MyUpdatesPage() {
                     onClick={() =>
                       void navigate({
                         to: '/my-updates',
-                        search: { initiative: item.initiativeId },
+                        search: {
+                          initiative: item.initiativeId,
+                          period: periodId,
+                        },
                         replace: true,
                       })
                     }
@@ -195,7 +234,10 @@ export function MyUpdatesPage() {
                             onClick={() =>
                               void navigate({
                                 to: '/my-updates',
-                                search: { initiative: item.initiativeId },
+                                search: {
+                                  initiative: item.initiativeId,
+                                  period: periodId,
+                                },
                                 replace: true,
                               })
                             }

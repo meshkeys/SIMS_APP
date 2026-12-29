@@ -298,6 +298,27 @@ describe('Administration: ladder, cycle and versions', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('lets owners report every two weeks, with stages sharing days (slice 56g)', async () => {
+    const { user } = renderAdmin({ path: '/admin?section=cycle' });
+    const cadence = await screen.findByRole('combobox', {
+      name: 'Owners report',
+    });
+    await user.selectOptions(cadence, 'Every two weeks');
+    // Strategy Office review starting on submission's last day is allowed.
+    const reviewFrom = screen.getAllByRole('spinbutton', {
+      name: 'From day',
+    })[1]!;
+    await user.clear(reviewFrom);
+    await user.type(reviewFrom, '3');
+    const panel = screen.getByRole('region', { name: 'Proposed changes' });
+    expect(
+      within(panel).getByText(
+        /^Reporting cycle: every month; .* → every two weeks; /,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/without overlapping/)).not.toBeInTheDocument();
+  });
+
   it('sets who checks an update, in order (slice 56e2)', async () => {
     const { user, container } = renderAdmin({ path: '/admin?section=cycle' });
     const card = await screen.findByRole('region', {
@@ -327,17 +348,16 @@ describe('Administration: ladder, cycle and versions', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('flags windows that overlap', async () => {
+  it('keeps stages in order', async () => {
     const { user } = renderAdmin({ path: '/admin?section=cycle' });
-    const reviewFrom = (
+    // Strategy Office review (from day 4) cannot start before owners do.
+    const submitFrom = (
       await screen.findAllByRole('spinbutton', { name: 'From day' })
-    )[1]!;
-    await user.clear(reviewFrom);
-    await user.type(reviewFrom, '2');
+    )[0]!;
+    await user.clear(submitFrom);
+    await user.type(submitFrom, '5');
     expect(
-      await screen.findByText(
-        'Stages must follow each other without overlapping',
-      ),
+      await screen.findByText('A stage cannot start before the one before it'),
     ).toBeVisible();
   });
 

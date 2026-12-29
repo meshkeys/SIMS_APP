@@ -192,6 +192,7 @@ export const PERIODS: PeriodSummary[] = [
     id: PERIOD_ID,
     name: 'October 2026',
     status: 'OWNER_SUBMISSION',
+    cadence: 'MONTHLY',
     startDate: '2026-10-01',
     endDate: '2026-10-31',
     deadlines: {
@@ -220,6 +221,7 @@ export const PERIODS: PeriodSummary[] = [
     id: LOCKED_PERIOD_ID,
     name: 'September 2026',
     status: 'LOCKED',
+    cadence: 'MONTHLY',
     startDate: '2026-09-01',
     endDate: '2026-09-30',
     deadlines: {

@@ -32,6 +32,7 @@ may verify it. Without the sponsor step, verifying approves it.
 | `GET /api/v1/periods` | any member | Periods of the current plan, newest first, with counts |
 | `GET /api/v1/periods/current` | any member | The cycle in progress (tracker), or `null` |
 | `GET /api/v1/periods/:id` | any member | One period |
+| `GET /api/v1/periods/next` | Strategy Office, Admin | The dates suggested for the next cycle, from the cadence |
 | `POST /api/v1/periods` | Strategy Office, Admin | Open the next period |
 | `POST /api/v1/periods/:id/advance` | Strategy Office, Admin | Next stage (submission → Office review → sponsor review) |
 | `POST /api/v1/periods/:id/lock` | Strategy Office, Admin | Lock and snapshot |
@@ -48,11 +49,25 @@ may verify it. Without the sponsor step, verifying approves it.
 
 ## 14.3 Periods and deadlines
 
+- **Running the cycle** is done by the Strategy Office from **Update reviews**: the title
+  row's button moves the cycle to its next stage or locks it (naming the updates that stop
+  a lock, and optionally approving those still with the sponsor); between cycles, **Open the
+  next cycle** opens one on the suggested dates (slice 56f).
+- `GET /api/v1/periods/next` (Strategy Office, Admin) suggests the next cycle from the rules'
+  cadence (chapter 7.10): `cadence`, `name` ("November 2026", "Q1 2027" or "16–29 Nov
+  2026"), `startDate`, `endDate` and `opensOn` — the period after the latest one, opening
+  as many days into it as that one did.
 - Opening takes a name, the period's dates and `opensOn`. Stage deadlines come from the
   ruleset's reporting cycle in **working days** (Mon–Fri) from `opensOn`, closing at
   **17:00 in the organisation's time zone** (daylight saving handled). They are stored on the
   period, so a later rule change never moves a cycle in progress.
-- Only one period per plan may be in progress (`PERIOD_IN_PROGRESS`); names are unique.
+- **Several cycles may run at once** (slice 56g, ADR-074): the Strategy Office may open the
+  next one before locking the last. Names are unique. Update reviews and My updates show a
+  **Cycle** switcher when more than one is open; `GET /api/v1/my-updates?periodId=` picks
+  one, and the response lists `openPeriods` (oldest first). Without `periodId`, My updates
+  shows the oldest cycle with something to do, else the newest.
+- A period records its `cadence` at opening; My updates titles itself by it ("Fortnightly
+  progress update").
 - The tracker returns `cycleDay` ("Day 6 of 8") and counts: `owed`, `in` (submitted in any
   form), `outstanding`, `drafts`, `awaitingLineManager`, `awaitingVerification`,
   `challenged`, `awaitingSponsor`, `approved`.
@@ -107,11 +122,15 @@ One response carries everything the screen needs:
 
 ## 14.6 Locking
 
-Locking is refused unless the period is in sponsor review and no update is still submitted,
-challenged or — unless `approveAwaitingSponsor: true` — awaiting the sponsor
-(`409 UPDATES_PENDING`, naming each initiative). Locking then, in one transaction:
+A period may be locked **at any stage** (slice 56g, ADR-074). Locking is refused while an
+update is still submitted or challenged — unless `lockUnfinished: true` — or awaiting the
+sponsor — unless `approveAwaitingSponsor: true` (`409 UPDATES_PENDING`, naming each
+initiative). Locking then, in one transaction:
 
-1. approves sponsor-pending updates if asked (recorded as approved at lock);
+1. approves sponsor-pending updates if asked (recorded as approved at lock); updates left
+   unfinished stay as they are, the audit's `after.unfinished` lists them, and the report
+   snapshot marks each such initiative `updateUnfinished` — shown in the packs as
+   "update not finished";
 2. marks the period `LOCKED`;
 3. recalculates health — initiatives that owed an update and never reported become
    **Unknown**, unless a hard fact forces Red;

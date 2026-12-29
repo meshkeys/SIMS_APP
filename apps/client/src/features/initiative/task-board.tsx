@@ -167,7 +167,7 @@ function TaskRow({
               : task.invitee
                 ? inviteeNote(task.invitee)
                 : 'Unassigned'}
-            {task.dueDate && ` · due ${formatDate(task.dueDate)}`}
+            {taskDates(task) && ` · ${taskDates(task)}`}
             {moved && ` · ${moved}`}
           </span>
         </span>
@@ -283,6 +283,7 @@ function AddTaskForm({
       title: '',
       assigneeId: null,
       assigneeInvitationId: null,
+      startDate: null,
       dueDate: null,
     },
   });
@@ -308,7 +309,7 @@ function AddTaskForm({
       <Field label="Task" error={errors.title?.message} required>
         {(c) => <Input {...c} {...register('title')} />}
       </Field>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Controller
           control={control}
           name="assigneeId"
@@ -329,6 +330,17 @@ function AddTaskForm({
             />
           )}
         />
+        <Field label="Starts" error={errors.startDate?.message}>
+          {(c) => (
+            <Input
+              {...c}
+              type="date"
+              {...register('startDate', {
+                setValueAs: (v: unknown) => (v === '' ? null : v),
+              })}
+            />
+          )}
+        </Field>
         <Field label="Due" error={errors.dueDate?.message}>
           {(c) => (
             <Input
@@ -351,4 +363,16 @@ function AddTaskForm({
       </div>
     </form>
   );
+}
+
+/** "3 Nov – 12 Dec", "starts 3 Nov" or "due 12 Dec" (slice 56g). */
+function taskDates(task: {
+  startDate: string | null;
+  dueDate: string | null;
+}): string | null {
+  if (task.startDate && task.dueDate)
+    return `${formatDate(task.startDate)} – ${formatDate(task.dueDate)}`;
+  if (task.startDate) return `starts ${formatDate(task.startDate)}`;
+  if (task.dueDate) return `due ${formatDate(task.dueDate)}`;
+  return null;
 }

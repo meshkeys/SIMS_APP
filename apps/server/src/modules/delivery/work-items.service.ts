@@ -10,7 +10,11 @@ import { isUniqueViolation } from '../../common/data/prisma-errors.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import { canSeeInitiative } from '../../domain/access/initiative-visibility.js';
 import { findDependencyCycle } from '../../domain/delivery/dependencies.js';
-import { canChangeMilestonePlan } from '../../domain/delivery/permissions.js';
+import { isBaselineLocked } from '../../domain/delivery/lifecycle.js';
+import {
+  canChangeMilestonePlan,
+  canMoveMilestoneDates,
+} from '../../domain/delivery/permissions.js';
 import { dueDateMove, movedDate } from '../../domain/delivery/due-date-move.js';
 import { recordAudit } from '../../infrastructure/audit/record-audit.js';
 import {
@@ -52,6 +56,9 @@ import type {
 } from '@sims/contracts';
 
 /** Changing these alters the agreed plan (locked once delivery starts). */
+/** Milestone dates the Strategy Office may still move once the baseline is locked. */
+const MILESTONE_DATE_FIELDS = ['baselineStartDate', 'baselineDate'];
+
 const PLAN_FIELDS = [
   'weight',
   'baselineStartDate',
@@ -161,7 +168,7 @@ export class WorkItemsService {
   async updateMilestone(
     caller: AuthContext,
     milestoneId: string,
-    input: UpdateMilestoneInput,
+    { datesReason, ...input }: UpdateMilestoneInput,
   ): Promise<InitiativeDetail> {
     const initiativeId = await this.db.transaction(async (tx) => {
       const milestone = await tx.milestone.findUnique({
@@ -175,12 +182,25 @@ export class WorkItemsService {
       );
 
       const changed = Object.keys(input);
+      const datesOnly = changed
+        .filter((f) => PLAN_FIELDS.includes(f))
+        .every((f) => MILESTONE_DATE_FIELDS.includes(f));
       if (
         changed.some((f) => PLAN_FIELDS.includes(f)) &&
-        !canChangeMilestonePlan(relation, initiative.status)
+        !canChangeMilestonePlan(relation, initiative.status) &&
+        !(datesOnly && canMoveMilestoneDates(relation, initiative.status))
       ) {
         throw baselineLocked('The milestone plan');
       }
+      // The Strategy Office moving a locked milestone says why (slice 56g).
+      const movesLockedDates =
+        isBaselineLocked(initiative.status) &&
+        ((input.baselineStartDate !== undefined &&
+          input.baselineStartDate !== toIsoDate(milestone.baselineStartDate)) ||
+          (input.baselineDate !== undefined &&
+            input.baselineDate !== toIsoDate(milestone.baselineDate)));
+      if (movesLockedDates && !datesReason)
+        throw invalidField('datesReason', 'Say why the dates are moving');
       const start =
         input.baselineStartDate !== undefined
           ? input.baselineStartDate
@@ -222,7 +242,7 @@ export class WorkItemsService {
           entityType: 'Milestone',
           entityId: milestoneId,
           before,
-          after: input,
+          after: movesLockedDates ? { ...input, datesReason } : input,
         });
       }
       await this.recalculation.recalculateIn(tx, [initiative.id]);
@@ -304,6 +324,7 @@ export class WorkItemsService {
           title: input.title,
           assigneeId: input.assigneeId,
           assigneeInvitationId: input.assigneeInvitationId,
+          startDate: toDate(input.startDate),
           dueDate: toDate(input.dueDate),
         },
       });
@@ -427,6 +448,19 @@ export class WorkItemsService {
         Boolean(input.assigneeInvitationId) &&
         input.assigneeInvitationId !== task.assigneeInvitationId;
 
+      // Slice 56g: the due date stays on or after the start.
+      const start =
+        input.startDate !== undefined
+          ? input.startDate
+          : toIsoDate(task.startDate);
+      const due =
+        input.dueDate !== undefined ? input.dueDate : toIsoDate(task.dueDate);
+      if (start && due && due < start)
+        throw invalidField(
+          'dueDate',
+          'The due date must be on or after the start date',
+        );
+
       const now = this.clock.now();
       const { dueDateReason, ...changes } = input;
       await tx.task.update({
@@ -435,6 +469,7 @@ export class WorkItemsService {
           ...changes,
           ...(input.assigneeId ? { assigneeInvitationId: null } : {}),
           ...(input.assigneeInvitationId ? { assigneeId: null } : {}),
+          startDate: toDate(input.startDate),
           dueDate: toDate(input.dueDate),
           ...dueDateMove(task, toDate(input.dueDate), { followUp: false }),
           ...(input.status

@@ -52,6 +52,16 @@ const GROUP_ACCESS: Record<
   baseline: ['OFFICE', 'SPONSOR', 'OWNER'],
 };
 
+/**
+ * Dates the Strategy Office may move on an initiative whose baseline is
+ * locked (slice 56g): it decides how long the work runs. The budget stays
+ * behind a change request, as do owners' and sponsors' date changes.
+ */
+export const OFFICE_DATE_FIELDS: readonly string[] = [
+  'baselineStart',
+  'baselineEnd',
+];
+
 export type FieldDenial = {
   field: string;
   reason: 'NOT_PERMITTED' | 'BASELINE_LOCKED';
@@ -74,7 +84,11 @@ export function deniedFields(
     if (ownDraftTitle) continue;
     if (!group || !GROUP_ACCESS[group].includes(relation)) {
       denials.push({ field, reason: 'NOT_PERMITTED' });
-    } else if (group === 'baseline' && isBaselineLocked(status)) {
+    } else if (
+      group === 'baseline' &&
+      isBaselineLocked(status) &&
+      !(relation === 'OFFICE' && OFFICE_DATE_FIELDS.includes(field))
+    ) {
       denials.push({ field, reason: 'BASELINE_LOCKED' });
     }
   }
@@ -84,7 +98,9 @@ export function deniedFields(
 /**
  * Milestones: the Office, sponsor and owner manage them. On an initiative
  * whose baseline is locked, nobody changes the plan itself directly
- * (add, remove, weights, baseline dates); forecasts, titles and order stay open.
+ * (add, remove, weights, baseline dates); forecasts, titles and order stay
+ * open. The Strategy Office may still move milestone dates (slice 56g; see
+ * `canMoveMilestoneDates`).
  */
 export function canChangeMilestonePlan(
   relation: InitiativeRelation,
@@ -92,6 +108,14 @@ export function canChangeMilestonePlan(
 ): boolean {
   if (relation === 'NONE') return false;
   return !isBaselineLocked(status);
+}
+
+/** Milestone baseline dates: anyone who manages the plan, or the Office at any time. */
+export function canMoveMilestoneDates(
+  relation: InitiativeRelation,
+  status: InitiativeStatus,
+): boolean {
+  return relation === 'OFFICE' || canChangeMilestonePlan(relation, status);
 }
 
 export function canWorkOnInitiative(relation: InitiativeRelation): boolean {

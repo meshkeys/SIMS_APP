@@ -141,13 +141,16 @@ original plan), its **forecast or actual** date (red when late), the **verified*
 completion, and its **contribution** to the total (weight × verified completion). The
 **Total** row is the initiative's overall verified completion.
 
-Under the milestones, each milestone's **tasks** are listed with their owner, due date and
-status (To do, In progress, Done, Blocked). **Add task** adds one. The speech-bubble
+Under the milestones, each milestone's **tasks** are listed with their owner, dates
+("4 Jan – 15 Feb", or just the due date) and status (To do, In progress, Done, Blocked). **Add task** adds one, with an optional start
+date beside the due date. The speech-bubble
 button on a task's row opens its **questions and comments**, where the Board and management
 can ask about it; whoever holds the task is told (chapter 3).
 
 > **Note:** Once an initiative is active, a milestone's dates and weights are locked;
 > only its name and forecast date can change here. Anything else needs a change request.
+> The **Strategy Office** may still move a milestone's start and due dates: it says why
+> in **Why the dates are moving**, and the reason is kept in the history.
 
 ### Benefits
 
@@ -212,7 +215,10 @@ initiative from the Board and management. Choose a kind, write it and press **As
 
 Once an initiative is active, its dates, milestones, budget and scope are **locked**.
 Changing them needs a **change request**, approved by someone with enough authority. The
-bigger the change, the higher it goes:
+bigger the change, the higher it goes. **The Strategy Office decides how long the work
+runs**: it may move the initiative's start and end, and its milestones' dates, directly
+from **Edit details**, giving a short reason kept in the history. The budget, weights and
+scope still need a change request, from anyone:
 
 <div class="diagram">
 <div class="title">Who approves a change (sample limits; your organisation sets its own)</div>

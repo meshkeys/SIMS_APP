@@ -130,6 +130,8 @@ the alert, or the link on **My updates**.
 2. **One row per update:** what the owner **claimed**, what was **planned**, what is
    **verified**, any missing evidence and when it was submitted. A claim below plan is in
    red. **Review** opens it underneath.
+3. **Running the cycle** (Strategy Office): **Open the next cycle**, the next step if
+   there is one, and **Lock the period…**, always offered. See "Running the cycle" below.
 
 ![Reviewing one update](images/review-panel.jpg)
 
@@ -157,3 +159,32 @@ to the owner.
    wrong.
 
 A note written in the box is kept with your decision.
+
+## Running the cycle (Strategy Office) {#run-the-cycle}
+
+The Strategy Office runs each cycle from **Monthly updates → To review**, and decides how
+long it runs: SIMS never holds a cycle up or closes it for you. The buttons on the title
+row:
+
+1. **Move to Strategy Office review** once owners have submitted, then **Move to sponsor
+   review** once updates are verified. You may skip ahead whenever you choose.
+2. **Lock the period…** closes it into the report, **at any stage**. If some updates are
+   not finished, SIMS names each one and what it is waiting for, and you choose:
+   - updates verified but not yet confirmed by their sponsor can be **approved** as part of
+     locking;
+   - tick **Lock even though updates are not finished** to lock anyway. Those updates stay
+     as they are, and the reports mark the initiative **"update not finished"**.
+
+   Initiatives that never reported turn **Unknown**.
+3. **Open the next cycle** is always there, even while this cycle runs. SIMS suggests its
+   name and dates from how often owners report (Administration → Reporting cycles): the
+   next month, quarter or two weeks after the last cycle, with owners submitting as many
+   days in as last time. Change anything you need to, then press **Open the cycle**. Owners
+   can submit from the opening day.
+
+**Several cycles open.** When more than one cycle is open, a **Cycle** list appears above
+the stage tabs on To review, and on **My updates**. Pick the cycle to work on; My updates
+starts with the oldest cycle that needs something from you.
+
+> **Tip:** Every two weeks, the page is called **Fortnightly progress update**, but it
+> works exactly as the monthly one.

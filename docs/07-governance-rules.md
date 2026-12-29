@@ -20,7 +20,7 @@ enforced by the database.
 | | `minimumRole` allowed to override | Executive Sponsor |
 | `escalation` | `levels` — see 7.2 | 4 levels |
 | | `criticalStartsAtLevel` — critical items skip lower levels | 3 |
-| `reportingCycle` | `cadence` | Monthly |
+| `reportingCycle` | `cadence` — how often owners report: `FORTNIGHTLY` (every two weeks), `MONTHLY` or `QUARTERLY`. It sets the dates suggested for the next cycle; any length may be chosen when opening — see 7.10 | Monthly |
 | | Stage windows (working days): owner submission / Strategy Office review / sponsor review / report issue | 1–3 / 4–5 / 6–7 / 8 |
 | | `reminderDaysBeforeDue` | 2 and 0 |
 | `impact` | `lowValueThresholdPct` — below this % of expected impact, delivered work is "not creating value" | 50 |
@@ -246,3 +246,21 @@ Owner submits ─▶ [line manager checks] ─▶ Strategy Office verifies ─�
   opens, like its deadlines, so a rule change applies from the next cycle.
 - Stored rulesets from before the section get the defaults: Strategy Office, then sponsor —
   the order every cycle had before.
+
+## 7.10 How often owners report (slice 56f)
+
+`reportingCycle.cadence` sets the rhythm of the reporting cycle (chapter 14, ADR-073):
+**every two weeks**, **every month** (the default) or **every quarter**. Management usually
+reviews every two weeks or monthly; the Board reviews less often (7.8).
+
+- When the Strategy Office opens the next cycle, its dates are **suggested** from the
+  cadence: the period straight after the last one (the next calendar month or quarter, or the
+  next fourteen days), opening as many days into it as the last cycle did. Every field can be
+  changed.
+- **No length is imposed** (slice 56g, ADR-074): the Strategy Office decides how long each
+  cycle runs. Every two weeks, a cycle may run past the start of the next one; cycles may
+  overlap.
+- **Stages may share days.** The rules only keep them in order: a stage cannot start
+  before the one before it (`A stage cannot start before the one before it`), and the
+  report is issued on or after the last day of sponsor review.
+- A period records the cadence it opened with, so a change applies from the next cycle.

@@ -331,7 +331,7 @@ describe('Initiatives (e2e)', () => {
     const NARRATIVE = ['description', 'businessCase', 'scope'];
     const RUNNING = ['forecastEnd', 'spentToDate'];
 
-    it('lets the Strategy Office move the lifecycle, override and edit all but the locked baseline', async () => {
+    it('lets the Strategy Office move the lifecycle, override and edit all but the locked budget', async () => {
       expect(await can(AMARA, 'DIG-004')).toEqual({
         changeStatus: ['ON_HOLD', 'CLOSED', 'CANCELLED'],
         // DIG-004 was reviewed when it started.
@@ -349,10 +349,14 @@ describe('Initiatives (e2e)', () => {
           'departmentId',
           'priority',
           'isSensitive',
+          // Slice 56g: the Office sets how long it runs.
+          'baselineStart',
+          'baselineEnd',
           ...RUNNING,
         ],
         changeObjectives: true,
         planMilestones: false,
+        moveMilestoneDates: true,
         manageWork: true,
         respond: true,
       });
@@ -375,6 +379,7 @@ describe('Initiatives (e2e)', () => {
         ],
         changeObjectives: false,
         planMilestones: false,
+        moveMilestoneDates: false,
         manageWork: true,
         respond: true,
       });
@@ -390,6 +395,7 @@ describe('Initiatives (e2e)', () => {
         editFields: [...NARRATIVE, ...RUNNING],
         changeObjectives: false,
         planMilestones: false,
+        moveMilestoneDates: false,
         manageWork: true,
         respond: true,
       });
@@ -405,6 +411,7 @@ describe('Initiatives (e2e)', () => {
         editFields: [],
         changeObjectives: false,
         planMilestones: false,
+        moveMilestoneDates: false,
         manageWork: false,
         respond: false,
       });

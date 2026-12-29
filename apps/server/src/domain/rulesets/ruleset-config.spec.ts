@@ -105,7 +105,7 @@ describe('ruleset config', () => {
     ).toEqual(['rag.amberMaxPpBehind']);
   });
 
-  it('requires reporting stages to run in order without overlap', () => {
+  it('keeps reporting stages in order, letting them share days (slice 56g)', () => {
     expect(
       issuePaths({
         ...DEFAULT_RULESET_CONFIG,
@@ -114,7 +114,25 @@ describe('ruleset config', () => {
           strategyReview: { fromDay: 3, toDay: 5 },
         },
       }),
-    ).toEqual(['reportingCycle.strategyReview.fromDay']);
+    ).toEqual([]);
+    expect(
+      issuePaths({
+        ...DEFAULT_RULESET_CONFIG,
+        reportingCycle: {
+          ...DEFAULT_RULESET_CONFIG.reportingCycle,
+          sponsorReview: { fromDay: 2, toDay: 7 },
+        },
+      }),
+    ).toEqual(['reportingCycle.sponsorReview.fromDay']);
+    expect(
+      issuePaths({
+        ...DEFAULT_RULESET_CONFIG,
+        reportingCycle: {
+          ...DEFAULT_RULESET_CONFIG.reportingCycle,
+          reportIssueDay: 6,
+        },
+      }),
+    ).toEqual(['reportingCycle.reportIssueDay']);
   });
 
   it('rejects unknown schema versions', () => {

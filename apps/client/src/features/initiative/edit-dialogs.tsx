@@ -16,6 +16,7 @@ import {
   useForm,
   useWatch,
 } from 'react-hook-form';
+import { useState } from 'react';
 import type { z } from 'zod';
 import { useSession } from '@/auth/use-auth';
 import { Alert } from '@/components/ui/alert';
@@ -84,6 +85,12 @@ export function EditDetailsDialog({
   });
 
   const ownerInvitationId = useWatch({ control, name: 'ownerInvitationId' });
+  // Slice 56g: on a locked baseline the Strategy Office still sets the
+  // dates, saying why; the budget stays behind a change request.
+  const datesWhileLocked = may('baselineEnd') && !may('baselineBudget');
+  const datesMoved = Boolean(
+    dirtyFields.baselineStart || dirtyFields.baselineEnd,
+  );
 
   const save = useApiMutation('updateInitiative', {
     onSuccess: async (detail) => {
@@ -121,9 +128,11 @@ export function EditDetailsDialog({
       onOpenChange={(open) => !open && onClose()}
       title={`Edit ${initiative.code}`}
       description={
-        initiative.can.editFields.some((f) => f.startsWith('baseline'))
-          ? undefined
-          : 'The baseline (dates and budget) is locked; changes to it go through a change request.'
+        datesWhileLocked
+          ? 'The baseline is locked: you can still move its dates, saying why; budget changes go through a change request.'
+          : initiative.can.editFields.some((f) => f.startsWith('baseline'))
+            ? undefined
+            : 'The baseline (dates and budget) is locked; changes to it go through a change request.'
       }
       className="max-w-2xl"
       footer={
@@ -292,40 +301,68 @@ export function EditDetailsDialog({
           may('baselineEnd') ||
           may('baselineBudget')) && (
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Baseline start" error={errors.baselineStart?.message}>
-              {(c) => (
-                <Input
-                  {...c}
-                  type="date"
-                  {...register('baselineStart', { setValueAs: blankToNull })}
-                />
-              )}
-            </Field>
-            <Field label="Baseline end" error={errors.baselineEnd?.message}>
-              {(c) => (
-                <Input
-                  {...c}
-                  type="date"
-                  {...register('baselineEnd', { setValueAs: blankToNull })}
-                />
-              )}
-            </Field>
-            <Field
-              label={`Budget (${organisation.currency})`}
-              error={errors.baselineBudget?.message}
-            >
-              {(c) => (
-                <Input
-                  {...c}
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step="any"
-                  {...register('baselineBudget', { setValueAs: numberOrNull })}
-                />
-              )}
-            </Field>
+            {may('baselineStart') && (
+              <Field
+                label="Baseline start"
+                error={errors.baselineStart?.message}
+              >
+                {(c) => (
+                  <Input
+                    {...c}
+                    type="date"
+                    {...register('baselineStart', { setValueAs: blankToNull })}
+                  />
+                )}
+              </Field>
+            )}
+            {may('baselineEnd') && (
+              <Field label="Baseline end" error={errors.baselineEnd?.message}>
+                {(c) => (
+                  <Input
+                    {...c}
+                    type="date"
+                    {...register('baselineEnd', { setValueAs: blankToNull })}
+                  />
+                )}
+              </Field>
+            )}
+            {may('baselineBudget') && (
+              <Field
+                label={`Budget (${organisation.currency})`}
+                error={errors.baselineBudget?.message}
+              >
+                {(c) => (
+                  <Input
+                    {...c}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    {...register('baselineBudget', {
+                      setValueAs: numberOrNull,
+                    })}
+                  />
+                )}
+              </Field>
+            )}
           </div>
+        )}
+        {datesWhileLocked && datesMoved && (
+          <Field
+            label="Why the dates are moving"
+            hint="Kept in the history."
+            error={errors.datesReason?.message}
+            required
+          >
+            {(c) => (
+              <Input
+                {...c}
+                {...register('datesReason', {
+                  setValueAs: (v: string) => (v.trim() === '' ? undefined : v),
+                })}
+              />
+            )}
+          </Field>
         )}
 
         {(may('forecastEnd') || may('spentToDate')) && (
@@ -482,6 +519,10 @@ export function MilestoneDialog({
 }) {
   const apply = useApplyDetail(initiative.id);
   const plan = initiative.can.planMilestones;
+  // Slice 56g: on a locked plan the Strategy Office still moves the dates, saying why.
+  const moveDates =
+    !plan && Boolean(milestone) && initiative.can.moveMilestoneDates;
+  const [datesReason, setDatesReason] = useState('');
   const {
     register,
     handleSubmit,
@@ -532,7 +573,15 @@ export function MilestoneDialog({
       ),
     );
     if (Object.keys(changed).length === 0) return onClose();
-    update.mutate({ params: { id: milestone.id }, body: changed });
+    const datesMoved =
+      'baselineStartDate' in changed || 'baselineDate' in changed;
+    update.mutate({
+      params: { id: milestone.id },
+      body:
+        moveDates && datesMoved && datesReason.trim()
+          ? { ...changed, datesReason: datesReason.trim() }
+          : changed,
+    });
   });
 
   const formError =
@@ -550,7 +599,9 @@ export function MilestoneDialog({
       description={
         plan
           ? 'Weights set how much each milestone counts towards completion.'
-          : 'The milestone plan is locked: only the title and forecast can change here.'
+          : moveDates
+            ? 'The milestone plan is locked: you can still move its dates, saying why; weights go through a change request.'
+            : 'The milestone plan is locked: only the title and forecast can change here.'
       }
       footer={
         <>
@@ -577,20 +628,22 @@ export function MilestoneDialog({
         <Field label="Title" error={errors.title?.message} required>
           {(c) => <Input {...c} {...register('title')} />}
         </Field>
-        {plan && (
+        {(plan || moveDates) && (
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Weight %" error={errors.weight?.message} required>
-              {(c) => (
-                <Input
-                  {...c}
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  max={100}
-                  {...register('weight', { valueAsNumber: true })}
-                />
-              )}
-            </Field>
+            {plan && (
+              <Field label="Weight %" error={errors.weight?.message} required>
+                {(c) => (
+                  <Input
+                    {...c}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={100}
+                    {...register('weight', { valueAsNumber: true })}
+                  />
+                )}
+              </Field>
+            )}
             <Field label="Starts" error={errors.baselineStartDate?.message}>
               {(c) => (
                 <Input
@@ -609,6 +662,23 @@ export function MilestoneDialog({
             </Field>
           </div>
         )}
+        {moveDates &&
+          (dirtyFields.baselineStartDate || dirtyFields.baselineDate) && (
+            <Field
+              label="Why the dates are moving"
+              hint="Kept in the history."
+              error={update.error?.fieldErrors.datesReason}
+              required
+            >
+              {(c) => (
+                <Input
+                  {...c}
+                  value={datesReason}
+                  onChange={(e) => setDatesReason(e.target.value)}
+                />
+              )}
+            </Field>
+          )}
         {milestone && (
           <Field
             label="Forecast date"
