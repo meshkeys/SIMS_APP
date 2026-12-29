@@ -317,6 +317,16 @@ const questionsRoute = createRoute({
   ),
 });
 
+/** Every company of the group side by side (slice 56d, ADR-076). */
+const groupRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/group',
+  component: lazyRouteComponent(
+    () => import('@/features/group/group-page'),
+    'GroupPage',
+  ),
+});
+
 /** Bulk set-up from a spreadsheet, for the Strategy Office (ADR-041). */
 const bulkSetupRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -537,6 +547,7 @@ const routeTree = rootRoute.addChildren([
     oversightRoute,
     realignmentRoute,
     questionsRoute,
+    groupRoute,
     strategyRoute,
     planRoute,
     bulkSetupRoute,

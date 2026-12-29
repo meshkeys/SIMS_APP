@@ -107,7 +107,8 @@ with its tests and documentation.
 | 56f | Cycles every two weeks: the cadence offers every two weeks; the Strategy Office opens, moves on and locks each cycle from Update reviews, the next one's dates suggested from the cadence | Done |
 | 56g | The Strategy Office decides how long things run: no cycle length limit, overlapping cycles, lock at any stage (unfinished updates marked in reports), plan dates on the Plan page, active initiative and milestone dates moved with a reason, task start dates | Done |
 | 56c | Group objectives: a subsidiary may link its objectives to the group's (optional), and the group sees how each is doing across companies | Done |
-| 56d | Group oversight: one view comparing every company's health, progress, risks and budget, opening any of them; group Board packs | Next |
+| 56d | Group oversight: a Group of companies page comparing every company's health, progress, risks and budget, opening any of them | Done |
+| 56d2 | Group Board packs: a group-level quarterly pack from each company's figures | Next |
 | 51h | Quarterly review decisions in the Board pack | Planned |
 | — | Reserved matters (optional, off by default): a group may require its own approval for a few named decisions in its subsidiaries. Management still runs each company | Later |
 | 51i | Decision rights for project budgets and resource requests (today the Strategy Office approves them) | Planned |

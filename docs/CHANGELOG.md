@@ -2,6 +2,16 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-29 — Group of companies page (slice 56d)
+
+- **Group of companies** (ADR-076). In a holding company, a new page in the menu shows every
+  company side by side: how many initiatives each is delivering and their health, progress
+  against plan, open risks and issues, budget and spend in its own currency, and the last
+  cycle it locked. **Open** goes into a subsidiary.
+- Shown to people with a group role and to the Strategy Office and MD/CEO. Only totals cross
+  between companies, through one narrow database function.
+- **User Guide:** the Group of companies page, how-do-I steps and glossary.
+
 ## 2026-12-29 — Group objectives (slice 56c)
 
 - **Link to the group** (ADR-075). In a subsidiary, an objective's panel on the strategy map

@@ -254,6 +254,7 @@ import {
   createdSubsidiarySchema,
   createSubsidiarySchema,
   GROUP_ADMIN_ROLES,
+  groupOverviewSchema,
   groupViewSchema,
   setGroupRoleSchema,
 } from './groups.js';
@@ -1543,6 +1544,17 @@ export const API_ROUTES = {
     access: GROUP_ADMIN_ROLES,
     status: 200,
     response: groupViewSchema,
+  }),
+  getGroupOverview: route({
+    method: 'get',
+    path: '/group/overview',
+    tag: TAGS.groups,
+    summary: 'Every company in the group side by side: health, progress, risks and budget',
+    description:
+      'In a holding company, for people with a group role, the Strategy Office and the MD/CEO (`403 NOT_GROUP_OVERSEER`). Totals only, each company in its own currency; nothing is named (ADR-076).',
+    access: 'member',
+    status: 200,
+    response: groupOverviewSchema,
   }),
   getGroupObjectives: route({
     method: 'get',

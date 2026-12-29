@@ -22,6 +22,7 @@
 | **Escalation** | A problem passed up to someone with more authority to decide. |
 | **Evidence** | A file that proves progress: a sign-off, report, test result or photo. |
 | **Executive sponsor** | The senior person who backs an initiative and approves its updates. |
+| **Group of companies page** | The holding company's page showing every company of the group side by side: initiative health, progress, risks, budget and the last locked cycle. |
 | **Group objective** | An objective of the holding company that a subsidiary's own objectives may be linked to, so the group sees how it is carried in each company. |
 | **Group role** | Lets someone in a holding company look into every subsidiary, as its MD/CEO (group executive) or Board (group board) would, without changing anything. |
 | **Group view** | Looking into a subsidiary from the group: everything can be seen, monthly updates commented on and questions asked, nothing else changed. |

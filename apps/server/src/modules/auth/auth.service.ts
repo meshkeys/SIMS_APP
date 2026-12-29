@@ -1,3 +1,4 @@
+import { overseesGroup } from '../../domain/groups/oversight.js';
 import { LicenceService } from '../licensing/licence.service.js';
 import {
   ConflictException,
@@ -388,6 +389,7 @@ export class AuthService {
           where: { id: workspace.membershipId },
           select: {
             jobTitle: true,
+            groupRole: true,
             organisation: {
               select: {
                 id: true,
@@ -405,6 +407,18 @@ export class AuthService {
       ),
       this.directory.membershipsOf(userId),
     ]);
+    const groupView = workspace.membershipStatus === 'GROUP';
+    // The Group page (slice 56d): overseers, in a company with subsidiaries.
+    const groupOverview =
+      overseesGroup({
+        roles: workspace.roles,
+        groupRole: membership.groupRole,
+        groupView,
+      }) &&
+      (
+        await this.prisma.$queryRaw<{ relation: string }[]>`
+          SELECT relation FROM sims_organisation_group(${workspace.organisationId}::uuid)`
+      ).some((row) => row.relation === 'SUBSIDIARY');
 
     return {
       user: {
@@ -418,7 +432,8 @@ export class AuthService {
         id: workspace.membershipId,
         roles: workspace.roles,
         jobTitle: membership.jobTitle,
-        groupView: workspace.membershipStatus === 'GROUP',
+        groupView,
+        groupOverview,
       },
       organisations: all
         .filter((m) => m.usable)

@@ -289,6 +289,34 @@ screen(["group-objective-link", "group-objective-across"], async (b) => {
   });
 });
 
+// Group of companies page (slice 56d): needs `guide:sample` with GUIDE_DB.
+screen("group-overview", async (b) => {
+  const p = await signIn(b, STRATEGY_OFFICE);
+  await open(p, "/group");
+  await p.waitForSelector("table tbody tr", { timeout: 15000 });
+  await settle(p, 800);
+  // The column headings carry the numbers; the Open button is outlined.
+  const heading = (n, text) => ({
+    n,
+    selector: "thead th",
+    nth: n - 1,
+    outline: false,
+    text,
+  });
+  await shot(p, OUT, "group-overview", {
+    height: 560,
+    marks: [
+      heading(1, "Company"),
+      heading(2, "Initiatives delivering"),
+      heading(3, "Progress"),
+      heading(4, "Risks and issues"),
+      heading(5, "Budget"),
+      heading(6, "Last cycle locked"),
+      { n: 7, selector: "tbody button", at: "right" },
+    ],
+  });
+});
+
 screen(["plan", "plan-tasks"], async (b) => {
   const p = await signIn(b, STRATEGY_OFFICE);
   await open(p, "/plan");

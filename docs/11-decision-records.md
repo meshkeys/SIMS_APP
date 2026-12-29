@@ -1838,3 +1838,36 @@ under row-level security, and sister companies must never see each other.
   and `FrameworkLevel` (`owner_lookup`), as for sign-in.
 - A subsidiary sees its parent's plan titles: the group strategy is meant to be shared with
   the companies carrying it.
+
+## ADR-076 — Group oversight: compare companies by totals only
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** The group oversees its companies; management runs each one (ADR-070). Group
+executives, the group board and the holding company's Strategy Office and MD/CEO want one
+place to see how every company is doing, then go into one for the detail. Companies are
+separate tenants, may use different currencies, and sister companies must never see each
+other.
+
+**Decision.**
+
+- A **Group of companies** page in the holding company lists the holding company and each
+  subsidiary: initiative counts and health, average verified and planned progress, open
+  risks and issues, budget and spend, and the last locked cycle.
+- One `SECURITY DEFINER` function, `sims_group_overview(org, now)`, called with the caller's
+  own organisation, returns these totals and nothing else. A subsidiary or a lone company
+  gets no rows, so sister companies never appear.
+- Figures stay in each company's own currency; nothing is converted or summed across
+  companies.
+- The same people as for "Across the group" (ADR-075) see it: a group role, or the
+  Strategy Office or MD/CEO of the holding company, never from a group view. The rule lives
+  in one place (`overseesGroup`), and the session tells the menu (`groupOverview`).
+- Detail stays where it belongs: **Open** switches into the subsidiary, under its own
+  row-level security and, for group roles, view only.
+
+**Consequences.**
+
+- On managed databases the owner needs read policies on `Initiative`, `RiskIssue` and
+  `ReportingPeriod` (`owner_lookup`).
+- Group Board packs (56d2) can build on the same function.
+- Health uses each company's own rules, as each company calculates it.

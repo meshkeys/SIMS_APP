@@ -265,11 +265,20 @@ if (process.env.GUIDE_DB) {
       pillar: "Reach the unbanked",
       objective: "Grow fee income from micro-merchants",
       scores: [58, 41, "AMBER"],
+      // Title, health, verified and planned progress, budget, spent (slice 56d).
+      initiatives: [
+        ["Roll out merchant wallets", "RED", 22, 48, 1800000, 650000],
+        ["Agent banking in the north", "AMBER", 35, 40, 950000, 300000],
+      ],
     },
     "Meridian Asset Management": {
       pillar: "Grow assets under management",
       objective: "Grow advisory fees",
       scores: [82, 66, "GREEN"],
+      initiatives: [
+        ["Launch the advisory desk", "GREEN", 64, 60, 420000000, 150000000],
+        ["Digital fund onboarding", "GREEN", 51, 55, 260000000, 90000000],
+      ],
     },
   };
   // Each switch needs a fresh sign-in: switching rotates the refresh cookie.
@@ -338,6 +347,33 @@ if (process.env.GUIDE_DB) {
     await call("PUT", `/elements/${objective.id}/group-objective`, {
       groupElementId: groupObjective.id,
     });
+    // A few initiatives under way, for the Group of companies page.
+    const existing = await call("GET", "/initiatives").catch(() => ({
+      items: [],
+    }));
+    for (const [
+      title,
+      ihealth,
+      verified,
+      planned,
+      budget,
+      spent,
+    ] of sample.initiatives) {
+      if (existing.items?.some((i) => i.title === title)) continue;
+      const created = await call("POST", "/initiatives", {
+        title,
+        objectives: [{ elementId: objective.id, weight: 50, isPrimary: true }],
+        baselineStart: "2027-01-01",
+        baselineEnd: "2027-12-31",
+        baselineBudget: budget,
+      });
+      await db.query(
+        `UPDATE "Initiative" SET status = 'ACTIVE', "calculatedHealth" = $2,
+           "verifiedProgress" = $3, "plannedProgress" = $4, "spentToDate" = $5
+         WHERE id = $1`,
+        [created.id, ihealth, verified, planned, spent],
+      );
+    }
     const [execution, impact, health] = sample.scores;
     await db.query(
       `UPDATE "StrategyElement" SET "executionScore" = $2, "impactScore" = $3, health = $4 WHERE id = $1`,

@@ -145,7 +145,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <ul className="flex flex-col gap-0.5">
               {group.items
                 .filter(
-                  (item) => !item.roles || hasAnyRole(session, item.roles),
+                  (item) =>
+                    (!item.roles || hasAnyRole(session, item.roles)) &&
+                    (!item.groupOverview || session.membership.groupOverview),
                 )
                 .map((item) => (
                   <li key={item.to}>

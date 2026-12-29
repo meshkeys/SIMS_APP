@@ -30,6 +30,7 @@ export const HELP_SECTIONS: readonly (readonly [
   ['/oversight', 'oversight'],
   ['/realignment', 'quarterly-review'],
   ['/questions', 'board-questions'],
+  ['/group', 'group-overview'],
   ['/my-updates', 'my-update'],
   ['/reviews', 'review-updates'],
   ['/performance', 'performance'],

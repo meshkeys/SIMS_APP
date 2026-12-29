@@ -189,6 +189,34 @@ until the review is closed, so you can change your mind until then.
 > **Note:** After the review closes, each initiative's page shows the decision at the top,
 > for example "Q4 2026 review: speed up, priority 1", with the reason.
 
+## Group of companies: every company side by side {#group-overview}
+
+In a **holding company**, **Group of companies** in the menu shows how each company of the
+group is doing, side by side. It is there for people with a group role and for the
+Strategy Office and MD/CEO of the holding company (chapter 12).
+
+![Every company of the group side by side](images/group-overview.jpg)
+
+1. **Company.** The holding company comes first, then each subsidiary. A subsidiary still
+   being set up says **Being set up**.
+2. **Initiatives delivering.** How many initiatives are under way, with a bar and words
+   for how many are on track, at risk, delayed or unknown. Initiatives on hold are
+   counted below.
+3. **Progress.** The average verified progress of those initiatives, against where their
+   plans say they should be by now. It shows in red when it is five points or more
+   behind.
+4. **Risks and issues.** Open risks, how many of them are high or critical, and open
+   issues.
+5. **Budget.** The budget of the initiatives under way or on hold, and what has been
+   spent, in **that company's own currency**: figures are never added up across companies.
+6. **Last cycle locked.** The company's latest locked month or quarter, and when it was
+   locked.
+7. **Open.** Goes into that subsidiary to see the detail. With a group role you look in
+   without changing anything (chapter 12).
+
+Each company runs its own work: this page shows totals only, and nobody in a subsidiary sees
+the others.
+
 ## Board questions: nothing left unanswered {#board-questions}
 
 In SIMS, **management runs the company**: only management sets and changes the plan,

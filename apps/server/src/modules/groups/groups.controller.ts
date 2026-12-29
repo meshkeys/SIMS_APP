@@ -14,17 +14,28 @@ import {
   createSubsidiarySchema,
   GROUP_ADMIN_ROLES,
   idSchema,
+  type GroupOverview,
   type GroupView,
   type SetGroupRoleInput,
   setGroupRoleSchema,
 } from '@sims/contracts';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { type AuthContext, CurrentAuth, Roles } from '../auth/index.js';
+import { GroupOverviewService } from './group-overview.service.js';
 import { GroupsService } from './groups.service.js';
 
 @Controller('group')
 export class GroupsController {
-  constructor(private readonly groups: GroupsService) {}
+  constructor(
+    private readonly groups: GroupsService,
+    private readonly overviews: GroupOverviewService,
+  ) {}
+
+  /** Every company side by side (slice 56d): overseers in a holding company. */
+  @Get('overview')
+  overview(@CurrentAuth() caller: AuthContext): Promise<GroupOverview> {
+    return this.overviews.overview(caller);
+  }
 
   @Get()
   @Roles(...GROUP_ADMIN_ROLES)

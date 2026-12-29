@@ -13,6 +13,8 @@ export interface NavItem {
   roles?: readonly Role[];
   /** Other pages that belong to this entry, shown as tabs (ADR-062). */
   also?: readonly string[];
+  /** Only for those who oversee a group from its holding company (slice 56d). */
+  groupOverview?: boolean;
 }
 
 /** Who reviews monthly updates, or reads and comments on them (the Board). */
@@ -79,6 +81,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
         label: 'Command Centre',
         also: ['/oversight', '/realignment', '/questions'],
       },
+      { to: '/group', label: 'Group of companies', groupOverview: true },
       { to: '/strategy', label: 'Strategy map' },
       { to: '/plan', label: 'Plan' },
       { to: '/initiatives', label: 'Initiatives' },

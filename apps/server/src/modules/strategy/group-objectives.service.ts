@@ -13,6 +13,7 @@ import {
   TenantPrismaService,
 } from '../../infrastructure/database/index.js';
 import type { AuthContext } from '../auth/index.js';
+import { overseesGroup } from '../../domain/groups/oversight.js';
 import { pickCurrentPlan } from './plans.service.js';
 import type {
   GroupContribution,
@@ -57,8 +58,6 @@ interface ContributionRow {
 
 /** Who sets the links: a subsidiary's Strategy Office. */
 const LINKER_ROLES: readonly Role[] = ['STRATEGY_OFFICE', 'SYSTEM_ADMIN'];
-/** Who in a parent sees how each group objective is doing in its companies. */
-const OVERSEER_ROLES: readonly Role[] = ['STRATEGY_OFFICE', 'CEO'];
 
 const notASubsidiary = () =>
   new ConflictException({
@@ -214,12 +213,11 @@ export class GroupObjectivesService {
 
   /** People with a group role, and the parent's Strategy Office and MD/CEO. */
   private async oversees(viewer: AuthContext): Promise<boolean> {
-    if (viewer.roles.some((role) => OVERSEER_ROLES.includes(role))) return true;
     const membership = await this.db.client.membership.findUnique({
       where: { id: viewer.membershipId },
       select: { groupRole: true },
     });
-    return Boolean(membership?.groupRole);
+    return overseesGroup({ ...viewer, groupRole: membership?.groupRole });
   }
 
   /** The parent's current plan, elements top level first. */

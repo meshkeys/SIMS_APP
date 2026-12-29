@@ -84,6 +84,7 @@ group view, with a button back to their own company, and the switcher marks grou
 | `GET /api/v1/group` | System administrators | The group as this company sees it: a parent's subsidiaries, people with a group role and who could be given one; or a subsidiary's parent and its viewers |
 | `POST /api/v1/group/subsidiaries` | System administrators of a company with no parent | Create a subsidiary and invite its first administrator. `201` with the subsidiary, whether the email was sent, and the group |
 | `PUT /api/v1/group/oversight/{membershipId}` | System administrators of a company with no parent | `{ "groupRole": "GROUP_EXECUTIVE" \| "GROUP_BOARD" \| null }` for an active member of this company |
+| `GET /api/v1/group/overview` | People with a group role, the Strategy Office and the MD/CEO | Every company of the group side by side (32.7). `403 NOT_GROUP_OVERSEER` for others and in a group view |
 
 Everything is audited: `SUBSIDIARY_CREATED` and `GROUP_ROLE_CHANGED` in the parent;
 `ORGANISATION_CREATED`, `GROUP_VIEW_GIVEN` and `GROUP_VIEW_ENDED` in the subsidiary. The
@@ -123,10 +124,36 @@ A subsidiary may say which of the group's objectives each of its own contributes
 - Two `SECURITY DEFINER` functions carry what crosses between companies:
   `sims_group_elements(org)` and `sims_group_contributions(org)` (chapter 4).
 
-## 32.7 Not yet
+## 32.7 Group of companies page (slice 56d)
+
+In a holding company, **Group of companies** in the menu (Command) shows every company side
+by side (ADR-076): the holding company first, then each subsidiary. It is offered to people
+with a group role and to the holding company's Strategy Office and MD/CEO
+(`membership.groupOverview` in the session, chapter 5).
+
+`GET /api/v1/group/overview` returns, for each company:
+
+| Field | What |
+|---|---|
+| `relation`, `status`, `currency` | `PARENT` or `SUBSIDIARY`; `ACTIVE` or `ONBOARDING` ("Being set up"); the company's own currency |
+| `initiatives` | `active` and `onHold` initiatives of its non-archived plans; `health`: how many active ones are green, amber, red or unknown, the Strategy Office's override counting while it lasts |
+| `progress` | Average verified and planned-by-now progress of the active initiatives, `null` when there are none |
+| `risks` | Open risks, of which high or critical, and open issues |
+| `budget` | Baseline budget and spend of active and on-hold initiatives, in the company's currency, `null` when none |
+| `lastLockedPeriod` | The name and lock date of its latest locked cycle, or `null` |
+
+- Only totals cross between companies, through `sims_group_overview(org, now)` (chapter 4);
+  sums are never added across companies, which may use different currencies.
+- A subsidiary, or a company with no subsidiaries, gets `{ "companies": [] }`.
+- **Open** goes into a subsidiary through the company switcher, view only for group roles,
+  and is offered only for the companies the person may open.
+- Progress shows red when verified progress is five points or more behind plan.
+
+## 32.8 Not yet
 
 - A parent cannot yet resend a subsidiary's first invitation. If the email fails, the
   company and its invitation are kept, but nobody can resend it from the app yet; fix the
   email settings before adding companies.
-- The comparison view (56d) follows. The parent does not approve
-  a subsidiary's work: management runs each company and the group oversees it (ADR-070).
+- Group Board packs (56d2): a group-level pack built from each company's figures. The
+  parent does not approve a subsidiary's work: management runs each company and the group
+  oversees it (ADR-070).

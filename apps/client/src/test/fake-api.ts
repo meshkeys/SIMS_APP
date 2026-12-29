@@ -25,6 +25,7 @@ export const SESSION: SessionResponse = {
       roles: ['STRATEGY_OFFICE', 'SYSTEM_ADMIN'],
       jobTitle: 'Head, Strategy Office',
       groupView: false,
+      groupOverview: false,
     },
     organisations: [],
   },

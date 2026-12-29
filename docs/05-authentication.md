@@ -28,11 +28,17 @@ Sign-in responses share one shape:
     "organisation": { "id": "…", "name": "Meridian Financial Group", "slug": "meridian",
                       "status": "ACTIVE", "currency": "NGN", "timezone": "Africa/Lagos",
                       "terminology": { "kpi": "KPI", "initiative": "Initiative" }, "onboardingStep": 5 },
-    "membership": { "id": "…", "roles": ["STRATEGY_OFFICE", "SYSTEM_ADMIN"], "jobTitle": "Head, Strategy Office" },
+    "membership": { "id": "…", "roles": ["STRATEGY_OFFICE", "SYSTEM_ADMIN"], "jobTitle": "Head, Strategy Office",
+                    "groupView": false, "groupOverview": true },
     "organisations": [ { "id": "…", "name": "Meridian Financial Group", "slug": "meridian", "roles": ["…"] } ]
   }
 }
 ```
+
+`membership.groupView` is true in a subsidiary opened through a group role (view only).
+`membership.groupOverview` is true when the menu should offer **Group of companies**: in a
+holding company that has subsidiaries, for people with a group role and for its Strategy
+Office and MD/CEO (chapter 32.7).
 
 The refresh token is **never** in the body — only in the `sims_rt` cookie.
 

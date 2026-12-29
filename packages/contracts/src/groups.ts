@@ -109,3 +109,57 @@ export const setGroupRoleSchema = z.object({
   groupRole: z.enum(GroupRole).nullable(),
 });
 export type SetGroupRoleInput = z.infer<typeof setGroupRoleSchema>;
+
+// ---------------------------------------------------------------------------
+// Group oversight (slice 56d, ADR-076): one view comparing the companies.
+// Totals only, each company in its own currency.
+// ---------------------------------------------------------------------------
+
+const count = z.int().min(0);
+
+export const groupCompanyOverviewSchema = z.object({
+  id: idSchema,
+  name: z.string(),
+  /** The holding company itself, or one of its subsidiaries. */
+  relation: z.enum(['PARENT', 'SUBSIDIARY']),
+  status: z.enum(OrganisationStatus),
+  /** ISO 4217: budgets are in each company's own currency. */
+  currency: z.string(),
+  initiatives: z.object({
+    active: count,
+    onHold: count,
+    /** Active initiatives by their health now (overrides included). */
+    health: z.object({
+      GREEN: count,
+      AMBER: count,
+      RED: count,
+      UNKNOWN: count,
+    }),
+  }),
+  /** Average over active initiatives, 0–100; null with none. */
+  progress: z.object({
+    verified: z.number().nullable(),
+    planned: z.number().nullable(),
+  }),
+  risks: z.object({
+    open: count,
+    /** Open risks rated high or critical. */
+    high: count,
+    issues: count,
+  }),
+  /** Active and on-hold initiatives; null when none has a budget. */
+  budget: z.object({
+    baseline: z.number().nullable(),
+    spent: z.number().nullable(),
+  }),
+  lastLockedPeriod: z
+    .object({ name: z.string(), lockedAt: isoDateTime })
+    .nullable(),
+});
+export type GroupCompanyOverview = z.infer<typeof groupCompanyOverviewSchema>;
+
+export const groupOverviewSchema = z.object({
+  /** The holding company first, then its subsidiaries by name. */
+  companies: z.array(groupCompanyOverviewSchema),
+});
+export type GroupOverview = z.infer<typeof groupOverviewSchema>;

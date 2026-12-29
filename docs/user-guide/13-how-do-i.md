@@ -173,6 +173,12 @@ In a subsidiary, the Strategy Office opens the **Strategy map**, clicks the obje
 presses **Link to the group…**, picks the group objective and presses **Save**. Choose
 **Not linked** to take it off. (Chapter 4)
 
+## …compare how the companies of our group are doing?
+
+In the holding company, open **Group of companies** in the menu. Each company has a row with
+its initiatives' health, progress against plan, risks and issues, budget and its last locked
+cycle. Press **Open** on a subsidiary to see its detail. (Chapter 3)
+
 ## …see how a group objective is doing in each company?
 
 In the holding company, open the **Strategy map** and click the objective: **Across the

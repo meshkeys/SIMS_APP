@@ -175,6 +175,8 @@ export const sessionViewSchema = z.object({
     jobTitle: z.string().nullable(),
     /** Seeing this company through a group role at its parent: view only (ADR-069). */
     groupView: z.boolean(),
+    /** Oversees a group from its holding company: the Group page (slice 56d). */
+    groupOverview: z.boolean().default(false),
   }),
   /** Every workspace the user can switch to. */
   organisations: z.array(
