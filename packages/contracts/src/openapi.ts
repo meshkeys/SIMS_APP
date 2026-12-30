@@ -89,7 +89,12 @@ import {
   groupOverviewSchema,
   groupViewSchema,
 } from './groups.js';
-import { questionLogSchema, threadListSchema, threadViewSchema } from './questions.js';
+import {
+  initiativeConversationSchema,
+  questionLogSchema,
+  threadListSchema,
+  threadViewSchema,
+} from './questions.js';
 import {
   kpiActualRowSchema,
   kpiActualsSheetSchema,
@@ -246,6 +251,7 @@ const named: [string, z.ZodType][] = [
   ['GroupOverview', groupOverviewSchema],
   ['ThreadView', threadViewSchema],
   ['ThreadList', threadListSchema],
+  ['InitiativeConversation', initiativeConversationSchema],
   ['QuestionLog', questionLogSchema],
   ['CreatedSubsidiary', createdSubsidiarySchema],
   ['IndicatorImportPreview', indicatorImportPreviewSchema],

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isoDateTime, personRefSchema } from './common.js';
-import type { Role } from './enums.js';
+import { CommentKind, Health, type Role, UpdateStatus } from './enums.js';
 
 // ---------------------------------------------------------------------------
 // Board oversight (slice 56b, ADR-070). Management alone sets a company's
@@ -130,6 +130,75 @@ export const threadListSchema = z.object({
   }),
 });
 export type ThreadList = z.infer<typeof threadListSchema>;
+
+// ---------------------------------------------------------------------------
+// An initiative's conversation (slice 59, ADR-082): its monthly updates, with
+// the review between the owner, the Strategy Office and the sponsor, and the
+// comments, questions and interventions on it, in one stream, oldest first.
+// ---------------------------------------------------------------------------
+
+/** A step an update went through, after it was submitted. */
+export const UPDATE_STEPS = [
+  'SUBMITTED',
+  'CHECKED',
+  'VERIFIED',
+  'CONFIRMED',
+] as const;
+export const UPDATE_STEP_LABELS: Record<(typeof UPDATE_STEPS)[number], string> =
+  {
+    SUBMITTED: 'Submitted',
+    CHECKED: 'Checked by the line manager',
+    VERIFIED: 'Verified by the Strategy Office',
+    CONFIRMED: 'Confirmed by the sponsor',
+  };
+
+export const conversationUpdateSchema = z.object({
+  type: z.literal('UPDATE'),
+  id: z.uuid(),
+  /** When it was (last) submitted: where it sits in the stream. */
+  at: isoDateTime,
+  period: z.object({ id: z.uuid(), name: z.string() }),
+  author: personRefSchema.nullable(),
+  status: z.enum(UpdateStatus),
+  claimedProgress: z.number(),
+  verifiedProgress: z.number().nullable(),
+  health: z.enum(Health),
+  narrative: z.string().nullable(),
+  nextSteps: z.string().nullable(),
+  needsDecision: z.boolean(),
+  steps: z.array(z.object({ step: z.enum(UPDATE_STEPS), at: isoDateTime })),
+  /** Challenges, responses and comments on the update, oldest first. */
+  comments: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(CommentKind),
+      body: z.string(),
+      author: personRefSchema.nullable(),
+      at: isoDateTime,
+    }),
+  ),
+});
+export type ConversationUpdate = z.infer<typeof conversationUpdateSchema>;
+
+export const conversationItemSchema = z.discriminatedUnion('type', [
+  conversationUpdateSchema,
+  z.object({
+    type: z.literal('THREAD'),
+    at: isoDateTime,
+    thread: threadViewSchema,
+  }),
+]);
+export type ConversationItem = z.infer<typeof conversationItemSchema>;
+
+export const initiativeConversationSchema = z.object({
+  /** Oldest first. Drafts are left out until they are submitted. */
+  items: z.array(conversationItemSchema),
+  /** What the caller may start, as on threads. */
+  can: threadListSchema.shape.can,
+});
+export type InitiativeConversation = z.infer<
+  typeof initiativeConversationSchema
+>;
 
 export const threadListQuerySchema = z.object({
   subjectType: questionSubjectSchema,

@@ -170,5 +170,5 @@ The holding company's Board packs include the group (ADR-077):
   company and its invitation are kept, but nobody can resend it from the app yet; fix the
   email settings before adding companies.
 - The parent does not approve a subsidiary's work: management runs each company and the
-  group oversees it (ADR-070). Reserved matters (a few named decisions a group may keep for
-  itself) are a possible later option.
+  group oversees it (ADR-070). Keeping some decisions for the group ("reserved matters")
+  is not planned (ADR-082): the Board comments and questions, management decides.

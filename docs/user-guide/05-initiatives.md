@@ -204,12 +204,28 @@ Every request to change this initiative's locked plan, in plain words ("End: 15 
 → 26 Nov 2026"), with the reason, who asked, who is deciding, and its state. A request
 still waiting can be **withdrawn**.
 
-### The Questions tab
+### Conversation
 
-The **Questions** tab holds the comments, questions and interventions about this
-initiative from the Board and management. Choose a kind, write it and press **Ask**
-(**Comment**, **Raise intervention**). The owner and sponsor are told, answer with
-**Reply**, and whoever asked closes it. See "Board questions" in chapter 3.
+The **Conversation** tab tells the story of the initiative in one place, oldest first, so
+the MD, the Board and management can follow it without opening each update:
+
+![An initiative's Conversation](images/initiative-conversation.jpg)
+
+1. **Each monthly update**, once it is sent: the cycle, its health, the progress claimed
+   and (if different) the progress the Strategy Office verified, what happened and what is
+   next. Below it, the ticks show how far it has got: checked by the line manager,
+   verified by the Strategy Office, confirmed by the sponsor.
+2. **The review of that update**: challenges from the Strategy Office or the sponsor,
+   highlighted, and the owner's responses. These are written on the update itself (My
+   updates, Update reviews; chapter 6) and shown here.
+3. **Comments, questions and interventions** from the MD, the Board and management, with
+   the answers. Press **Reply** to answer, and **Close** once a question is settled
+   (whoever asked it, or the Strategy Office).
+4. **Add to it.** Choose a kind, write it and press **Ask** (**Comment**, **Raise
+   intervention**). The owner and sponsor are told. See "Board questions" in chapter 3.
+
+Nothing written here changes the initiative: management still decides. The Board does not
+see restricted initiatives, so it does not see their conversation either.
 
 ## Change requests: who approves what
 

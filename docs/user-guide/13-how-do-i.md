@@ -143,9 +143,15 @@ A system administrator opens **Administration → Licence**, chooses the `.sims-
 from the SIMS supplier (or pastes its text) and presses **Install licence**. See chapter
 12.
 
+## …follow how an initiative is going, as the MD or the Board?
+
+Open the initiative and its **Conversation** tab: every monthly update since it started,
+how the Strategy Office and the sponsor reviewed it, and every comment and question, oldest
+first. Add a comment or question at the bottom. (Chapter 5)
+
 ## …ask management about an initiative, objective, KPI or task?
 
-Open it, then its **Questions** tab (initiative), the panel under it (objective on the
+Open it, then its **Conversation** tab (initiative), the panel under it (objective on the
 strategy map), the speech-bubble button on its row (a KPI in the objective's panel, or a
 task under the initiative's Milestones & tasks) or **Plan → Questions** (the plan). Choose
 **Question**, write it and press **Ask**. Follow it in **Command Centre → Board

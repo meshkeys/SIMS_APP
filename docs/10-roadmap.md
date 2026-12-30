@@ -110,11 +110,12 @@ with its tests and documentation.
 | 56d | Group oversight: a Group of companies page comparing every company's health, progress, risks and budget, opening any of them | Done |
 | 56d2 | Group Board packs: the holding company's Board pack shows each company's own locked figures and the group objectives across the companies | Done |
 | 51h | Quarterly review decisions in the Board pack: each review closed in the board period, its counts and summary, and the decisions that changed something, sensitive ones counted but not named for the Board | Done |
-| — | Reserved matters (optional, off by default): a group may require its own approval for a few named decisions in its subsidiaries. Management still runs each company | Later |
 | 51i | Decision rights for project resource requests: each project names an approver, picked by department, who decides requests within the rules' limit; the MD/CEO decides above it, and nobody decides their own | Done |
 | 11 | Scheduled jobs and reminder emails | Done |
 | 57 | Continuous integration: lint, typecheck, unit, web app and end-to-end tests, schema drift, build and documentation on every push and pull request (GitHub Actions) | Done |
 | 58 | Browser tests: Playwright drives the built web app in Chrome (signing in and out, what each role sees, a resource request approved by the project's approver), locally and in CI | Done |
+| 59 | An initiative's Conversation: its monthly updates with their review, and the comments, questions and interventions of the MD/CEO, the Board and management, in one stream on a card; replaces the Questions tab | Done |
+| 59b | The same Conversation on objectives, KPIs and tasks | Next |
 
 ## 10.3 Known follow-ups
 

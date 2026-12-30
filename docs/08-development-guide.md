@@ -133,7 +133,7 @@ port 3100. Use this for browser checks while your own dev servers are running.
 |---|---|---|
 | Unit | `src/**/*.spec.ts` | Pure rules (rulesets, tokens, guards, validation) — fast, no database |
 | End-to-end | `test/**/*.e2e-spec.ts` | The real app (same `configureApp` as production) against a migrated test database, as the real app role |
-| Browser | `e2e/*.spec.ts` (repo root) | The built web app and API driven in Chrome by Playwright: signing in and out, what each role sees, whole journeys across people |
+| Browser | `e2e/*.spec.ts` (repo root) | The built web app and API driven in Chrome by Playwright: signing in and out, what each role sees, whole journeys across people (a resource request approved, the Board commenting in an initiative's Conversation) |
 
 Notable suites: tenant isolation (RLS, composite keys, append-only audit, catalog guards);
 authentication flows; invitations (a fake mailer captures the emailed link); real SMTP

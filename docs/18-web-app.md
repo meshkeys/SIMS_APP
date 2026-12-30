@@ -326,8 +326,11 @@ Every question and intervention the reader can see (chapter 33), filtered by sta
 count on each filter (the default is *Waiting for an answer*); open interventions are
 flagged at the top. Each thread names its subject with a link, and offers Reply and Close
 as allowed. The same thread panel ("Questions and comments") sits on Plan → Questions,
-under a strategy element's panel and on an initiative's Questions tab: a kind (Question, Comment, and Intervention for the Board and group executives),
-the text, and the threads newest first.
+and under a strategy element's panel: a kind (Question, Comment, and Intervention for the
+Board and group executives), the text, and the threads newest first. On an initiative they
+are in its **Conversation** tab instead (`features/initiative/conversation-card.tsx`,
+chapter 33.8): its submitted updates with their review and talk, and its threads, as one
+stream oldest first, with the same box at the bottom (`StartThread`, `Thread`).
 
 ### Quarterly review (`/realignment`)
 

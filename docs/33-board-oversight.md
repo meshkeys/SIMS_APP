@@ -16,7 +16,7 @@ A **thread** is about one subject:
 | `PLAN`: the strategic plan as a whole | Plan → Questions | The Strategy Office |
 | `ELEMENT`: a pillar, objective or any strategy level | Strategy map, under the element's panel | Its owner and sponsor |
 | `KPI`: a measure on an objective | Strategy map, the Questions button on the KPI's row | The KPI's owner and the objective's owner |
-| `INITIATIVE` | The initiative's Questions tab | Its owner and sponsor |
+| `INITIATIVE` | The initiative's Conversation tab, among its monthly updates (33.8) | Its owner and sponsor |
 | `TASK`: a task in an initiative's milestone | The initiative's Milestones tab, the Questions button on the task's row | Who holds the task and the initiative's owner |
 
 Each thread is one of three kinds:
@@ -77,6 +77,7 @@ Board questions page.
 | `POST /api/v1/threads` | `{ subjectType, subjectId, kind, body }`. `201` with the thread. `403 CANNOT_INTERVENE` for an intervention from someone who may not raise one |
 | `POST /api/v1/threads/{id}/replies` | `{ body }`. `409 THREAD_CLOSED` once closed |
 | `POST /api/v1/threads/{id}/close` | The asker or the Strategy Office (`403 NOT_ASKER`); comments are not closed (`409 NOT_A_QUESTION`) |
+| `GET /api/v1/initiatives/{id}/conversation` | The initiative's Conversation (33.8): its submitted updates and its threads in one list, oldest first, and `can` as above. `404` when the caller cannot see the initiative |
 | `GET /api/v1/questions?status=OPEN\|ANSWERED\|CLOSED\|ALL` | Board questions: every question and intervention the caller can see (default open), with counts per status, of open interventions and of overdue ones, and the rules' answer times (`answerWithinDays`) |
 
 A thread (`ThreadView`) carries its kind, status (null for a comment), subject (type, id,
@@ -125,3 +126,31 @@ have no matters: the section prints empty.
   climb the escalation ladder to the Board.
 - A Questions button on tasks in the Plan page's Tasks tab: for now, tasks are asked about
   from their initiative's Milestones tab.
+
+## 33.8 An initiative's conversation
+
+Initiatives, objectives and tasks are reviewed by the Strategy Office and, where needed,
+agreed by management. The MD/CEO and the Board see everything and may comment at any time.
+So that they can follow an initiative without going through each place it is discussed,
+its **Conversation** tab (slice 59, ADR-082) puts it all in one stream, oldest first:
+
+- **Each monthly update**, once submitted (drafts are left out): the cycle, health,
+  claimed and verified progress, the narrative and next steps, whether it needs a
+  decision, who sent it, and the review steps it has passed (checked by the line manager,
+  verified by the Strategy Office, confirmed by the sponsor), each with its date.
+- **The talk on each update**: the challenges, responses and comments between the owner,
+  the Strategy Office and the sponsor (chapter 14), under the update they are about.
+- **The threads** on the initiative (33.1): the comments, questions and interventions from
+  the MD/CEO, the Board and management, with their replies, **Reply** and **Close**.
+
+The box to start a comment, question or intervention sits at the bottom. The tab replaced
+the initiative's Questions tab; old links (`?tab=questions`) open it.
+
+Nothing new is shared and nothing is stored twice. The endpoint reads the threads and the
+updates already kept (`Comment` rows on `Initiative` and on `StatusUpdate`), and whoever
+can see the initiative sees all of it: a Board member does not see a sensitive initiative,
+so gets `404`. Commenting or challenging on an update still happens on the update itself
+(My updates, Update reviews); the Conversation shows it.
+
+Objectives, KPIs and tasks keep their Questions panel and button for now; the same stream
+for them is the next slice.

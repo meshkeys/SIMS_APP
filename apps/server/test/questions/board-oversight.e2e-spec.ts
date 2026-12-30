@@ -127,7 +127,7 @@ describe('Board oversight (e2e)', () => {
         fromGroup: false,
         subject: {
           type: 'INITIATIVE',
-          link: `/initiatives/${ids['DIG-004']}?tab=questions`,
+          link: `/initiatives/${ids['DIG-004']}?tab=conversation`,
         },
         can: { reply: true, close: true },
       });
@@ -139,7 +139,7 @@ describe('Board oversight (e2e)', () => {
           alerts.body.items.some(
             (a: { subject: string; link: string }) =>
               a.subject === 'QUESTION' &&
-              a.link === `/initiatives/${ids['DIG-004']}?tab=questions`,
+              a.link === `/initiatives/${ids['DIG-004']}?tab=conversation`,
           ),
         ).toBe(true);
       }

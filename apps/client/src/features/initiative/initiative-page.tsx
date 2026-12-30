@@ -22,8 +22,8 @@ import {
 } from './edit-dialogs';
 import { ChangeRequestDialog } from './change-request-dialog';
 import { ChangeRequests } from './change-requests';
-import { ThreadsPanel } from '@/features/questions/threads-panel';
 import { AssumptionsTab } from './assumptions';
+import { ConversationCard } from './conversation-card';
 import { BenefitsTab } from './benefits';
 import { AddDependencyDialog, DependenciesCard } from './dependencies';
 import { TaskBoard } from './task-board';
@@ -92,7 +92,9 @@ function Detail({ initiative }: { initiative: InitiativeDetail }) {
   const session = useSession();
   const timeZone = session.organisation.timezone;
   const currency = session.organisation.currency;
-  const { tab = 'overview' } = route.useSearch();
+  const { tab: asked = 'overview' } = route.useSearch();
+  // Old links to the Questions tab open the Conversation that replaced it.
+  const tab = asked === 'questions' ? 'conversation' : asked;
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => setDialog(null);
@@ -235,8 +237,8 @@ function Detail({ initiative }: { initiative: InitiativeDetail }) {
           <ChangeRequests initiative={initiative} />
         </Tabs.Content>
 
-        <Tabs.Content value="questions" className="mt-5 outline-none">
-          <ThreadsPanel subjectType="INITIATIVE" subjectId={initiative.id} />
+        <Tabs.Content value="conversation" className="mt-5 outline-none">
+          <ConversationCard initiativeId={initiative.id} />
         </Tabs.Content>
       </Tabs.Root>
 

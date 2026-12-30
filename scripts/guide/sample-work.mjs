@@ -2,7 +2,8 @@
 /**
  * Adds a sample project and two meetings to the demo organisation, and two
  * subsidiaries with group roles, so the user guide's screenshots of the PMO,
- * MMO and Group of companies pages have something to show.
+ * MMO and Group of companies pages have something to show, and the Board's
+ * questions on an initiative for its Conversation tab.
  * Run once against a test copy after `npm run db:seed`, through the API.
  *
  * Usage: node scripts/guide/sample-work.mjs
@@ -460,6 +461,48 @@ if (process.env.GUIDE_DB) {
   token = parentToken;
 }
 
+// The Board in an initiative's Conversation (slice 59): a comment, and a
+// question the owner answers. Run again, it adds nothing new.
+{
+  const asPerson = async (who) =>
+    (
+      await call("POST", "/auth/login", {
+        email: who,
+        password: PASSWORD,
+      })
+    ).accessToken;
+  const parentToken = token;
+  token = await asPerson("olumide.adeyemi@meridian.example");
+  const dig = items(await call("GET", "/initiatives?q=DIG-004")).find(
+    (i) => i.code === "DIG-004",
+  );
+  const said = (
+    await call("GET", `/threads?subjectType=INITIATIVE&subjectId=${dig.id}`)
+  ).threads.map((t) => t.body);
+  const QUESTION =
+    "The platform launch has slipped twice. What is the new date, and what could move it again?";
+  if (!said.includes(QUESTION)) {
+    const asked = await call("POST", "/threads", {
+      subjectType: "INITIATIVE",
+      subjectId: dig.id,
+      kind: "QUESTION",
+      body: QUESTION,
+    });
+    token = await asPerson("hassan.danjuma@meridian.example");
+    await call("POST", `/threads/${asked.id}/replies`, {
+      body: "Mid-February. The vendor's payment tests are the risk; we review them weekly and will tell the Board at once if the date moves.",
+    });
+    token = await asPerson("olumide.adeyemi@meridian.example");
+    await call("POST", "/threads", {
+      subjectType: "INITIATIVE",
+      subjectId: dig.id,
+      kind: "COMMENT",
+      body: "Thank you. The Board will look at this again at the January meeting.",
+    });
+  }
+  token = parentToken;
+}
+
 console.log(
-  "Added a sample project, two meetings and two subsidiaries with group roles.",
+  "Added a sample project, two meetings, two subsidiaries with group roles and Board questions on an initiative.",
 );

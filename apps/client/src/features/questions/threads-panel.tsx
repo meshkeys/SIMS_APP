@@ -49,6 +49,9 @@ function useRefresh() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: apiKey('listThreads') }),
       queryClient.invalidateQueries({ queryKey: apiKey('getQuestionLog') }),
+      queryClient.invalidateQueries({
+        queryKey: apiKey('getInitiativeConversation'),
+      }),
     ]);
 }
 
@@ -172,7 +175,8 @@ function Threads({
   );
 }
 
-function StartThread({
+/** The box to start a comment, question or intervention on a subject. */
+export function StartThread({
   subjectType,
   subjectId,
   canIntervene,

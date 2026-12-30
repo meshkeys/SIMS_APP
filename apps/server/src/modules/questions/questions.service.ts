@@ -6,6 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  type ConversationItem,
+  type InitiativeConversation,
   mayIntervene,
   type OversightRules,
   type QuestionLog,
@@ -20,6 +22,7 @@ import {
   type ThreadView,
 } from '@sims/contracts';
 import { CLOCK, type Clock } from '../../common/clock/clock.js';
+import { toNumber } from '../../common/data/numbers.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import { canSeeInitiative } from '../../domain/access/initiative-visibility.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -132,32 +135,125 @@ export class QuestionsService {
     type: QuestionSubject,
     id: string,
   ): Promise<ThreadList> {
+    return this.db.transaction((tx) => this.threadsOn(tx, caller, type, id));
+  }
+
+  /**
+   * An initiative's conversation (slice 59, ADR-082): its submitted monthly
+   * updates, each with its review steps and the comments between the owner,
+   * the Strategy Office and the sponsor, and the comments, questions and
+   * interventions on it, in one stream, oldest first. Who sees it is who
+   * sees the initiative; nothing new is shared.
+   */
+  async conversation(
+    caller: AuthContext,
+    initiativeId: string,
+  ): Promise<InitiativeConversation> {
     return this.db.transaction(async (tx) => {
-      const subject = await this.subject(tx, caller, type, id);
-      const rules = await this.rules(tx);
-      const rows = await tx.comment.findMany({
+      const { threads, can } = await this.threadsOn(
+        tx,
+        caller,
+        'INITIATIVE',
+        initiativeId,
+      );
+      const updates = await tx.statusUpdate.findMany({
         where: {
-          entityType: ENTITY[type],
-          entityId: id,
-          parentId: null,
-          kind: { in: ['COMMENT', ...ASKED] },
+          initiativeId,
+          status: { not: 'DRAFT' },
+          submittedAt: { not: null },
         },
-        include: threadInclude,
-        orderBy: { createdAt: 'desc' },
+        include: {
+          period: { select: { id: true, name: true } },
+          submittedBy: author,
+        },
       });
-      return {
-        threads: rows.map((row) => this.toView(caller, row, subject, rules)),
-        can: {
-          comment: true,
-          question: true,
-          intervention: mayIntervene(
-            caller.roles,
-            caller.groupView,
-            rules.groupExecutivesMayIntervene,
-          ),
+      const comments = await tx.comment.findMany({
+        where: {
+          entityType: 'StatusUpdate',
+          entityId: { in: updates.map((u) => u.id) },
         },
-      };
+        include: { author },
+        orderBy: { createdAt: 'asc' },
+      });
+      const items: ConversationItem[] = [
+        ...updates.map((u): ConversationItem => {
+          const steps = (
+            [
+              ['SUBMITTED', u.submittedAt],
+              ['CHECKED', u.endorsedAt],
+              ['VERIFIED', u.reviewedAt],
+              ['CONFIRMED', u.approvedAt],
+            ] as const
+          ).flatMap(([step, at]) =>
+            at ? [{ step, at: at.toISOString() }] : [],
+          );
+          return {
+            type: 'UPDATE',
+            id: u.id,
+            at: u.submittedAt!.toISOString(),
+            period: u.period,
+            author: toPersonRef(u.submittedBy),
+            status: u.status,
+            claimedProgress: toNumber(u.claimedProgress),
+            verifiedProgress:
+              u.verifiedProgress === null ? null : toNumber(u.verifiedProgress),
+            health: u.healthAtSubmission,
+            narrative: u.progressNarrative,
+            nextSteps: u.nextSteps,
+            needsDecision: u.needsDecision,
+            steps,
+            comments: comments
+              .filter((c) => c.entityId === u.id)
+              .map((c) => ({
+                id: c.id,
+                kind: c.kind,
+                body: c.body,
+                author: toPersonRef(c.author),
+                at: c.createdAt.toISOString(),
+              })),
+          };
+        }),
+        ...threads.map((thread): ConversationItem => ({
+          type: 'THREAD',
+          at: thread.at,
+          thread,
+        })),
+      ].sort((a, b) => a.at.localeCompare(b.at));
+      return { items, can };
     });
+  }
+
+  /** The threads on one subject, newest first, and what the caller may start. */
+  private async threadsOn(
+    tx: TenantTransactionClient,
+    caller: AuthContext,
+    type: QuestionSubject,
+    id: string,
+  ): Promise<ThreadList> {
+    const subject = await this.subject(tx, caller, type, id);
+    const rules = await this.rules(tx);
+    const rows = await tx.comment.findMany({
+      where: {
+        entityType: ENTITY[type],
+        entityId: id,
+        parentId: null,
+        kind: { in: ['COMMENT', ...ASKED] },
+      },
+      include: threadInclude,
+      orderBy: { createdAt: 'desc' },
+    });
+    return {
+      threads: rows.map((row) => this.toView(caller, row, subject, rules)),
+      can: {
+        comment: true,
+        question: true,
+        intervention: mayIntervene(
+          caller.roles,
+          caller.groupView,
+          rules.groupExecutivesMayIntervene,
+        ),
+      },
+    };
   }
 
   async start(
@@ -615,7 +711,7 @@ export class QuestionsService {
           type,
           id: i.id,
           label: `${i.code} · ${i.title}`,
-          link: `/initiatives/${i.id}?tab=questions`,
+          link: `/initiatives/${i.id}?tab=conversation`,
           people: [i.ownerId, i.sponsorId],
         });
       }

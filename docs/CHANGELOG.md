@@ -2,6 +2,19 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-29 — An initiative's conversation (slice 59)
+
+- **Conversation tab** on every initiative (ADR-082, chapter 33.8), in place of Questions:
+  its monthly updates as they come in, with the review steps each passed (checked,
+  verified, confirmed) and the challenges and comments on it, and the comments, questions
+  and interventions from the MD/CEO, the Board and management, in one stream, oldest
+  first. The box to add to it is at the bottom. Old Questions links open it.
+- `GET /api/v1/initiatives/{id}/conversation`. Nothing new is stored or shared; the
+  Board still does not see sensitive initiatives.
+- Reserved matters are no longer planned: the Board comments and asks, management
+  decides.
+- A browser test: the Board chair reads an initiative's conversation and comments.
+
 ## 2026-12-29 — Security updates to dependencies
 
 - `npm audit fix` (no major versions): Express 5.3 with body-parser 2.4 (a compressed

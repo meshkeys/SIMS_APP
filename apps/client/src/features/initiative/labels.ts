@@ -42,6 +42,6 @@ export const INITIATIVE_TABS = {
   assumptions: 'Assumptions',
   dependencies: 'Dependencies',
   changes: 'Change requests',
-  questions: 'Questions',
+  conversation: 'Conversation',
 } as const;
 export type InitiativeTab = keyof typeof INITIATIVE_TABS;

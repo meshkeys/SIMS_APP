@@ -263,6 +263,7 @@ import {
   questionLogSchema,
   replyToThreadSchema,
   startThreadSchema,
+  initiativeConversationSchema,
   threadListQuerySchema,
   threadListSchema,
   threadViewSchema,
@@ -1606,6 +1607,18 @@ export const API_ROUTES = {
     query: threadListQuerySchema,
     status: 200,
     response: threadListSchema,
+  }),
+  getInitiativeConversation: route({
+    method: 'get',
+    path: '/initiatives/{id}/conversation',
+    tag: TAGS.questions,
+    summary:
+      'An initiative’s monthly updates, their review, and its comments, questions and interventions, oldest first',
+    description:
+      'One stream for the Conversation tab (ADR-082). Updates appear once submitted. `404` when the caller cannot see the initiative.',
+    access: 'member',
+    status: 200,
+    response: initiativeConversationSchema,
   }),
   startThread: route({
     method: 'post',

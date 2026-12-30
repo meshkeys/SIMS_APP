@@ -232,7 +232,7 @@ for people looking in from a holding company (chapter 12).
 Anyone can leave three kinds of note on the **plan** (Plan → Questions), any **pillar or
 objective** (on the strategy map, under its panel), any **KPI** (the speech-bubble
 **Questions** button on its row in the objective's panel), any **initiative** (its
-**Questions** tab) and any **task** (the same button on the task's row, under Milestones &
+**Conversation** tab, among its monthly updates) and any **task** (the same button on the task's row, under Milestones &
 tasks). Projects and meetings are management's own work outside the strategy, so they have
 none:
 

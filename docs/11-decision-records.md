@@ -2024,3 +2024,37 @@ use them: signing in, the refresh cookie, routing, what each role sees.
 - Browser tests cover whole journeys, not every screen; screen detail stays in the web
   app's own tests. New journeys are added as features change.
 - They share `sims_test` with the server's end-to-end suite: the two never run together.
+
+## ADR-082 — An initiative's conversation in one stream
+
+**Status:** Accepted · 2026-12-29
+
+**Context.** Initiatives, objectives and tasks are reviewed by the Strategy Office and,
+where needed, agreed by management. The MD/CEO and the Board see everything and may comment
+at any time; they do not approve the work. To follow an initiative they had to read its
+monthly updates (each with its own conversation between the owner, the Strategy Office and
+the sponsor) and, separately, its Questions tab. A group approving some subsidiary
+decisions ("reserved matters", ADR-070) had been left as a later option.
+
+**Decision.**
+
+- An initiative's **Conversation** tab shows one stream, oldest first: each submitted
+  update (drafts left out) with the review steps it passed and the comments on it, and the
+  threads on the initiative (ADR-070), with the box to start one at the bottom. It
+  replaces the Questions tab; `?tab=questions` links still open it.
+- One read endpoint, `GET /initiatives/{id}/conversation`, in the questions module. It
+  reads what is already stored, so nothing is copied, and it uses the initiative's own
+  visibility: the Board gets `404` on a sensitive initiative, as before.
+- Writing does not move: threads are started and answered as before (`/threads`), and
+  update comments and challenges stay on the update, where the review happens.
+- Reserved matters are dropped. The Board's part stays comments, questions and
+  interventions, which the administrator and the Strategy Office already manage
+  (Administration → Board oversight); management decides.
+
+**Consequences.**
+
+- One place to follow an initiative; the Board's view needs no set-up of its own.
+- Objectives, KPIs and tasks get the same stream next (slice 59b); until then they keep
+  their Questions panel and button.
+- The stream loads every update of the initiative; with monthly cycles that is a dozen a
+  year, so it is not paged.

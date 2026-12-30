@@ -904,6 +904,27 @@ screen(
   },
 );
 
+// An initiative's Conversation (slice 59), as the Board chair sees it.
+screen("initiative-conversation", async (b) => {
+  const p = await signIn(b, email("Olumide Adeyemi"));
+  const href = await openInitiative(p, "Launch Digital Investment Platform");
+  await open(p, `${href}?tab=conversation`);
+  await settle(p, 1200);
+  await shot(p, OUT, "initiative-conversation", {
+    area: { selector: 'section[aria-labelledby="initiative-conversation"]' },
+    scrollTo: {
+      selector: 'section[aria-labelledby="initiative-conversation"]',
+    },
+    maxHeight: 2000,
+    marks: [
+      { n: 1, text: "Update · ", nth: 0, at: "left" },
+      { n: 2, text: "Challenge · ", nth: 0, at: "right" },
+      { n: 3, text: "Question", exact: true, nth: 0, at: "left" },
+      { n: 4, text: "Kind", exact: true, at: "left" },
+    ],
+  });
+});
+
 // Project resource requests (slice 51i): only its card.
 screen("admin-project-rights", async (b) => {
   const p = await signIn(b, STRATEGY_OFFICE);

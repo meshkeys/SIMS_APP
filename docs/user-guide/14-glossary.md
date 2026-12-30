@@ -16,6 +16,7 @@
 | **Challenge** | Sending a monthly update back to its owner with a question. |
 | **Change request** | A request to change the locked dates, milestones, budget or scope of an active initiative. |
 | **Command Centre** | The home page: the whole plan at a glance, Oversight and the quarterly review. |
+| **Conversation** | An initiative's tab with its monthly updates, their review, and the comments and questions from the MD, the Board and management, in one stream. |
 | **Cycle** | One reporting period, usually a month (or two weeks, or a quarter, as set in Administration → Reporting cycles): the window when updates are sent, reviewed and locked into the report. The Strategy Office decides how long each runs; several may be open at once. |
 | **Decision rights** | The rules for who approves a change request, or a project's resource request, by its size. |
 | **Dependency** | Another initiative this one waits on. |

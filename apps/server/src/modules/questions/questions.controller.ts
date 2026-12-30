@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import {
   idSchema,
+  type InitiativeConversation,
   type QuestionLog,
   type QuestionLogQuery,
   questionLogQuerySchema,
@@ -42,6 +43,15 @@ export class QuestionsController {
     @Query(new ZodValidationPipe(threadListQuerySchema)) query: ThreadListQuery,
   ): Promise<ThreadList> {
     return this.questions.list(caller, query.subjectType, query.subjectId);
+  }
+
+  /** An initiative's updates and threads in one stream (ADR-082). */
+  @Get('initiatives/:id/conversation')
+  conversation(
+    @CurrentAuth() caller: AuthContext,
+    @Param('id', new ZodValidationPipe(idSchema)) initiativeId: string,
+  ): Promise<InitiativeConversation> {
+    return this.questions.conversation(caller, initiativeId);
   }
 
   @Post('threads')

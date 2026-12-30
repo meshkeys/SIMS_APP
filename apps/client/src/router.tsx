@@ -373,6 +373,8 @@ const initiativeRoute = createRoute({
         'assumptions',
         'dependencies',
         'changes',
+        'conversation',
+        // Before the Conversation tab (slice 59), links went to Questions.
         'questions',
       ])
       .optional()
