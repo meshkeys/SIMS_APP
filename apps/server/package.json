@@ -55,7 +55,7 @@
     "nodemailer": "^10.1.2",
     "pg": "^8.23.1",
     "pptxgenjs": "^4.0.1",
-    "prisma": "7.10.1",
+    "prisma": "8.0.1",
     "puppeteer-core": "^25.14.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
