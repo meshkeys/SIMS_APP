@@ -1,0 +1,31 @@
+# Dependabot (chapter 8.8, ADR-083): pull requests for security fixes as they
+# are published, and a weekly round of updates within the current major
+# versions. CI tests each one; the owner reviews and merges, or closes it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # One pull request for the week's minor and patch updates.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Prisma 7 still uses the pool in a way pg 9 removes (chapter 10.3).
+      - dependency-name: pg
+        update-types: [version-update:semver-major]
+      # Major upgrades are planned as their own slice (Prisma 8, and the like).
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    commit-message:
+      prefix: deps
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci

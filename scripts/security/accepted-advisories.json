@@ -1,0 +1,21 @@
+{
+  "$comment": "High or critical advisories in production dependencies that CI accepts for now (chapter 8.8, ADR-083). Each names why it cannot reach SIMS, what clears it, and when to look again. Remove an entry as soon as its fix lands.",
+  "advisories": [
+    {
+      "id": "GHSA-7589-6fvf-x4pw",
+      "package": "effect",
+      "via": "prisma → @prisma/config",
+      "why": "Prisma's command-line tool reads its own config with it when running migrations; the API never loads it and no request reaches it.",
+      "clearedBy": "Prisma 8",
+      "reviewBy": "2027-03-31"
+    },
+    {
+      "id": "GHSA-f763-mv98-7rv9",
+      "package": "mysql2",
+      "via": "prisma",
+      "why": "Bundled with Prisma's tooling for MySQL; SIMS uses PostgreSQL only and never loads it.",
+      "clearedBy": "Prisma 8",
+      "reviewBy": "2027-03-31"
+    }
+  ]
+}

@@ -2058,3 +2058,34 @@ decisions ("reserved matters", ADR-070) had been left as a later option.
   their Questions panel and button.
 - The stream loads every update of the initiative; with monthly cycles that is a dozen a
   year, so it is not paged.
+
+## ADR-083 — Keeping dependency advisories in check
+
+**Status:** Accepted · 2026-12-30
+
+**Context.** SIMS is live and depends on hundreds of open-source packages. `npm audit fix`
+on 29 December left six advisories, and a new one appeared a day later. Nothing told us
+when a fix was published, and nothing stopped a new risky package from being merged.
+Some advisories cannot be fixed yet: Prisma's own tooling needs Prisma 8, a major upgrade.
+`prisma` is a production dependency (Render runs migrations with it), so a plain
+`npm audit --audit-level=high` would fail on them.
+
+**Decision.**
+
+- Patched versions through `overrides` where a library pins an old one and the fix is
+  inside the version its API needs: `unzipper` 0.12.5 for exceljs, `minimatch` 11.0.31 for
+  the Nest CLI.
+- A CI gate, `npm run audit:gate`, fails on a high or critical advisory in a production
+  dependency unless `scripts/security/accepted-advisories.json` accepts it. An accepted
+  entry gives the reason it cannot reach SIMS, what clears it and a review date.
+  Developer tools and moderate advisories are left to the manual round and Dependabot.
+- Dependabot opens pull requests for security fixes, and weekly for minor and patch
+  updates grouped in one. Major versions are not offered: each is planned as a slice.
+
+**Consequences.**
+
+- A new serious advisory turns CI red on the next push, even with no code change; the
+  fix is an update or a reasoned entry in the accepted list.
+- Dependabot pull requests need reviewing; CI runs on each. Render still deploys only
+  what is merged to `main`.
+- Accepting an advisory is a written, reviewed decision with a date, not a silent skip.

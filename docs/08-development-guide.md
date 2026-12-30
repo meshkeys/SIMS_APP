@@ -184,18 +184,40 @@ no drift with `prisma migrate diff`.
 - Comments explain *why*, not *what*.
 - Prettier formatting; oxlint for linting.
 
-**Dependency overrides.** The root `package.json` has an `overrides` entry giving `exceljs`
-a patched `uuid` (exceljs 4.4 pins an old version with a security advisory; the
-"`npm audit fix --force`" suggestion would *downgrade* exceljs to 2019). Remove the override
-once exceljs ships a release with a current `uuid`.
+**Dependency overrides.** The root `package.json` `overrides` give patched versions where a
+library pins an old one with a security advisory, since "`npm audit fix --force`" would
+*downgrade* the library instead:
 
-**Security advisories.** Run `npm audit fix` (never `--force`, which downgrades exceljs and
-jumps Prisma a major version), then every test suite. Six advisories are known and left
-for now: exceljs's `unzipper` (its fix would downgrade exceljs; exceljs unzips uploads in
-memory, so the file-writing issue is unlikely to apply, but pin a patched `unzipper` with
-an override when one fits) and Prisma's own tooling (`effect`, `mysql2`, `@prisma/config`),
-which Prisma 8 updates. `mysql2` is never used: SIMS runs on Postgres. Anything else
-`npm audit` reports is new and should be fixed.
+| Library | Gets | Why it is safe |
+|---|---|---|
+| `exceljs` 4.4 | `uuid` 11 | Same API for what exceljs calls |
+| `exceljs` 4.4 | `unzipper` 0.12.5 (Zip Slip fix) | Only exceljs's streaming reader uses it; SIMS reads workbooks with `xlsx.load`, which uses JSZip. The import and export tests cover both |
+| `@nestjs/cli` 12.1 | `minimatch` 11.0.31 | A patch release of the version it pins; developer tool only |
+| `pptxgenjs` | `image-size` 2 | Same API for what pptxgenjs calls |
+
+Remove an override once the library ships a release with the fixed version. After changing
+one, `npm install` may keep the old copy: `npm update <package>` replaces it.
+
+**Security advisories (ADR-083).** Three things keep them in check:
+
+- **The CI gate.** `npm run audit:gate` (`scripts/security/audit-gate.mjs`) runs
+  `npm audit --omit=dev` and fails on any **high or critical** advisory in a production
+  dependency that is not accepted in `scripts/security/accepted-advisories.json`. Each
+  accepted entry says why it cannot reach SIMS, what clears it and when to look again; the
+  gate notes an entry past its review date, or no longer reported, without failing.
+  Developer tools (`--omit=dev`) and moderate advisories do not fail it.
+- **Dependabot** (`.github/dependabot.yml`). GitHub opens a pull request when a security
+  fix is published, and once a week groups the minor and patch updates into one. Major
+  versions are left out (pg 9 in particular, chapter 10.3): they are planned as slices.
+  CI tests each pull request; the owner reviews and merges or closes it. Turn on
+  *Dependabot alerts* and *security updates* in the repository's Settings → Code security.
+- **By hand.** `npm audit fix` (never `--force`, which downgrades exceljs and jumps Prisma a
+  major version), then every test suite.
+
+Known and accepted today: four advisories in Prisma's own tooling (`effect` through
+`@prisma/config`, and `mysql2`), which Prisma 8 updates. Prisma's command-line tool uses
+them when migrating; the API never loads them, and `mysql2` is for MySQL, which SIMS does
+not use. Anything else `npm audit` reports is new and should be fixed.
 
 ## 8.9 Git workflow
 
@@ -211,7 +233,7 @@ branch cancels the run still going. CI deploys nothing: Render deploys `main` on
 
 | Job | Runs |
 |---|---|
-| Lint, typecheck, unit tests, build | `npm ci`; the contract enums still match the Prisma schema (`sync-contract-enums.mjs`, then no change); `npm run lint`; the server typecheck with its tests; the browser tests' typecheck (`e2e/tsconfig.json`); server unit tests; web app tests; `npm run build` (which typechecks the web app) |
+| Lint, typecheck, unit tests, build | `npm ci`; the contract enums still match the Prisma schema (`sync-contract-enums.mjs`, then no change); `npm run lint`; `npm run audit:gate` (8.8); the server typecheck with its tests; the browser tests' typecheck (`e2e/tsconfig.json`); server unit tests; web app tests; `npm run build` (which typechecks the web app) |
 | End-to-end and browser tests | Postgres 16 and Mailpit as services; `docker/postgres/init/01-roles-and-databases.sh` creates the app role and the test database as docker-compose does; `npm run test:e2e`; then `prisma migrate diff` checks the migrated database matches `schema.prisma` (no drift); then `npm run test:browser`. On a failure the browser test report is kept as the **browser-test-report** artifact |
 | Documentation and User Guide | `npm run docs:build` and `npm run guide:build`, PDFs included; the built files are kept for 14 days as the run's **documentation** artifact |
 

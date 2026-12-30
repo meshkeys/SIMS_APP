@@ -45,6 +45,10 @@ jobs:
           node scripts/sync-contract-enums.mjs
           git diff --exit-code -- ../../packages/contracts/src/enums.ts
       - run: npm run lint
+      # Fails on a high or critical advisory in a production dependency that
+      # is not accepted, with its reason, in scripts/security (ADR-083).
+      - name: Security advisories in production dependencies
+        run: npm run audit:gate
       - name: Typecheck the server, tests included
         run: npx tsc --noEmit -p apps/server/tsconfig.json
       - name: Typecheck the browser tests

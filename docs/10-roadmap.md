@@ -115,6 +115,7 @@ with its tests and documentation.
 | 57 | Continuous integration: lint, typecheck, unit, web app and end-to-end tests, schema drift, build and documentation on every push and pull request (GitHub Actions) | Done |
 | 58 | Browser tests: Playwright drives the built web app in Chrome (signing in and out, what each role sees, a resource request approved by the project's approver), locally and in CI | Done |
 | 59 | An initiative's Conversation: its monthly updates with their review, and the comments, questions and interventions of the MD/CEO, the Board and management, in one stream on a card; replaces the Questions tab | Done |
+| 60 | Dependency upkeep: patched `unzipper` for exceljs and `minimatch` for the Nest CLI; CI fails on an unaccepted high or critical advisory in production dependencies; Dependabot pull requests for security fixes and weekly updates | Done |
 | 59b | The same Conversation on objectives, KPIs and tasks | Next |
 
 ## 10.3 Known follow-ups
@@ -141,7 +142,5 @@ with its tests and documentation.
   transaction, which `pg` reports as deprecated (removed in pg 9). Confirmed in
   `@prisma/adapter-pg` 7.10.1 (it shows when seeding and starting the API); none of our
   code does it. Recheck on the next Prisma upgrade, and stay on pg 8 until it is gone.
-- Dependencies: pin a patched `unzipper` for exceljs with an override; upgrade to Prisma 8
-  (clears the last advisories, chapter 8.8); turn on Dependabot (ignoring pg 9 for now)
-  and fail CI on high or critical advisories in production dependencies
-  (`npm audit --omit=dev --audit-level=high`).
+- Upgrade to Prisma 8: clears the last accepted advisories (chapter 8.8), then remove them
+  from `scripts/security/accepted-advisories.json`.

@@ -2,6 +2,17 @@
 
 All notable changes, newest first. Dates are when the slice was completed.
 
+## 2026-12-30 — Dependency upkeep (slice 60)
+
+- Patched `unzipper` 0.12.5 for exceljs (a Zip Slip advisory) and `minimatch` 11.0.31
+  for the Nest CLI, through `overrides`; advisories down from 8 to 4, all in Prisma's own
+  tooling until Prisma 8.
+- **CI security gate** (ADR-083, chapter 8.8): `npm run audit:gate` fails on a high or
+  critical advisory in a production dependency unless it is accepted, with its reason and
+  a review date, in `scripts/security/accepted-advisories.json`.
+- **Dependabot**: pull requests for security fixes, and a weekly one for minor and patch
+  updates; major versions stay planned slices.
+
 ## 2026-12-29 — An initiative's conversation (slice 59)
 
 - **Conversation tab** on every initiative (ADR-082, chapter 33.8), in place of Questions:

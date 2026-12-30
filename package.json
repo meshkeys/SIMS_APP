@@ -27,6 +27,7 @@
     "test:browser": "npm run build && playwright test",
     "build": "npm run build -w @sims/contracts && npm run build -w @sims/server && npm run build -w @sims/client",
     "docs:build": "node scripts/build-docs.mjs",
+    "audit:gate": "node scripts/security/audit-gate.mjs",
     "guide:build": "node scripts/build-user-guide.mjs",
     "guide:sample": "node scripts/guide/sample-work.mjs",
     "guide:screens": "node scripts/guide/capture-screens.mjs",
@@ -45,7 +46,11 @@
   },
   "overrides": {
     "exceljs": {
-      "uuid": "^11.1.1"
+      "uuid": "^11.1.1",
+      "unzipper": "^0.12.5"
+    },
+    "@nestjs/cli": {
+      "minimatch": "^11.0.31"
     },
     "pptxgenjs": {
       "image-size": "^2.0.4"
